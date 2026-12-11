@@ -1,5 +1,5 @@
 import { extractExperience } from './core/experience.mjs';
-import { boardFromUrl, fetchListedJobs } from './providers/ashby.mjs';
+import { fetchListedJobs, routeFromUrl } from './providers/ashby.mjs';
 
 const cache = new Map();
 const pending = new Map();
@@ -24,16 +24,29 @@ function boardExperience(board) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (message?.type !== 'ashbyfilter:get-experience' || sender.id !== chrome.runtime.id ||
-      !sender.tab || sender.frameId !== 0) return;
-  const board = boardFromUrl(sender.url);
-  if (!board) {
+  if (
+    message?.type !== 'ashbyfilter:get-experience' ||
+    sender.id !== chrome.runtime.id ||
+    !sender.tab ||
+    sender.frameId !== 0
+  ) {
+    return;
+  }
+  const route = routeFromUrl(sender.url);
+  if (!route) {
     respond({ ok: false });
     return;
   }
 
-  boardExperience(board).then(
-    jobs => respond({ ok: true, jobs }),
+  boardExperience(route.board).then(
+    jobs => {
+      if (route.kind === 'job') {
+        const match = jobs.find(job => job.id === route.jobId);
+        respond({ ok: true, route, jobs: match ? [match] : [] });
+        return;
+      }
+      respond({ ok: true, route, jobs });
+    },
     () => respond({ ok: false }),
   );
   return true;

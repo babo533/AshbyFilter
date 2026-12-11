@@ -2,7 +2,8 @@ const boardOrigin = 'https://jobs.ashbyhq.com';
 const boardSegment = '[a-z0-9][a-z0-9._-]{0,99}';
 const jobSegment = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const boardRoute = new RegExp('^/(' + boardSegment + ')/?$', 'i');
-const jobRoute = new RegExp('^/(' + boardSegment + ')/(' + jobSegment + ')/?$', 'i');
+const jobRoute = new RegExp('^/(' + boardSegment + ')/(' + jobSegment + ')(?:/application)?/?$', 'i');
+const exactJobLinkRoute = new RegExp('^/(' + boardSegment + ')/(' + jobSegment + ')/?$', 'i');
 const maximumResponseBytes = 32 * 1024 * 1024;
 
 function urlAtBoardOrigin(value) {
@@ -15,9 +16,23 @@ function urlAtBoardOrigin(value) {
   }
 }
 
-export function boardFromUrl(value) {
+export function routeFromUrl(value) {
   const url = urlAtBoardOrigin(value);
-  return url?.pathname.match(boardRoute)?.[1] ?? null;
+  if (!url) return null;
+  const boardMatch = url.pathname.match(boardRoute);
+  if (boardMatch) {
+    return { kind: 'board', board: boardMatch[1], jobId: null };
+  }
+  const jobMatch = url.pathname.match(jobRoute);
+  if (jobMatch) {
+    return { kind: 'job', board: jobMatch[1], jobId: jobMatch[2].toLowerCase() };
+  }
+  return null;
+}
+
+export function boardFromUrl(value) {
+  const route = routeFromUrl(value);
+  return route?.kind === 'board' ? route.board : null;
 }
 
 export function listedJobs(payload, board) {
@@ -26,7 +41,7 @@ export function listedJobs(payload, board) {
   for (const job of payload.jobs) {
     if (job?.isListed !== true) continue;
     const url = urlAtBoardOrigin(job.jobUrl);
-    const path = url?.pathname.match(jobRoute);
+    const path = url?.pathname.match(exactJobLinkRoute);
     if (path?.[1].toLowerCase() !== board.toLowerCase()) continue;
     const id = path[2].toLowerCase();
     jobs.set(id, {

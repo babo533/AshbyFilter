@@ -1,21 +1,28 @@
 # AshbyFilter
 
-AshbyFilter adds years-of-experience badges and a maximum requirement filter to public Ashby-hosted employer job boards.
+AshbyFilter adds color-coded years-of-experience badges, requirement evidence popovers, and instant experience filtering to public Ashby-hosted employer job boards (`jobs.ashbyhq.com/*`).
+
+## Features
+
+- **Conservative requirement extraction:** Highlights stated minimums (`5+ YOE`, `2–4 YOE`, `≤2 YOE`), preferred ranges (`3+ YOE pref.`), and roles needing manual review (`Review YOE`) while safely keeping preferred, alternative-degree, and unlisted roles visible.
+- **Instant evidence popovers & job detail card:** Hover or keyboard-focus any badge to read the exact extracted requirement lines, or view the Experience Summary Card directly on individual job pages (`/board/<uuid>`).
+- **Fast local filtering:** Set **Max YOE**, tap quick presets (`Any`, `0`, `2`, `5`, `8`), filter by keyword (`title`, `team`, `city`), optionally toggle **Hide unlisted**, collapse empty department sections automatically, or click **Show all** to preview dimmed over-limit roles.
+- **Toolbar popup & dark-mode support:** Configure defaults from the Chrome toolbar popup (synced live across open tabs) with automatic dark-mode adaptation on dark employer boards.
 
 ## Load locally in Chrome
 
-1. Open chrome://extensions and turn on **Developer mode**.
-2. Select **Load unpacked** and choose the AshbyFilter directory containing manifest.json. The extension is ready to load as-is.
-3. Open [Ashby’s careers page](https://jobs.ashbyhq.com/ashby) or another jobs.ashbyhq.com company board. Refresh any board you had open before installing.
-4. Set **Max required years** to your limit. **Show all** temporarily restores every role on the current board. Clear the input to turn off filtering.
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Select **Load unpacked** and choose the `AshbyFilter` directory containing `manifest.json`.
+3. Open [Ashby’s careers page](https://jobs.ashbyhq.com/ashby) or any `jobs.ashbyhq.com/<company>` board (or click the **AshbyFilter** toolbar icon to jump straight to sample boards).
+4. Set **Max YOE** or choose a preset. Your preferences are stored locally in `chrome.storage.local` across boards and browser sessions.
 
-The number is saved locally across boards and browser sessions. Badges show whatever the parser can establish from the posting. Hover over a numeric badge to see its source wording. Preferred, ambiguous, missing and unmatched requirements stay visible. An unavailable feed leaves the listings visible with a retry option.
+## Privacy & architecture
 
-## Development
+- **Minimal permissions:** Requests only `storage` and public read access to `https://api.ashbyhq.com/*` (credentials omitted, redirects disabled, 32 MB stream cap). No accounts, cloud sync, or analytics.
+- **Strict DOM safety:** All UI nodes and extracted posting text are rendered via DOM text APIs (`textContent`) with zero HTML string injection.
+- **Tests:** Run the unit test suite with Node using `node --test tests/*.test.mjs`.
 
-Run the regression checks with Node using `node --test tests/*.test.mjs`. After edits, click **Reload** on the extension card and refresh the job board.
-
-The background worker validates the board URL and requests the public feed from api.ashbyhq.com without credentials. It briefly caches extracted experience data in memory. The extension stores only the numeric limit and uses no analytics. The parser is independent of Ashby so future adapters can reuse it.
+## References
 
 - [MVP plan](MVP_PLAN.md)
 - [Ashby public Job Postings API](https://developers.ashbyhq.com/docs/public-job-posting-api)

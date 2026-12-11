@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assessExperience, extractExperience } from '../src/core/experience.mjs';
+import {
+  EXPERIENCE_RULE_VERSION,
+  assessExperience,
+  extractExperience,
+} from '../src/core/experience.mjs';
 
 for (const [description, hidden] of [
   ['At least 4 years of professional experience required', true],
@@ -15,6 +19,12 @@ for (const [description, hidden] of [
     assert.equal(assessExperience(description, 2).hidden, hidden);
   });
 }
+
+test('EXPERIENCE_RULE_VERSION is exported and attached to results', () => {
+  assert.equal(typeof EXPERIENCE_RULE_VERSION, 'string');
+  const result = extractExperience('5+ years of experience');
+  assert.equal(result.ruleVersion, EXPERIENCE_RULE_VERSION);
+});
 
 test('A range filters on the lower bound', () => {
   const result = assessExperience('3–5 years of professional experience', 2);
@@ -45,12 +55,263 @@ test('An emoji and a specialization can qualify a stated minimum', () => {
   assert.equal(result.filterable, true);
 });
 
-test('Different numeric requirements stay visible for review', () => {
+test('Conjunctive required bullets take the highest minimum without summing', () => {
   const result = assessExperience('5+ years of relevant experience\n2+ years of management experience', 1);
+  assert.equal(result.kind, 'stated');
+  assert.equal(result.minimum, 5);
+  assert.equal(result.filterable, true);
+  assert.equal(result.hidden, true);
+  assert.equal(result.evidenceList.length, 2);
+});
+
+test('Ramp-style conjunctive bullets pick max floor cleanly', () => {
+  const result = assessExperience(
+    'What You Need\n- Minimum 5 years of experience building software\n- Minimum 3 years of experience building in AWS',
+    4,
+  );
+  assert.equal(result.kind, 'stated');
+  assert.equal(result.minimum, 5);
+  assert.equal(result.hidden, true);
+  assert.equal(result.evidenceList.length, 2);
+});
+
+test('Multi-level sibling comparisons stay visible for review', () => {
+  const result = assessExperience(
+    '- Junior Design Engineer - You should have no more than 2 years of industry experience.\n- Design Engineer - You have 2+ years of continuous experience.',
+    1,
+  );
   assert.equal(result.kind, 'review');
+  assert.equal(result.filterable, false);
+  assert.equal(result.reviewReason, 'Multiple role levels');
   assert.equal(result.hidden, false);
+  assert.equal(result.evidenceList.length, 2);
 });
 
 test('An alternative qualification on the following line keeps the role visible', () => {
-  assert.equal(assessExperience('5+ years of experience required\nOr a relevant graduate degree.', 2).hidden, false);
+  const result = assessExperience('5+ years of experience required\nOr a relevant graduate degree.', 2);
+  assert.equal(result.kind, 'review');
+  assert.equal(result.hidden, false);
+  assert.ok(result.evidenceList.length >= 1);
 });
+
+test('Conjunction "or" inside skills, roles, or domains does not disable filtering', () => {
+  for (const line of [
+    '- 5+ years of experience in Python or Go',
+    '- 3+ years in Solutions Engineering, Pre-Sales, or similar role',
+    '- 4+ years of professional software engineering experience building backend or distributed systems.',
+    '- 5+ years of B2B SaaS or fintech experience',
+  ]) {
+    const res = assessExperience(line, 2);
+    assert.equal(res.kind, 'stated', line);
+    assert.equal(res.filterable, true, line);
+    assert.equal(res.hidden, true, line);
+  }
+});
+
+test('Common real-world lead-ins, spacing, and range formats extract cleanly', () => {
+  const cases = [
+    ['- Have 4+ years of professional software engineering experience.', 4, null, true],
+    ['- Bring 7+ years of customer‑facing technical delivery leadership.', 7, null, true],
+    ['- Minimum 5 years of experience building software', 5, null, true],
+    ['- Typically 6+ years of professional software engineering experience', 6, null, true],
+    ['- Around 2+ years of experience designing for web, marketing, or brand.', 2, null, true],
+    ['- 5–7+ years of experience selling SaaS', 5, 7, true],
+    ['- 5 + years outbound B2B sales experience', 5, null, true],
+    ["- 4+ years' post-qualification legal experience", 4, null, true],
+    ['- 2 to 10+ years of experience in software engineering or research.', 2, 10, true],
+    ['- 8+ years (post-BS/MS) of backend-focused software engineering experience', 8, null, true],
+  ];
+  for (const [text, min, max, openEnded] of cases) {
+    const res = extractExperience(text);
+    assert.equal(res.kind, 'stated', text);
+    assert.equal(res.minimum, min, text);
+    assert.equal(res.maximum, max, text);
+    assert.equal(res.openEnded, openEnded, text);
+    assert.equal(res.filterable, true, text);
+  }
+});
+
+test('Activity and role phrasings without literal "experience" parse cleanly', () => {
+  const cases = [
+    ['- 5+ years in a quota-carrying sales role', 5],
+    ['- 7+ years building applications on the Salesforce Platform.', 7],
+    ['- 6+ years of full-stack development building reliable systems.', 6],
+    ['- 3-6 years directly managing sales programs in SaaS', 3],
+    ['- You’ve directly managed sellers for at least 3+ years.', 3],
+    ['- 12+ years of creative leadership at a top agency', 12],
+    ['- 3+ years on the investment team at a buyout fund', 3],
+    ['- Have 5+ years across infrastructure engineering and SRE', 5],
+    ['- Have had a closing and quota-carrying role 2+ years', 2],
+  ];
+  for (const [text, min] of cases) {
+    const res = extractExperience(text);
+    assert.equal(res.kind, 'stated', text);
+    assert.equal(res.minimum, min, text);
+    assert.equal(res.filterable, true, text);
+  }
+});
+
+test('Spelled-out numbers work for requirements and ignore narrative prose', () => {
+  const req = extractExperience('- Strong track record of customer success experience in B2B SaaS (at least five years)');
+  assert.equal(req.kind, 'stated');
+  assert.equal(req.minimum, 5);
+  assert.equal(req.filterable, true);
+
+  const story = extractExperience('Ashby was not built quickly. We took four years to launch publicly.\nOur first hire was over five years ago.');
+  assert.equal(story.kind, 'unspecified');
+  assert.equal(story.filterable, false);
+});
+
+test('Scoped preferred phrasing keeps domain preferences from downgrading required tenure', () => {
+  const idealDomain = extractExperience('- 3+ years in field marketing, ideally at a software company');
+  assert.equal(idealDomain.kind, 'stated');
+  assert.equal(idealDomain.minimum, 3);
+  assert.equal(idealDomain.filterable, true);
+
+  const parenDomain = extractExperience('- 6+ years of legal experience (in-house SaaS strongly preferred)');
+  assert.equal(parenDomain.kind, 'stated');
+  assert.equal(parenDomain.minimum, 6);
+  assert.equal(parenDomain.filterable, true);
+
+  const sentenceTwoPref = extractExperience('- 3+ years of experience working with customers. Direct enterprise experience is preferred.');
+  assert.equal(sentenceTwoPref.kind, 'stated');
+  assert.equal(sentenceTwoPref.minimum, 3);
+  assert.equal(sentenceTwoPref.filterable, true);
+
+  const truePref = extractExperience('- Owned full books under the Accounting Act (preferably 7-10 years)');
+  assert.equal(truePref.kind, 'preferred');
+  assert.equal(truePref.minimum, 7);
+  assert.equal(truePref.maximum, 10);
+  assert.equal(truePref.filterable, false);
+});
+
+test('Section context handles Title-Case headings, resets cleanly, and ignores Benefits/About Company', () => {
+  const withBenefitsAndNeed = extractExperience([
+    'About Ramp',
+    'In the last 5 years, Ramp scaled rapidly.',
+    'Benefits',
+    '- Paid month off after 4 years & every 2 years thereafter',
+    '- 10-year exercise window for stock options',
+    "What You'll Need",
+    '- 5+ years of software engineering experience',
+  ].join('\n'));
+  assert.equal(withBenefitsAndNeed.kind, 'stated');
+  assert.equal(withBenefitsAndNeed.minimum, 5);
+  assert.equal(withBenefitsAndNeed.filterable, true);
+
+  const resetAfterPreferred = extractExperience([
+    'Nice to have:',
+    '- 2+ years of Rust experience',
+    'Requirements:',
+    '- 4 years of backend engineering experience',
+  ].join('\n'));
+  assert.equal(resetAfterPreferred.kind, 'stated');
+  assert.equal(resetAfterPreferred.minimum, 4);
+  assert.equal(resetAfterPreferred.filterable, true);
+
+  const idealCandidate = extractExperience('Our ideal candidate:\n- 5+ years of experience in B2B sales');
+  assert.equal(idealCandidate.kind, 'stated');
+  assert.equal(idealCandidate.minimum, 5);
+  assert.equal(idealCandidate.filterable, true);
+});
+
+test('Early-career upper-bound phrasing stays visible and marks upperBoundOnly', () => {
+  const res = assessExperience('- You have less than two years of engineering experience.', 1);
+  assert.equal(res.kind, 'stated');
+  assert.equal(res.minimum, 0);
+  assert.equal(res.maximum, 2);
+  assert.equal(res.upperBoundOnly, true);
+  assert.equal(res.filterable, false);
+  assert.equal(res.hidden, false);
+});
+
+test('Alternative qualifications and equivalent experience stay visible for review with evidence', () => {
+  for (const text of [
+    '- 3+ years of software engineering experience (or equivalent).',
+    '- 7+ years of hands-on experience, or exceptional accomplishments demonstrating equivalent expertise.',
+    '- 5+ years (Senior) or 8+ years (Staff) of software engineering experience.',
+    '- BS w/ 4+ or MS with 2+ years or PhD with 0-1 year(s) of relevant experience.',
+  ]) {
+    const res = assessExperience(text, 2);
+    assert.equal(res.kind, 'review', text);
+    assert.equal(res.filterable, false, text);
+    assert.equal(res.hidden, false, text);
+    assert.ok(res.evidenceList.length >= 1, text);
+  }
+});
+
+test('Degree-only equivalent bullets do not falsely downgrade valid numeric requirements or trigger review when years are absent', () => {
+  const phdOnly = extractExperience('- Hold a PhD in ML, CS, or equivalent practical research experience');
+  assert.equal(phdOnly.kind, 'unspecified');
+  assert.equal(phdOnly.filterable, false);
+
+  const degreePlusYears = assessExperience([
+    'Bachelor’s degree in Computer Science, or equivalent practical experience',
+    '- Have 8+ years of experience in Infrastructure Engineering',
+  ].join('\n'), 2);
+  assert.equal(degreePlusYears.kind, 'stated');
+  assert.equal(degreePlusYears.minimum, 8);
+  assert.equal(degreePlusYears.hidden, true);
+
+  const inlineDegreeAndYears = assessExperience(
+    'Bachelor’s degree in Criminal Justice (or equivalent experience) and 8+ years of investigative experience',
+    2,
+  );
+  assert.equal(inlineDegreeAndYears.kind, 'stated');
+  assert.equal(inlineDegreeAndYears.minimum, 8);
+  assert.equal(inlineDegreeAndYears.hidden, true);
+});
+
+test('Equivalent job title phrasing does not prevent filtering on stated tenure', () => {
+  const res = assessExperience(
+    '- Have 4+ years of technical experience as a solutions engineer, sales engineer, or equivalent title',
+    2,
+  );
+  assert.equal(res.kind, 'stated');
+  assert.equal(res.minimum, 4);
+  assert.equal(res.hidden, true);
+
+  const multiWordRole = assessExperience(
+    '- Have 5+ years of customer-facing, technical experience as a solutions engineer, sales engineer, GRC consultant, or equivalent customer-facing role',
+    2,
+  );
+  assert.equal(multiWordRole.kind, 'stated');
+  assert.equal(multiWordRole.minimum, 5);
+  assert.equal(multiWordRole.hidden, true);
+});
+
+test('Leading plus counts and conjunctive multiple counts in one sentence take max floor', () => {
+  const leadingPlus = extractExperience('- +10 years of previous experience in sales in a SaaS organisation');
+  assert.equal(leadingPlus.kind, 'stated');
+  assert.equal(leadingPlus.minimum, 10);
+  assert.equal(leadingPlus.openEnded, true);
+  assert.equal(leadingPlus.filterable, true);
+
+  const inlineConjunctive = assessExperience(
+    '- Experienced leader with 2+ years management experience and 5+ years SaaS support experience',
+    3,
+  );
+  assert.equal(inlineConjunctive.kind, 'stated');
+  assert.equal(inlineConjunctive.minimum, 5);
+  assert.equal(inlineConjunctive.hidden, true);
+});
+
+test('Non-year tech "or equivalent" bullets do not poison stated year requirements', () => {
+  const awsOrEquiv = assessExperience([
+    '- 4+ years of professional software engineering experience building backend or distributed systems.',
+    '- Experience building and running production backend services on AWS or equivalent',
+  ].join('\n'), 2);
+  assert.equal(awsOrEquiv.kind, 'stated');
+  assert.equal(awsOrEquiv.minimum, 4);
+  assert.equal(awsOrEquiv.filterable, true);
+  assert.equal(awsOrEquiv.hidden, true);
+
+  const equivAccepted = assessExperience([
+    '5 years of experience required',
+    'Equivalent project experience accepted',
+  ].join('\n'), 2);
+  assert.equal(equivAccepted.kind, 'review');
+  assert.equal(equivAccepted.filterable, false);
+  assert.equal(equivAccepted.hidden, false);
+});
+

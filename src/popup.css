@@ -1,0 +1,258 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6faf8;
+  --card: #ffffff;
+  --border: #d4e4dc;
+  --text: #163228;
+  --muted: #4b695d;
+  --accent: #146c4c;
+  --accent-hover: #0f593e;
+  --accent-soft: #dcf4e8;
+  --chip-bg: #ffffff;
+  --chip-border: #bdd4c9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1512;
+    --card: #161f1b;
+    --border: #293c34;
+    --text: #e6f2ec;
+    --muted: #9eb7ac;
+    --accent: #1d8a60;
+    --accent-hover: #24a271;
+    --accent-soft: rgba(29, 138, 96, 0.22);
+    --chip-bg: #1c2823;
+    --chip-border: #324a40;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  width: 328px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 Inter, system-ui, -apple-system, sans-serif;
+}
+
+.popup {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.logo {
+  border-radius: 6px;
+  display: block;
+}
+
+.title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin: 1px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pill {
+    color: #7ee3b6;
+  }
+}
+
+.card {
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.label,
+.section-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.status {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.input-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+input[type="number"] {
+  width: 72px;
+  height: 30px;
+  padding: 3px 22px 3px 8px;
+  border: 1px solid var(--chip-border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+
+.clear-btn {
+  position: absolute;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 14px/18px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.clear-btn:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.presets {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.chip {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--chip-border);
+  border-radius: 7px;
+  background: var(--chip-bg);
+  color: var(--text);
+  font: 500 12px/28px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+}
+
+.chip--active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.toggle-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.toggle-help {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.board-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.board-links a {
+  padding: 4px 9px;
+  border: 1px solid var(--chip-border);
+  border-radius: 7px;
+  background: var(--chip-bg);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.board-links a:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.footer {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 4px;
+}
+
+:is(input, button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}

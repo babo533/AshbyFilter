@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AshbyFilter</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup">
+    <header class="header">
+      <div class="brand">
+        <img class="logo" src="../icons/icon-32.png" alt="" width="24" height="24">
+        <div>
+          <h1 class="title">AshbyFilter</h1>
+          <p class="subtitle">v0.2.0 · Works on jobs.ashbyhq.com</p>
+        </div>
+      </div>
+      <span class="pill">Local only</span>
+    </header>
+
+    <section class="card" aria-labelledby="limit-heading">
+      <div class="field-head">
+        <label id="limit-heading" class="label" for="max-years">Max required years</label>
+        <span id="limit-status" class="status" role="status">No limit set</span>
+      </div>
+      <div class="input-row">
+        <div class="input-box">
+          <input id="max-years" type="number" min="0" max="99" step="1" placeholder="Any" aria-describedby="limit-status">
+          <button id="clear-limit" class="clear-btn" type="button" aria-label="Clear max years limit" hidden>×</button>
+        </div>
+        <div class="presets" role="group" aria-label="Quick experience presets">
+          <button class="chip" type="button" data-limit="">Any</button>
+          <button class="chip" type="button" data-limit="0">0</button>
+          <button class="chip" type="button" data-limit="2">2</button>
+          <button class="chip" type="button" data-limit="5">5</button>
+          <button class="chip" type="button" data-limit="8">8</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="prefs-heading">
+      <h2 id="prefs-heading" class="section-title">Display preferences</h2>
+      <label class="toggle-row">
+        <span>
+          <span class="toggle-label">Hide roles with no YOE listed</span>
+          <span class="toggle-help">Hides postings that do not state years of experience</span>
+        </span>
+        <input id="hide-unlisted" type="checkbox">
+      </label>
+      <label class="toggle-row">
+        <span>
+          <span class="toggle-label">Show summary card on job pages</span>
+          <span class="toggle-help">Highlights extracted YOE evidence when viewing a role</span>
+        </span>
+        <input id="show-detail" type="checkbox" checked>
+      </label>
+    </section>
+
+    <section class="card" aria-labelledby="boards-heading">
+      <h2 id="boards-heading" class="section-title">Open a public Ashby board</h2>
+      <div class="board-links">
+        <a href="https://jobs.ashbyhq.com/ashby" target="_blank" rel="noopener noreferrer">Ashby</a>
+        <a href="https://jobs.ashbyhq.com/linear" target="_blank" rel="noopener noreferrer">Linear</a>
+        <a href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">Ramp</a>
+        <a href="https://jobs.ashbyhq.com/notion" target="_blank" rel="noopener noreferrer">Notion</a>
+        <a href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">OpenAI</a>
+        <a href="https://jobs.ashbyhq.com/modal" target="_blank" rel="noopener noreferrer">Modal</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Settings stay in local browser storage. No accounts, no tracking.
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
