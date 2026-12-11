@@ -1,0 +1,77 @@
+.ashbyfilter-panel {
+  box-sizing: border-box;
+  display: block;
+  margin: 14px 0 20px;
+  padding: 12px 16px;
+  border: 1px solid #cbded6;
+  border-radius: 10px;
+  background: #f2faf6;
+  color: #18352a;
+  text-align: left;
+  font: 14px/1.5 Inter, system-ui, sans-serif;
+}
+
+.ashbyfilter-controls,
+.ashbyfilter-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ashbyfilter-name {
+  font-weight: 750;
+  margin-right: 8px;
+}
+
+.ashbyfilter-label input,
+.ashbyfilter-button {
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #a3bfb2;
+  border-radius: 6px;
+  background: #fff;
+  color: #18352a;
+  font: inherit;
+}
+
+.ashbyfilter-label input {
+  width: 74px;
+}
+
+.ashbyfilter-button {
+  cursor: pointer;
+}
+
+.ashbyfilter-button:hover {
+  background: #e4f3ec;
+}
+
+.ashbyfilter-panel :focus-visible {
+  outline: 2px solid #176449;
+  outline-offset: 2px;
+}
+
+.ashbyfilter-status {
+  margin: 6px 0 0;
+  color: #385c4e;
+  font: inherit;
+}
+
+.ashbyfilter-badge {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: #e4f3ec;
+  color: #195742;
+  font: 600 11px/1.6 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.ashbyfilter-hidden,
+.ashbyfilter-panel [hidden] {
+  display: none !important;
+}

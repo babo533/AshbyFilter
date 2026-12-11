@@ -1,0 +1,64 @@
+const boardOrigin = 'https://jobs.ashbyhq.com';
+const boardSegment = '[a-z0-9][a-z0-9._-]{0,99}';
+const jobSegment = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const boardRoute = new RegExp('^/(' + boardSegment + ')/?$', 'i');
+const jobRoute = new RegExp('^/(' + boardSegment + ')/(' + jobSegment + ')/?$', 'i');
+const maximumResponseBytes = 32 * 1024 * 1024;
+
+function urlAtBoardOrigin(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    return url.origin === boardOrigin && !url.username && !url.password ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+export function boardFromUrl(value) {
+  const url = urlAtBoardOrigin(value);
+  return url?.pathname.match(boardRoute)?.[1] ?? null;
+}
+
+export function listedJobs(payload, board) {
+  if (!Array.isArray(payload?.jobs)) throw new Error('Unexpected Ashby response');
+  const jobs = new Map();
+  for (const job of payload.jobs) {
+    if (job?.isListed !== true) continue;
+    const url = urlAtBoardOrigin(job.jobUrl);
+    const path = url?.pathname.match(jobRoute);
+    if (path?.[1].toLowerCase() !== board.toLowerCase()) continue;
+    const id = path[2].toLowerCase();
+    jobs.set(id, {
+      id,
+      description: typeof job.descriptionPlain === 'string' ? job.descriptionPlain : '',
+    });
+  }
+  return [...jobs.values()];
+}
+
+export async function fetchListedJobs(board) {
+  if (!boardRoute.test('/' + board) || board.includes('/')) throw new Error('Invalid board');
+  const response = await fetch(
+    'https://api.ashbyhq.com/posting-api/job-board/' + encodeURIComponent(board),
+    { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(12_000) },
+  );
+  if (!response.ok || !response.body) throw new Error('Ashby feed unavailable');
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maximumResponseBytes) {
+      await reader.cancel();
+      throw new Error('Ashby feed is too large');
+    }
+    chunks.push(decoder.decode(value, { stream: true }));
+  }
+  chunks.push(decoder.decode());
+  return listedJobs(JSON.parse(chunks.join('')), board);
+}

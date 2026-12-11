@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "AshbyFilter",
+  "version": "0.1.0",
+  "description": "See years of experience on Ashby job boards and filter by your limit.",
+  "minimum_chrome_version": "102",
+  "permissions": ["storage"],
+  "host_permissions": ["https://api.ashbyhq.com/*"],
+  "background": {
+    "service_worker": "src/background.mjs",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://jobs.ashbyhq.com/*"],
+      "js": ["src/content.js"],
+      "css": ["src/content.css"]
+    }
+  ]
+}
