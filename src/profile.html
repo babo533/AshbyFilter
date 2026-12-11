@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AshbyFilter Studio — Local Resume &amp; Match Profile</title>
+  <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+  <div class="studio-shell">
+    <aside class="sidebar" aria-label="Studio navigation">
+      <div class="sidebar-top">
+        <div class="brand-lockup">
+          <img class="brand-icon" src="../icons/icon-32.png" width="28" height="28" alt="">
+          <div class="brand-copy">
+            <span class="brand-name">AshbyFilter</span>
+            <span class="brand-version">Studio · v0.3.0</span>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Sections">
+          <a class="nav-item is-active" href="#section-import" data-section="section-import">
+            <span class="nav-dot" aria-hidden="true"></span>
+            <span>Resume Import</span>
+          </a>
+          <a class="nav-item" href="#section-limit" data-section="section-limit">
+            <span class="nav-dot" aria-hidden="true"></span>
+            <span>Experience Limit</span>
+          </a>
+          <a class="nav-item" href="#section-tags" data-section="section-tags">
+            <span class="nav-dot" aria-hidden="true"></span>
+            <span>Skills &amp; Tags</span>
+          </a>
+          <a class="nav-item" href="#section-trends" data-section="section-trends">
+            <span class="nav-dot" aria-hidden="true"></span>
+            <span>Market Trends</span>
+          </a>
+          <a class="nav-item" href="#section-privacy" data-section="section-privacy">
+            <span class="nav-dot" aria-hidden="true"></span>
+            <span>Privacy &amp; Reset</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="local-pill">
+          <span class="status-led" aria-hidden="true"></span>
+          <span class="local-pill-copy">100% On-Device</span>
+        </div>
+        <p class="sidebar-summary" id="sidebarSummary">No profile saved yet</p>
+      </div>
+    </aside>
+
+    <main class="studio-main">
+      <header class="page-header">
+        <div class="header-copy">
+          <h1 class="display-title">Resume &amp; Match Profile</h1>
+          <p class="header-subtitle">
+            Deterministic keyword extraction on this device. Zero servers, zero AI rewrites, zero external requests.
+          </p>
+        </div>
+        <div class="header-meta">
+          <span class="sync-badge" id="syncBadge">Ready · Local Storage</span>
+        </div>
+      </header>
+
+      <div class="dashboard-grid">
+        <div class="main-column">
+          <!-- Card 1: Resume Import -->
+          <section class="card" id="section-import" aria-labelledby="importHeading">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow" id="importHeading">Resume Import</div>
+                <p class="card-lead">
+                  Extract canonical engineering skills &amp; project keywords locally, review every tag, then discard the raw text.
+                </p>
+              </div>
+              <div class="segmented" role="tablist" aria-label="Import method">
+                <button type="button" class="segmented-btn is-active" id="tabUploadBtn" role="tab" aria-selected="true">Upload PDF / TXT</button>
+                <button type="button" class="segmented-btn" id="tabPasteBtn" role="tab" aria-selected="false">Paste text</button>
+              </div>
+            </div>
+
+            <div id="uploadPane" class="import-pane">
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop a PDF or TXT resume file, or press Enter to choose a file">
+                <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain" class="sr-only">
+                <div class="dropzone-mark" aria-hidden="true">PDF / TXT</div>
+                <p class="dropzone-title">Drop your resume here, or <span class="dropzone-link">choose a file</span></p>
+                <p class="dropzone-meta">Max 5 MB · Max 10 pages · Parsed locally in memory</p>
+              </div>
+            </div>
+
+            <div id="pastePane" class="import-pane is-hidden">
+              <label for="pasteTextarea" class="sr-only">Paste resume text</label>
+              <textarea
+                id="pasteTextarea"
+                class="paste-area"
+                rows="7"
+                placeholder="Paste your resume text (Experience, Skills, Projects) here. Raw text stays in memory and is discarded immediately when you apply..."
+              ></textarea>
+              <div class="paste-actions">
+                <button type="button" class="btn btn-primary" id="extractPasteBtn">Extract Keywords</button>
+                <button type="button" class="btn btn-ghost" id="clearPasteBtn">Clear Text</button>
+              </div>
+            </div>
+
+            <div class="notice-banner is-hidden" id="importNotice" role="status" aria-live="polite"></div>
+
+            <!-- Review Draft Panel (hidden until text is extracted) -->
+            <div class="draft-panel is-hidden" id="draftPanel">
+              <div class="draft-header">
+                <div>
+                  <span class="eyebrow">Review Extracted Draft</span>
+                  <p class="draft-subtitle" id="draftSubtitle"></p>
+                </div>
+                <span class="privacy-chip">Raw text discarded on apply</span>
+              </div>
+
+              <div class="draft-group">
+                <div class="group-bar">
+                  <span class="group-label">Skills &amp; Tools</span>
+                  <span class="group-count" id="draftSkillsCount">0</span>
+                </div>
+                <div class="chip-list" id="draftSkillsList" role="list"></div>
+                <div class="inline-add-row">
+                  <input type="text" class="text-input" id="draftSkillInput" maxlength="48" placeholder="Add a skill to draft (e.g., Rust)">
+                  <button type="button" class="btn btn-secondary" id="draftAddSkillBtn">+ Add</button>
+                </div>
+              </div>
+
+              <div class="draft-group">
+                <div class="group-bar">
+                  <span class="group-label">Project &amp; Domain Tags</span>
+                  <span class="group-count" id="draftProjectsCount">0</span>
+                </div>
+                <div class="chip-list" id="draftProjectsList" role="list"></div>
+                <div class="inline-add-row">
+                  <input type="text" class="text-input" id="draftProjectInput" maxlength="48" placeholder="Add a project tag to draft (e.g., Distributed Systems)">
+                  <button type="button" class="btn btn-secondary" id="draftAddProjectBtn">+ Add</button>
+                </div>
+              </div>
+
+              <div class="draft-years-row is-hidden" id="draftYearsRow">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="applySuggestedYearsCheck" checked>
+                  <span id="draftYearsLabel"></span>
+                </label>
+              </div>
+
+              <div class="draft-footer">
+                <button type="button" class="btn btn-primary" id="applyDraftBtn">Save to Local Profile</button>
+                <button type="button" class="btn btn-ghost" id="discardDraftBtn">Discard Draft</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 2: Experience Limit -->
+          <section class="card" id="section-limit" aria-labelledby="limitHeading">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow" id="limitHeading">Experience Limit</div>
+                <p class="card-lead">Automatically dim or hide roles requiring more years than your target cap.</p>
+              </div>
+              <span class="limit-readout" id="limitReadout">Any</span>
+            </div>
+
+            <div class="limit-controls">
+              <div class="segmented segmented-wide" role="group" aria-label="Experience limit presets">
+                <button type="button" class="segmented-btn" data-limit-preset="any">Any</button>
+                <button type="button" class="segmented-btn" data-limit-preset="0">0+ Entry</button>
+                <button type="button" class="segmented-btn" data-limit-preset="2">2 yrs</button>
+                <button type="button" class="segmented-btn" data-limit-preset="5">5 yrs</button>
+                <button type="button" class="segmented-btn" data-limit-preset="8">8 yrs</button>
+              </div>
+
+              <div class="custom-limit-box">
+                <label class="custom-limit-label" for="customYearsInput">Custom max</label>
+                <input type="number" id="customYearsInput" class="number-input" min="0" max="99" step="1" inputmode="numeric" placeholder="—">
+                <span class="unit-label">yrs</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 3: Skills & Project Tags -->
+          <section class="card" id="section-tags" aria-labelledby="tagsHeading">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow" id="tagsHeading">Saved Skills &amp; Project Tags</div>
+                <p class="card-lead">These exact keywords score jobs on Ashby boards and highlight missing skills on job pages.</p>
+              </div>
+              <span class="total-badge" id="totalTagsBadge">0 active tags</span>
+            </div>
+
+            <div class="tag-section">
+              <div class="group-bar">
+                <span class="group-label">Technical Skills &amp; Tools</span>
+                <span class="group-count" id="savedSkillsCount">0</span>
+              </div>
+              <div class="chip-list" id="savedSkillsList" role="list"></div>
+              <p class="empty-copy is-hidden" id="emptySkillsCopy">No skills saved yet. Import a resume above or add tags manually below.</p>
+              <div class="inline-add-row">
+                <input type="text" class="text-input" id="addSkillInput" maxlength="48" placeholder="Add skill (e.g., TypeScript, PyTorch, Kubernetes)">
+                <button type="button" class="btn btn-secondary" id="addSkillBtn">+ Add Skill</button>
+              </div>
+
+              <div class="quick-add-wrap">
+                <span class="quick-add-label">Quick add:</span>
+                <div class="quick-add-list" id="quickAddList"></div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="tag-section">
+              <div class="group-bar">
+                <span class="group-label">Project &amp; Domain Tags</span>
+                <span class="group-count" id="savedProjectsCount">0</span>
+              </div>
+              <div class="chip-list" id="savedProjectsList" role="list"></div>
+              <p class="empty-copy is-hidden" id="emptyProjectsCopy">No project tags yet. Add systems, infra, or domain themes highlighted in your projects.</p>
+              <div class="inline-add-row">
+                <input type="text" class="text-input" id="addProjectInput" maxlength="48" placeholder="Add project tag (e.g., Distributed Systems, Evals, LLMs)">
+                <button type="button" class="btn btn-secondary" id="addProjectBtn">+ Add Tag</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Rail -->
+        <aside class="right-rail" aria-label="Profile insights and privacy">
+          <!-- Spotlight Dark Card -->
+          <section class="spotlight-card" aria-labelledby="spotlightHeading">
+            <div class="spotlight-eyebrow" id="spotlightHeading">On-Device Matching</div>
+            <div class="spotlight-hero">
+              <span class="spotlight-number" id="spotlightTagCount">0</span>
+              <span class="spotlight-unit">active tags</span>
+            </div>
+            <p class="spotlight-status" id="spotlightStatus">Add skills or import a resume to unlock Best Match scoring on every Ashby board.</p>
+
+            <div class="spotlight-metrics">
+              <div class="metric-row">
+                <span class="metric-key">Technical skills</span>
+                <span class="metric-val" id="metricSkills">0</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-key">Project &amp; domain tags</span>
+                <span class="metric-val" id="metricProjects">0</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-key">Experience cap</span>
+                <span class="metric-val" id="metricYears">Any</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-key">External resume calls</span>
+                <span class="metric-val metric-val-good">0 bytes</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Profile Readiness Card -->
+          <section class="card rail-card" aria-labelledby="readinessHeading">
+            <div class="rail-card-header">
+              <span class="eyebrow" id="readinessHeading">Profile Readiness</span>
+              <span class="rail-arrow" id="readinessRatio">0 of 3</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="readinessTrack">
+              <div class="progress-fill" id="readinessFill"></div>
+            </div>
+            <ul class="checklist" id="readinessChecklist">
+              <li class="check-item" id="checkSkills">
+                <span class="check-dot" aria-hidden="true"></span>
+                <span class="check-text">Add technical skills</span>
+              </li>
+              <li class="check-item" id="checkProjects">
+                <span class="check-dot" aria-hidden="true"></span>
+                <span class="check-text">Add project or domain tags</span>
+              </li>
+              <li class="check-item" id="checkYears">
+                <span class="check-dot" aria-hidden="true"></span>
+                <span class="check-text">Set experience year cap</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Top Board Keywords Card -->
+          <section class="card rail-card" id="section-trends" aria-labelledby="trendsHeading">
+            <div class="rail-card-header">
+              <span class="eyebrow" id="trendsHeading">Top Board Keywords</span>
+              <span class="rail-meta" id="trendsMeta">Local cache</span>
+            </div>
+            <p class="rail-empty is-hidden" id="trendsEmpty">
+              Visit any Ashby board and top engineering keywords requested across its listings will appear here with 1-click Add buttons.
+            </p>
+            <div class="trend-list" id="trendList"></div>
+          </section>
+
+          <!-- Privacy & Reset Card -->
+          <section class="card rail-card" id="section-privacy" aria-labelledby="privacyHeading">
+            <div class="rail-card-header">
+              <span class="eyebrow" id="privacyHeading">Privacy &amp; Reset</span>
+              <span class="rail-meta" id="storageBytesLabel">0 B</span>
+            </div>
+            <p class="privacy-copy">
+              Your profile contains only selected keyword tags and an optional years limit. Raw PDFs and pasted resume text are never stored.
+            </p>
+            <div class="reset-actions">
+              <button type="button" class="btn btn-danger" id="resetBtn">Delete Profile &amp; Reset</button>
+              <button type="button" class="btn btn-ghost is-hidden" id="cancelResetBtn">Cancel</button>
+            </div>
+            <p class="reset-confirm-copy is-hidden" id="resetConfirmCopy">
+              This clears all saved skills, project tags, your year cap, and cached market trends. Click Delete again to confirm.
+            </p>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="profile.js"></script>
+</body>
+</html>

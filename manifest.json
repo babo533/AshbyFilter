@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AshbyFilter",
-  "version": "0.2.0",
-  "description": "See years of experience on Ashby job boards and filter by your limit.",
+  "version": "0.3.0",
+  "description": "See years of experience and local skill matches on Ashby job boards, and filter by your limit.",
   "minimum_chrome_version": "102",
   "icons": {
     "16": "icons/icon-16.png",
@@ -18,6 +18,10 @@
       "32": "icons/icon-32.png",
       "48": "icons/icon-48.png"
     }
+  },
+  "options_ui": {
+    "page": "src/profile.html",
+    "open_in_tab": true
   },
   "permissions": ["storage"],
   "host_permissions": ["https://api.ashbyhq.com/*"],

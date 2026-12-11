@@ -1,0 +1,158 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CURATED_QUICK_SKILLS,
+  SKILLS_CATALOG_VERSION,
+  SKILL_CATALOG,
+  extractJobKeywords,
+  extractResumeDraft,
+  matchJobToProfile,
+  normalizeProfile,
+} from '../src/core/skills.mjs';
+
+test('Exports version, catalog, and curated quick skills', () => {
+  assert.equal(typeof SKILLS_CATALOG_VERSION, 'string');
+  assert.ok(SKILL_CATALOG.length >= 80);
+  assert.ok(CURATED_QUICK_SKILLS.length >= 8);
+});
+
+test('extractJobKeywords canonicalizes aliases and distinguishes Java from JavaScript', () => {
+  const jd = 'We build backend services in Golang, Postgres, and k8s with TS and React frontends.';
+  const names = extractJobKeywords(jd).map(k => k.name);
+  assert.ok(names.includes('Go'));
+  assert.ok(names.includes('PostgreSQL'));
+  assert.ok(names.includes('Kubernetes'));
+  assert.ok(names.includes('TypeScript'));
+  assert.ok(names.includes('React'));
+
+  const jsOnly = extractJobKeywords('5+ years writing modern JavaScript and CSS.');
+  const jsNames = jsOnly.map(k => k.name);
+  assert.ok(jsNames.includes('JavaScript'));
+  assert.ok(!jsNames.includes('Java'));
+});
+
+test('extractResumeDraft separates Projects from Skills/Experience and excludes Education from suggestedYears', () => {
+  const resume = [
+    'Jordan Lee',
+    'jordan.lee@example.com | (415) 555-0199 | https://github.com/jordanlee',
+    '',
+    'Experience',
+    'Senior Software Engineer, Acme Corp',
+    'Jan 2022 - Jan 2025',
+    'Built APIs in TypeScript, Node.js, PostgreSQL, and AWS.',
+    '',
+    'Projects',
+    'Jan 2020 - Dec 2024',
+    'Built distributed inference workers using PyTorch, Kubernetes, and LLMs with evals.',
+    '',
+    'Education',
+    '2017 - 2021',
+    'B.S. Computer Science',
+    '',
+    'Skills',
+    'Python, Docker, GraphQL, React',
+  ].join('\n');
+
+  const draft = extractResumeDraft(resume);
+  assert.ok(draft.skills.includes('TypeScript'));
+  assert.ok(draft.skills.includes('Node.js'));
+  assert.ok(draft.skills.includes('PostgreSQL'));
+  assert.ok(draft.skills.includes('AWS'));
+  assert.ok(draft.skills.includes('Python'));
+  assert.ok(draft.skills.includes('Docker'));
+  assert.ok(draft.skills.includes('GraphQL'));
+  assert.ok(draft.skills.includes('React'));
+
+  assert.ok(draft.projectTags.includes('PyTorch'));
+  assert.ok(draft.projectTags.includes('Kubernetes'));
+  assert.ok(draft.projectTags.includes('LLMs'));
+  assert.ok(draft.projectTags.includes('Evals'));
+
+  // Jan 2022 - Jan 2025 = 3 years; Education (2017-2021) and Projects (2020-2024) must NOT inflate Experience
+  assert.equal(draft.suggestedYears, 3);
+});
+
+test('extractResumeDraft ignores generic Go phrasing outside engineering context', () => {
+  const prose = [
+    'Experience',
+    'Sales Manager (2020 - 2023)',
+    'Drove go-to-market campaigns so prospects could go faster and get started.',
+  ].join('\n');
+  const draft = extractResumeDraft(prose);
+  assert.ok(!draft.skills.includes('Go'));
+});
+
+test('normalizeProfile deduplicates tags, rejects PII/URLs, and clamps years', () => {
+  const normalized = normalizeProfile({
+    professionalYears: 120,
+    skills: [' TypeScript ', 'typescript', 'user@example.com', 'https://evil.test', 'Python'],
+    projectTags: ['LLMs', 'llms', 'Distributed Systems'],
+  });
+  assert.equal(normalized.professionalYears, null);
+  assert.deepEqual(normalized.skills, ['TypeScript', 'Python']);
+  assert.deepEqual(normalized.projectTags, ['LLMs', 'Distributed Systems']);
+});
+
+test('matchJobToProfile scores matched skills/projects and lists bounded missing keywords', () => {
+  assert.equal(matchJobToProfile('TypeScript engineer needed', { skills: [], projectTags: [] }), null);
+
+  const jd = 'Looking for TypeScript, React, Python, PyTorch, Kubernetes, Terraform, Rust, Go, and AWS experience.';
+  const profile = {
+    skills: ['TypeScript', 'React', 'AWS'],
+    projectTags: ['PyTorch'],
+  };
+
+  const direct = matchJobToProfile(jd, profile);
+  const precomputed = matchJobToProfile(jd, profile, extractJobKeywords(jd));
+  assert.deepEqual(direct, precomputed);
+
+  assert.equal(direct.score, 4);
+  assert.equal(direct.totalTags, 4);
+  assert.deepEqual(direct.matchedSkills, ['TypeScript', 'React', 'AWS']);
+  assert.deepEqual(direct.matchedProjects, ['PyTorch']);
+  assert.ok(direct.missingKeywords.includes('Python'));
+  assert.ok(direct.missingKeywords.includes('Kubernetes'));
+  assert.ok(direct.jdCoveragePct > 0 && direct.jdCoveragePct < 100);
+});
+
+test('stripJdBoilerplate and prose guards prevent noisy keywords while keeping explicit skills', () => {
+  const generic = [
+    'About Ramp',
+    'We value high urgency, career growth, and strong security.',
+    'Please review our recruiting fraud notice before submitting.',
+    '',
+    'The Role',
+    'Build agentic systems using TypeScript, Python, RAG, and LLMs.',
+    'Go above and beyond for customers; our recruiting team will reach out.',
+    'Write internal documentation for our partners.',
+    '',
+    'Benefits',
+    '401k, health coverage, social security, and GTM workshops.',
+  ].join('\n');
+
+  const cleaned = extractJobKeywords(generic).map(k => k.name);
+  assert.ok(cleaned.includes('TypeScript'));
+  assert.ok(cleaned.includes('Python'));
+  assert.ok(cleaned.includes('RAG'));
+  assert.ok(cleaned.includes('LLMs'));
+  assert.ok(!cleaned.includes('Security'));
+  assert.ok(!cleaned.includes('Growth'));
+  assert.ok(!cleaned.includes('Recruiting'));
+  assert.ok(!cleaned.includes('Go'));
+  assert.ok(!cleaned.includes('Technical Writing'));
+  assert.ok(!cleaned.includes('Product Marketing'));
+});
+
+test('Explicit technical Go, Security, Growth, and Recruiting terms still extract cleanly', () => {
+  const realRoles = [
+    'Backend services in Go, Rust, or Python. Go/Python microservices and Golang SDKs.',
+    'Experience with Application Security, Cloud Security, Product-Led Growth, and Technical Recruiting.',
+  ].join('\n');
+  const names = extractJobKeywords(realRoles).map(k => k.name);
+  assert.ok(names.includes('Go'));
+  assert.ok(names.includes('Rust'));
+  assert.ok(names.includes('Python'));
+  assert.ok(names.includes('Security'));
+  assert.ok(names.includes('Growth'));
+  assert.ok(names.includes('Recruiting'));
+});

@@ -1,0 +1,485 @@
+export const SKILLS_CATALOG_VERSION = '1.0.0';
+
+export const SKILL_CATALOG = [
+  // Languages
+  { name: 'Python', category: 'Languages' },
+  { name: 'TypeScript', category: 'Languages', aliases: [{ term: 'TS', caseSensitive: true }] },
+  { name: 'JavaScript', category: 'Languages', aliases: [{ term: 'JS', caseSensitive: true }, { term: 'ES6', caseSensitive: true }] },
+  {
+    name: 'Go',
+    category: 'Languages',
+    customFlags: 'g',
+    customPattern:
+      '(?:(?<![A-Za-z0-9_+#.])(?:[Gg][Oo][Ll][Aa][Nn][Gg])(?![A-Za-z0-9_+#])|(?<=(?:\\b(?:in|using|with|like|including|writing|coding|languages?|backend|services?|stack|stacks|or|and)\\s+|[,/(&]\\s*))Go(?![ -][Tt]o\\b|-based\\b|\\s+(?:above|deep|fast|far|beyond|from|through|into|out|up|back|ahead|further|live|public|wrong|well|wild|big|all|on|in|for|with|without|against|around|over|under|after|before|home|forward|straight|directly|together|global|digital|mobile)\\b)(?![A-Za-z0-9_+#])|(?<![A-Za-z0-9_+#.])Go(?=(?:\\s*[,/)]|\\s+(?:and|or)\\s+(?:Python|Rust|TypeScript|JavaScript|Java|C\\+\\+|Kotlin|Ruby|Scala|Elixir|SQL)\\b|\\s+(?:programming|developer|engineer|services?|backend|microservices?|runtime|SDK|modules?|codebase)\\b)))',
+  },
+  { name: 'Rust', category: 'Languages' },
+  { name: 'Java', category: 'Languages' },
+  { name: 'C++', category: 'Languages' },
+  { name: 'C#', category: 'Languages', aliases: ['C-Sharp'] },
+  { name: 'Ruby', category: 'Languages' },
+  { name: 'Swift', category: 'Languages' },
+  { name: 'Kotlin', category: 'Languages' },
+  { name: 'Scala', category: 'Languages' },
+  { name: 'PHP', category: 'Languages' },
+  { name: 'SQL', category: 'Languages', aliases: ['PostgreSQL/SQL', 'T-SQL'] },
+  { name: 'HTML', category: 'Languages', aliases: ['HTML5'] },
+  { name: 'CSS', category: 'Languages', aliases: ['CSS3', 'SCSS', 'Sass'] },
+  { name: 'Bash', category: 'Languages', aliases: ['Shell scripting'] },
+  { name: 'Solidity', category: 'Languages' },
+  { name: 'Elixir', category: 'Languages' },
+  { name: 'C', category: 'Languages', customPattern: '(?<![A-Za-z0-9_+#/.-])(?:C(?=/C\\+\\+|,\\s*(?:C\\+\\+|Python|Java|Go|Rust)\\b|\\s+and\\s+C\\b)|Embedded\\s+C\\b)' },
+  { name: 'R', category: 'Languages', customPattern: '(?:\\bRStudio\\b|\\bR\\s+programming\\b|\\b(?:Python|SQL|SAS|Stata)[,/ ]+R\\b|\\bR[,/ ]+(?:Python|SQL|SAS|Stata)\\b)' },
+
+  // Frameworks & UI
+  { name: 'React', category: 'Frameworks & UI', customPattern: '(?<![A-Za-z0-9_+#.])React(?:\\.js|JS)?(?!\\s+Native\\b)(?![A-Za-z0-9_+#])' },
+  { name: 'React Native', category: 'Frameworks & UI' },
+  { name: 'Next.js', category: 'Frameworks & UI', aliases: ['NextJS'] },
+  { name: 'Node.js', category: 'Frameworks & UI', aliases: ['NodeJS'] },
+  { name: 'Express', category: 'Frameworks & UI', aliases: ['Express.js'] },
+  { name: 'FastAPI', category: 'Frameworks & UI' },
+  { name: 'Django', category: 'Frameworks & UI' },
+  { name: 'Flask', category: 'Frameworks & UI' },
+  { name: 'Ruby on Rails', category: 'Frameworks & UI', aliases: ['Rails'] },
+  { name: 'Spring Boot', category: 'Frameworks & UI' },
+  { name: '.NET', category: 'Frameworks & UI', aliases: ['ASP.NET'] },
+  { name: 'Vue.js', category: 'Frameworks & UI', aliases: ['Vue'] },
+  { name: 'Angular', category: 'Frameworks & UI' },
+  { name: 'Svelte', category: 'Frameworks & UI', aliases: ['SvelteKit'] },
+  { name: 'Tailwind CSS', category: 'Frameworks & UI', aliases: ['Tailwind'] },
+  { name: 'GraphQL', category: 'Frameworks & UI' },
+  { name: 'REST APIs', category: 'Frameworks & UI', aliases: ['RESTful APIs', 'REST API'] },
+  { name: 'gRPC', category: 'Frameworks & UI' },
+  { name: 'WebSockets', category: 'Frameworks & UI', aliases: ['WebSocket'] },
+  { name: 'Electron', category: 'Frameworks & UI' },
+  { name: 'Playwright', category: 'Frameworks & UI' },
+  { name: 'Cypress', category: 'Frameworks & UI' },
+  { name: 'Jest', category: 'Frameworks & UI' },
+  { name: 'iOS', category: 'Frameworks & UI', caseSensitive: true, aliases: ['SwiftUI', 'UIKit'] },
+  { name: 'Android', category: 'Frameworks & UI', aliases: ['Jetpack Compose'] },
+
+  // Data & AI
+  { name: 'PostgreSQL', category: 'Data & AI', aliases: ['Postgres'] },
+  { name: 'MySQL', category: 'Data & AI' },
+  { name: 'SQLite', category: 'Data & AI' },
+  { name: 'MongoDB', category: 'Data & AI' },
+  { name: 'Redis', category: 'Data & AI' },
+  { name: 'Elasticsearch', category: 'Data & AI' },
+  { name: 'ClickHouse', category: 'Data & AI' },
+  { name: 'Snowflake', category: 'Data & AI' },
+  { name: 'BigQuery', category: 'Data & AI' },
+  { name: 'Databricks', category: 'Data & AI' },
+  { name: 'dbt', category: 'Data & AI' },
+  { name: 'Apache Spark', category: 'Data & AI', aliases: ['PySpark', 'Spark'] },
+  { name: 'Kafka', category: 'Data & AI', aliases: ['Apache Kafka'] },
+  { name: 'Airflow', category: 'Data & AI', aliases: ['Apache Airflow'] },
+  { name: 'Machine Learning', category: 'Data & AI', aliases: [{ term: 'ML', caseSensitive: true }] },
+  { name: 'Deep Learning', category: 'Data & AI' },
+  { name: 'PyTorch', category: 'Data & AI' },
+  { name: 'TensorFlow', category: 'Data & AI' },
+  { name: 'scikit-learn', category: 'Data & AI', aliases: ['sklearn'] },
+  { name: 'Pandas', category: 'Data & AI' },
+  { name: 'NumPy', category: 'Data & AI' },
+  { name: 'LLMs', category: 'Data & AI', aliases: ['LLM', 'Large Language Models', 'Large Language Model'] },
+  { name: 'Generative AI', category: 'Data & AI', aliases: ['GenAI', 'Gen AI'] },
+  { name: 'RAG', category: 'Data & AI', caseSensitive: true, aliases: ['Retrieval-Augmented Generation'] },
+  { name: 'NLP', category: 'Data & AI', caseSensitive: true, aliases: ['Natural Language Processing'] },
+  { name: 'Computer Vision', category: 'Data & AI' },
+  { name: 'Reinforcement Learning', category: 'Data & AI', aliases: ['RLHF'] },
+  { name: 'Vector Databases', category: 'Data & AI', aliases: ['Pinecone', 'pgvector', 'Qdrant', 'Weaviate'] },
+  { name: 'CUDA', category: 'Data & AI' },
+  { name: 'LangChain', category: 'Data & AI' },
+  { name: 'Agents', category: 'Data & AI', aliases: ['AI Agents', 'Agentic'] },
+  { name: 'Evals', category: 'Data & AI', aliases: ['LLM evaluation', 'Model evaluation'] },
+  { name: 'Fine-tuning', category: 'Data & AI', aliases: ['Fine tuning'] },
+  { name: 'Tableau', category: 'Data & AI' },
+  { name: 'Looker', category: 'Data & AI' },
+  { name: 'A/B Testing', category: 'Data & AI', aliases: ['Experimentation'] },
+
+  // Cloud & Infra
+  { name: 'AWS', category: 'Cloud & Infra', aliases: ['Amazon Web Services'] },
+  { name: 'GCP', category: 'Cloud & Infra', aliases: ['Google Cloud', 'Google Cloud Platform'] },
+  { name: 'Azure', category: 'Cloud & Infra', aliases: ['Microsoft Azure'] },
+  { name: 'Docker', category: 'Cloud & Infra' },
+  { name: 'Kubernetes', category: 'Cloud & Infra', aliases: ['K8s'] },
+  { name: 'Terraform', category: 'Cloud & Infra' },
+  { name: 'Linux', category: 'Cloud & Infra' },
+  { name: 'CI/CD', category: 'Cloud & Infra', aliases: ['GitHub Actions', 'CircleCI'] },
+  { name: 'Git', category: 'Cloud & Infra' },
+  { name: 'Microservices', category: 'Cloud & Infra' },
+  { name: 'Distributed Systems', category: 'Cloud & Infra' },
+  { name: 'Observability', category: 'Cloud & Infra', aliases: ['Datadog', 'Prometheus', 'Grafana', 'OpenTelemetry'] },
+  {
+    name: 'Security',
+    category: 'Cloud & Infra',
+    customFlags: 'gi',
+    customPattern:
+      '\\b(?:AppSec|Application Security|Cloud Security|InfoSec|Information Security|Cybersecurity|Cyber Security|Security Engineering|Security Engineer|Product Security|Infrastructure Security|Offensive Security|Zero Trust|Penetration Testing|Vulnerability Management|Threat Modeling|SIEM|IAM)\\b',
+  },
+  { name: 'OAuth', category: 'Cloud & Infra', aliases: ['SSO', 'SAML', 'JWT'] },
+  { name: 'SOC 2', category: 'Cloud & Infra', aliases: ['SOC2', 'ISO 27001'] },
+  { name: 'Networking', category: 'Cloud & Infra', aliases: ['TCP/IP', 'DNS', 'HTTP/2'] },
+  { name: 'Serverless', category: 'Cloud & Infra', aliases: ['AWS Lambda', 'Cloudflare Workers'] },
+  { name: 'SRE', category: 'Cloud & Infra', caseSensitive: true, aliases: ['Site Reliability'] },
+
+  // Product & Design
+  { name: 'Figma', category: 'Product & Design' },
+  { name: 'Design Systems', category: 'Product & Design', aliases: ['Design System'] },
+  { name: 'Prototyping', category: 'Product & Design' },
+  { name: 'User Research', category: 'Product & Design', aliases: ['UX Research'] },
+  { name: 'UI/UX', category: 'Product & Design', aliases: ['UX Design', 'UI Design', 'Product Design'] },
+  { name: 'Product Management', category: 'Product & Design', aliases: ['Product Strategy', 'Roadmapping'] },
+  { name: 'Accessibility', category: 'Product & Design', aliases: ['WCAG', 'a11y'] },
+  { name: 'Analytics', category: 'Product & Design', aliases: ['Product Analytics', 'Amplitude', 'Mixpanel'] },
+  {
+    name: 'Growth',
+    category: 'Product & Design',
+    customFlags: 'gi',
+    customPattern:
+      '\\b(?:Product-Led Growth|PLG|Growth Engineering|Growth Marketing|Growth Strategy|Growth Loops?|User Acquisition|Lifecycle Marketing|Conversion Rate Optimization|Funnel Optimization)\\b',
+  },
+  { name: 'Motion Design', category: 'Product & Design', aliases: ['After Effects'] },
+
+  // GTM & Operations
+  { name: 'Salesforce', category: 'GTM & Operations', aliases: ['SFDC'] },
+  { name: 'HubSpot', category: 'GTM & Operations' },
+  { name: 'RevOps', category: 'GTM & Operations', aliases: ['Revenue Operations'] },
+  { name: 'Sales Operations', category: 'GTM & Operations', aliases: ['Sales Ops'] },
+  { name: 'Customer Success', category: 'GTM & Operations', aliases: ['Account Management'] },
+  { name: 'Solutions Engineering', category: 'GTM & Operations', aliases: ['Sales Engineering', 'Pre-Sales'] },
+  { name: 'B2B SaaS', category: 'GTM & Operations', aliases: ['Enterprise SaaS'] },
+  { name: 'Enterprise Sales', category: 'GTM & Operations', aliases: ['Full-Cycle Sales', 'Quota-Carrying'] },
+  { name: 'Financial Modeling', category: 'GTM & Operations', aliases: ['FP&A'] },
+  { name: 'Technical Writing', category: 'GTM & Operations', aliases: ['Technical Documentation', 'API Documentation', 'Developer Documentation'] },
+  { name: 'Project Management', category: 'GTM & Operations', aliases: ['Program Management', 'Agile', 'Scrum'] },
+  {
+    name: 'Recruiting',
+    category: 'GTM & Operations',
+    customFlags: 'gi',
+    customPattern:
+      '\\b(?:Talent Acquisition|Technical Recruiting|Full-Cycle Recruiting|Executive Recruiting|Executive Search|Recruiting Coordinator|Recruiting Operations|Candidate Sourcing)\\b',
+  },
+  { name: 'SEO', category: 'GTM & Operations', caseSensitive: true },
+  { name: 'Product Marketing', category: 'GTM & Operations', aliases: [{ term: 'PMM', caseSensitive: true }, 'Go-to-Market Strategy', 'GTM Strategy'] },
+];
+
+export const CURATED_QUICK_SKILLS = [
+  'Python', 'TypeScript', 'JavaScript', 'React', 'Next.js', 'Node.js',
+  'PostgreSQL', 'AWS', 'Docker', 'Kubernetes', 'LLMs', 'Figma',
+];
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildPattern(term, caseSensitive = false) {
+  const escaped = escapeRegex(term);
+  let prefix = '(?<![A-Za-z0-9_+#.])';
+  if (term === '.NET') prefix = '(?<![A-Za-z0-9_+#])';
+  const suffix = '(?![A-Za-z0-9_+#])';
+  let guard = '';
+  if (term === 'Go') guard = '(?![ -][Tt]o\\b|-based\\b)';
+  return new RegExp(`${prefix}${escaped}${guard}${suffix}`, caseSensitive ? 'g' : 'gi');
+}
+
+const COMPILED_CATALOG = SKILL_CATALOG.map(entry => {
+  const patterns = [];
+  if (entry.customPattern) {
+    patterns.push(new RegExp(entry.customPattern, entry.customFlags ?? 'g'));
+  } else {
+    patterns.push(buildPattern(entry.name, Boolean(entry.caseSensitive)));
+    for (const alias of entry.aliases ?? []) {
+      if (typeof alias === 'string') patterns.push(buildPattern(alias, Boolean(entry.caseSensitive)));
+      else patterns.push(buildPattern(alias.term, Boolean(alias.caseSensitive)));
+    }
+  }
+  return { ...entry, patterns };
+});
+
+const CATALOG_BY_LOWER = new Map(COMPILED_CATALOG.map(entry => [entry.name.toLowerCase(), entry]));
+
+function countMatches(text, regex) {
+  regex.lastIndex = 0;
+  let count = 0;
+  while (regex.exec(text) !== null) {
+    count++;
+    if (count >= 20) break;
+  }
+  return count;
+}
+
+function matchTagInText(tag, text) {
+  const canonical = CATALOG_BY_LOWER.get(tag.toLowerCase());
+  if (canonical) {
+    return canonical.patterns.some(p => {
+      p.lastIndex = 0;
+      return p.test(text);
+    });
+  }
+  const caseSensitive = tag.length <= 2 && tag === tag.toUpperCase();
+  const re = buildPattern(tag, caseSensitive);
+  return re.test(text);
+}
+
+const JD_BOILERPLATE_HEADING =
+  /^(?:about (?!the role\b|this role\b|you\b|the position\b|the opportunity\b|the team\b)[a-z0-9][a-z0-9 &'’.-]{1,48}|who we are|why (?:join\s+)?[a-z0-9 &'’.-]{1,48}|company overview|our (?:story|mission|values|culture|vision)|perks(?:\s*(?:&|and)\s*benefits)?|benefits(?:\s*(?:&|and)\s*perks)?|compensation(?:\s+philosophy)?|total rewards|what we offer|equal opportunity(?:\s*(?:&|and)\s*accommodations)?|eeo|diversity(?:\s*(?:&|and)\s*inclusion)?|privacy notice|candidate privacy|recruiting (?:notice|fraud|scams?)|recruitment fraud|how we hire|interview process|referral instructions|other notices)\s*:?$/i;
+
+const JD_ROLE_HEADING =
+  /^(?:about (?:the role|this role|the team)|the role|the opportunity|role overview|responsibilities|key responsibilities|what you(?:'ll| will) do|in this role\b.*|requirements|required(?:\s+(?:qualifications|skills|experience|background))?|minimum(?:\s+(?:qualifications|requirements))?|basic(?:\s+(?:qualifications|requirements))?|qualifications|key qualifications|core requirements|what you(?:'ll| will)? bring|what you have|what you(?:'ll| will)? need|what we(?:'re| are) looking for|who you are|about you|your background|your experience|skills(?:\s*(?:&|and)\s*experience)?|preferred(?:\s+(?:qualifications|skills|experience))?|nice[- ]to[- ]haves?|bonus(?:\s+points)?)\s*:?$/i;
+
+const JD_BOILERPLATE_LINE =
+  /\b(?:equal opportunity employer|recruitment fraud|recruiting fraud|recruiting scams?|unsolicited resumes?|recruiting agenc(?:y|ies)|staffing agenc(?:y|ies)|reasonable accommodation|social security)\b/i;
+
+export function stripJdBoilerplate(description) {
+  const raw = String(description ?? '');
+  if (!raw.trim()) return '';
+  const kept = [];
+  let ignoring = false;
+  for (const rawLine of raw.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const headingCandidate = trimmed.replace(/^#+\s*/, '').replace(/[:]+$/, '').trim();
+    if (headingCandidate.length > 0 && headingCandidate.length <= 70) {
+      if (JD_BOILERPLATE_HEADING.test(headingCandidate)) {
+        ignoring = true;
+        continue;
+      }
+      if (JD_ROLE_HEADING.test(headingCandidate)) {
+        ignoring = false;
+      }
+    }
+    if (ignoring) continue;
+    if (JD_BOILERPLATE_LINE.test(trimmed)) continue;
+    kept.push(rawLine);
+  }
+  const result = kept.join('\n').trim();
+  return result.length >= 60 ? result : raw;
+}
+
+export function extractJobKeywords(description, { stripBoilerplate = true } = {}) {
+  const raw = String(description ?? '');
+  if (!raw) return [];
+  const text = stripBoilerplate ? stripJdBoilerplate(raw) : raw;
+  const found = [];
+  for (const entry of COMPILED_CATALOG) {
+    let total = 0;
+    for (const p of entry.patterns) {
+      total += countMatches(text, p);
+    }
+    if (total > 0) {
+      found.push({ name: entry.name, category: entry.category, count: total });
+    }
+  }
+  found.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return found;
+}
+
+function sanitizeTagList(list, maxLen) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const clean = [];
+  for (const item of list) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim().replace(/\s+/g, ' ').slice(0, 48);
+    if (!trimmed || /@/.test(trimmed) || /^https?:\/\//i.test(trimmed)) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    clean.push(trimmed);
+    if (clean.length >= maxLen) break;
+  }
+  return clean;
+}
+
+export function normalizeProfile(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const yearsRaw = src.professionalYears;
+  const professionalYears =
+    Number.isInteger(yearsRaw) && yearsRaw >= 0 && yearsRaw <= 99 ? yearsRaw : null;
+  const skills = sanitizeTagList(src.skills, 100);
+  const projectTags = sanitizeTagList(src.projectTags, 60);
+  const updatedAt = typeof src.updatedAt === 'string' ? src.updatedAt : null;
+  return {
+    version: 1,
+    updatedAt,
+    professionalYears,
+    skills,
+    projectTags,
+  };
+}
+
+const SECTION_PATTERNS = [
+  { name: 'projects', re: /^(?:projects?|personal projects?|selected projects?|academic projects?|side projects?|open[- ]source(?: work| contributions)?|portfolio)\s*:?$/i },
+  { name: 'skills', re: /^(?:skills?|technical skills?|core skills?|technologies|tech stack|tools(?: & technologies)?|competencies|languages & frameworks)\s*:?$/i },
+  { name: 'experience', re: /^(?:experience|work experience|professional experience|employment(?: history)?|career history|work history|internships?)\s*:?$/i },
+  { name: 'education', re: /^(?:education|academic background|coursework|certifications?|awards?|publications?|volunteering|interests)\s*:?$/i },
+];
+
+const MONTHS = {
+  jan: 0, january: 0,
+  feb: 1, february: 1,
+  mar: 2, march: 2,
+  apr: 3, april: 3,
+  may: 4,
+  jun: 5, june: 5,
+  jul: 6, july: 6,
+  aug: 7, august: 7,
+  sep: 8, sept: 8, september: 8,
+  oct: 9, october: 9,
+  nov: 10, november: 10,
+  dec: 11, december: 11,
+};
+
+const DATE_RANGE_RE = new RegExp(
+  '(?:(' + Object.keys(MONTHS).join('|') + ')\\.?\\s+|(0?[1-9]|1[0-2])/)?((?:19|20)\\d{2})\\s*(?:[-–—]|to)\\s*(?:(present|current|now)|(?:(' + Object.keys(MONTHS).join('|') + ')\\.?\\s+|(0?[1-9]|1[0-2])/)?((?:19|20)\\d{2}))',
+  'gi',
+);
+
+function estimateExperienceYears(expText, nowYear = new Date().getFullYear(), nowMonth = new Date().getMonth()) {
+  if (!expText) return null;
+  const intervals = [];
+  DATE_RANGE_RE.lastIndex = 0;
+  let m;
+  while ((m = DATE_RANGE_RE.exec(expText)) !== null) {
+    const startYear = Number(m[3]);
+    const startMonth = m[1] ? MONTHS[m[1].toLowerCase()] : (m[2] ? Number(m[2]) - 1 : 0);
+    let endYear = nowYear;
+    let endMonth = nowMonth;
+    if (!m[4]) {
+      endYear = Number(m[7]);
+      endMonth = m[5] ? MONTHS[m[5].toLowerCase()] : (m[6] ? Number(m[6]) - 1 : 11);
+    }
+    if (startYear < 1980 || endYear > nowYear + 1 || endYear < startYear) continue;
+    const startTotal = startYear * 12 + startMonth;
+    const endTotal = Math.max(startTotal, endYear * 12 + endMonth);
+    intervals.push([startTotal, endTotal]);
+  }
+  if (!intervals.length) return null;
+  intervals.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const merged = [intervals[0]];
+  for (let i = 1; i < intervals.length; i++) {
+    const prev = merged[merged.length - 1];
+    const cur = intervals[i];
+    if (cur[0] <= prev[1] + 1) {
+      prev[1] = Math.max(prev[1], cur[1]);
+    } else {
+      merged.push(cur);
+    }
+  }
+  const totalMonths = merged.reduce((sum, [s, e]) => sum + Math.max(1, e - s + 1), 0);
+  const years = Math.round(totalMonths / 12);
+  return Math.max(0, Math.min(50, years));
+}
+
+export function extractResumeDraft(rawText) {
+  const capped = String(rawText ?? '').slice(0, 100_000);
+  // Strip contact PII (emails, URLs, phone numbers) before keyword extraction
+  const sanitized = capped
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, ' ')
+    .replace(/https?:\/\/\S+|www\.\S+|\b(?:linkedin|github)\.com\/\S+/gi, ' ')
+    .replace(/(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}/g, ' ');
+
+  const buckets = { summary: [], skills: [], experience: [], projects: [], education: [] };
+  const sectionsFound = new Set();
+  let currentSection = 'summary';
+
+  for (const rawLine of sanitized.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    let matchedSection = null;
+    if (line.length <= 50) {
+      for (const sec of SECTION_PATTERNS) {
+        if (sec.re.test(line)) {
+          matchedSection = sec.name;
+          break;
+        }
+      }
+    }
+    if (matchedSection) {
+      currentSection = matchedSection;
+      sectionsFound.add(matchedSection);
+      continue;
+    }
+    buckets[currentSection].push(line);
+  }
+
+  const projectText = buckets.projects.join('\n');
+  const nonProjectText = [
+    ...buckets.summary,
+    ...buckets.skills,
+    ...buckets.experience,
+    ...buckets.education,
+  ].join('\n');
+
+  const projectFound = extractJobKeywords(projectText, { stripBoilerplate: false }).map(k => k.name);
+  const nonProjectFound = extractJobKeywords(nonProjectText, { stripBoilerplate: false }).map(k => k.name);
+
+  // If the user has an explicit Projects section, keep project-only keywords strictly in projectTags
+  // (while skills found in Skills/Experience stay in `skills` and any overlapping skills featured in
+  // projects remain represented cleanly). If no Projects section exists, fall back to full scan for skills.
+  const skills = sanitizeTagList(
+    nonProjectFound.length
+      ? nonProjectFound
+      : extractJobKeywords(sanitized, { stripBoilerplate: false }).map(k => k.name),
+    60,
+  );
+  const projectTags = sanitizeTagList(projectFound, 40);
+  const suggestedYears = estimateExperienceYears(buckets.experience.join('\n'));
+  const wordCount = sanitized.trim() ? sanitized.trim().split(/\s+/).length : 0;
+
+  return {
+    skills,
+    projectTags,
+    suggestedYears,
+    stats: {
+      wordCount,
+      sectionsFound: [...sectionsFound],
+    },
+  };
+}
+
+export function matchJobToProfile(description, rawProfile, precomputedJdKeywords = null) {
+  const profile = normalizeProfile(rawProfile);
+  if (!profile.skills.length && !profile.projectTags.length) return null;
+
+  const text = stripJdBoilerplate(description);
+  const matchedSkills = [];
+  for (const skill of profile.skills) {
+    if (matchTagInText(skill, text)) matchedSkills.push(skill);
+  }
+
+  const matchedProjects = [];
+  for (const tag of profile.projectTags) {
+    if (matchTagInText(tag, text)) matchedProjects.push(tag);
+  }
+
+  const distinctSet = new Set();
+  for (const s of matchedSkills) distinctSet.add(s.toLowerCase());
+  for (const p of matchedProjects) distinctSet.add(p.toLowerCase());
+
+  const totalSet = new Set();
+  for (const s of profile.skills) totalSet.add(s.toLowerCase());
+  for (const p of profile.projectTags) totalSet.add(p.toLowerCase());
+
+  const jdKeywords = Array.isArray(precomputedJdKeywords)
+    ? precomputedJdKeywords
+    : extractJobKeywords(description);
+  const missingKeywords = [];
+  let jdMatchedCount = 0;
+  for (const kw of jdKeywords) {
+    if (totalSet.has(kw.name.toLowerCase())) {
+      jdMatchedCount++;
+    } else if (missingKeywords.length < 8) {
+      missingKeywords.push(kw.name);
+    }
+  }
+
+  return {
+    score: distinctSet.size,
+    totalTags: totalSet.size,
+    jdKeywordCount: jdKeywords.length,
+    jdCoveragePct: jdKeywords.length ? Math.round((jdMatchedCount / jdKeywords.length) * 100) : 0,
+    matchedSkills,
+    matchedProjects,
+    missingKeywords,
+  };
+}
