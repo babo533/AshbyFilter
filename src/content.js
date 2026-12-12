@@ -2,14 +2,19 @@
   const boardPattern = /^\/([a-z0-9][a-z0-9._-]{0,99})\/?$/i;
   const jobPattern = /^\/([a-z0-9][a-z0-9._-]{0,99})\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/application)?\/?$/i;
   const storageKeys = {
+    profiles: 'ashbyFilterProfiles',
+    legacyProfile: 'ashbyFilterProfile',
     limit: 'ashbyFilterMaxYears',
     hideUnlisted: 'ashbyFilterHideUnlisted',
     showDetail: 'ashbyFilterShowDetail',
     sortMode: 'ashbyFilterSortMode',
-    profile: 'ashbyFilterProfile',
+    matchedOnly: 'ashbyFilterMatchedOnly',
+    triage: 'ashbyFilterTriage',
   };
   const hiddenClass = 'ashbyfilter-hidden';
   const overRowClass = 'ashbyfilter-row-over';
+  const appliedRowClass = 'ashbyfilter-row-applied';
+  const rowHostClass = 'ashbyfilter-row-host';
   const sortedListClass = 'ashbyfilter-sorted-list';
   const badgeClass = 'ashbyfilter-badge';
   const matchBadgeClass = 'ashbyfilter-match-badge';
@@ -24,23 +29,34 @@
   let jobs = new Map();
   let hasProfile = false;
   let profileSummary = null;
+  let profilesSummary = null;
+  let triageMap = {};
   let limit = null;
   let hideUnlisted = false;
   let showDetail = true;
   let sortMode = 'board';
+  let matchedOnly = false;
+  let triageFilter = 'active'; // 'active' | 'saved' | 'applied' | 'dismissed'
   let shortlistCollapsed = window.innerWidth <= 560;
+  let shortlistExpandedCount = 4;
+  let mobileFiltersOpen = false;
   let searchQuery = '';
   let showAll = false;
   let queued = false;
   let requestNumber = 0;
-  let saveTimer = null;
-  let lastSavedLimit = undefined;
-  let lastSavedHideUnlisted = undefined;
   let lastTouchTime = 0;
+  let markedViewedKey = '';
+  let detailUndoState = null;
+  let detailUndoTimer = null;
+  let toastTimer = null;
+
   let ui;
   let detailCard;
   let popover;
+  let dropdown;
+  let toast;
   let activeBadge = null;
+  let openDropdownKind = null; // 'profile' | 'yoe' | 'triage' | null
 
   const annotated = new Map();
   const hiddenSectionEls = new Set();
@@ -67,6 +83,10 @@
     const num = Number(raw);
     if (!Number.isFinite(num)) return null;
     return Math.max(0, Math.min(maxYears, Math.trunc(num)));
+  }
+
+  function triageKeyFor(board, jobId) {
+    return String(board || '').toLowerCase() + ':' + String(jobId || '').toLowerCase();
   }
 
   function parseRoute(pathname) {
@@ -103,40 +123,30 @@
     ui?.panel.classList.toggle('ashbyfilter-dark', dark);
     detailCard?.card.classList.toggle('ashbyfilter-dark', dark);
     popover?.root.classList.toggle('ashbyfilter-dark', dark);
+    dropdown?.root.classList.toggle('ashbyfilter-dark', dark);
+    toast?.root.classList.toggle('ashbyfilter-dark', dark);
   }
 
-  function openProfileStudio() {
-    chrome.runtime.sendMessage({ type: 'ashbyfilter:open-profile' }).catch(() => {});
+  function openProfileStudio(tab = null) {
+    chrome.runtime.sendMessage({ type: 'ashbyfilter:open-profile', tab }).catch(() => {});
   }
 
-  function persistLimit(value) {
-    clearTimeout(saveTimer);
-    saveTimer = null;
-    lastSavedLimit = value;
-    chrome.storage.local.set({ [storageKeys.limit]: value }).catch(() => {});
-  }
-
-  function schedulePersistLimit(value) {
-    clearTimeout(saveTimer);
-    lastSavedLimit = value;
-    saveTimer = setTimeout(() => {
-      saveTimer = null;
-      chrome.storage.local.set({ [storageKeys.limit]: value }).catch(() => {});
-    }, 120);
-  }
-
-  function flushPendingSave() {
-    if (saveTimer !== null) {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-      lastSavedLimit = limit;
-      chrome.storage.local.set({ [storageKeys.limit]: limit }).catch(() => {});
-    }
+  function setLimitValue(nextLimit) {
+    const clean = validLimit(nextLimit);
+    limit = clean;
+    showAll = false;
+    chrome.runtime.sendMessage({ type: 'ashbyfilter:set-limit', limit: clean }).catch(() => {
+      if (clean === null) chrome.storage.local.remove(storageKeys.limit).catch(() => {});
+      else chrome.storage.local.set({ [storageKeys.limit]: clean }).catch(() => {});
+    });
+    schedule();
   }
 
   function persistHideUnlisted(value) {
-    lastSavedHideUnlisted = value;
-    chrome.storage.local.set({ [storageKeys.hideUnlisted]: value }).catch(() => {});
+    hideUnlisted = Boolean(value);
+    showAll = false;
+    chrome.storage.local.set({ [storageKeys.hideUnlisted]: hideUnlisted }).catch(() => {});
+    schedule();
   }
 
   function persistSortMode(value) {
@@ -145,13 +155,88 @@
     schedule();
   }
 
-  function setLimitValue(nextLimit, immediateSave = true) {
-    limit = validLimit(nextLimit);
+  function persistMatchedOnly(value) {
+    matchedOnly = Boolean(value);
     showAll = false;
-    if (ui) ui.input.value = limit ?? '';
-    if (immediateSave) persistLimit(limit);
-    else schedulePersistLimit(limit);
+    chrome.storage.local.set({ [storageKeys.matchedOnly]: matchedOnly }).catch(() => {});
     schedule();
+  }
+
+  function ensureToast() {
+    if (toast && toast.root.isConnected) return toast;
+    const root = element('div', 'ashbyfilter-toast');
+    root.setAttribute('role', 'status');
+    root.hidden = true;
+    const msg = element('span', 'ashbyfilter-toast-msg');
+    const undoBtn = element('button', 'ashbyfilter-toast-undo', 'Undo');
+    undoBtn.type = 'button';
+    root.append(msg, undoBtn);
+    document.body.append(root);
+    toast = { root, msg, undoBtn, onUndo: null };
+    undoBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      const fn = toast.onUndo;
+      hideToast();
+      if (fn) fn();
+    });
+    return toast;
+  }
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    if (toast) {
+      toast.root.hidden = true;
+      toast.onUndo = null;
+    }
+  }
+
+  function showToast(message, onUndo = null) {
+    const t = ensureToast();
+    setText(t.msg, message);
+    t.onUndo = onUndo;
+    t.undoBtn.hidden = !onUndo;
+    t.root.hidden = false;
+    syncThemeClasses();
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 4200);
+  }
+
+  function sendTriageUpdate(jobId, nextStatus, meta = {}, { markViewed = false, showUndo = false, prevStatus = null } = {}) {
+    if (!route) return;
+    const key = triageKeyFor(route.board, jobId);
+    const now = new Date().toISOString();
+
+    // Optimistic local state update for zero-latency UI response
+    const prev = triageMap[key];
+    if (nextStatus === null && !prev?.viewedAt && !markViewed) {
+      delete triageMap[key];
+    } else {
+      triageMap = {
+        ...triageMap,
+        [key]: {
+          ...(prev || {}),
+          status: nextStatus === undefined ? prev?.status ?? null : nextStatus,
+          viewedAt: markViewed ? prev?.viewedAt || now : prev?.viewedAt || null,
+          updatedAt: now,
+          meta: { ...(prev?.meta || {}), ...meta },
+        },
+      };
+    }
+    schedule();
+
+    const payload = { type: 'ashbyfilter:set-triage', jobId, meta };
+    if (nextStatus !== undefined) payload.status = nextStatus;
+    if (markViewed) payload.markViewed = true;
+    chrome.runtime.sendMessage(payload).catch(() => {});
+
+    if (showUndo && nextStatus === 'dismissed') {
+      const cleanT = meta.title ? (meta.title.length > 32 ? meta.title.slice(0, 32).trim() + '…' : meta.title) : '';
+      const titleLabel = cleanT ? `"${cleanT}"` : 'role';
+      showToast('Dismissed ' + titleLabel, () => {
+        sendTriageUpdate(jobId, prevStatus, meta);
+      });
+    }
   }
 
   function formatRange(job) {
@@ -171,7 +256,7 @@
         text: 'YOE unavailable',
         variant: 'unlisted',
         verdict: 'Could not match this posting to the board feed',
-        details: ['Click the role to view the full job description.'],
+        details: [],
         aboveLimit: false,
       };
     }
@@ -179,8 +264,8 @@
       return {
         text: 'No YOE listed',
         variant: 'unlisted',
-        verdict: 'No years-of-experience requirement found',
-        details: ['AshbyFilter keeps roles without stated years visible so nothing is hidden unfairly.'],
+        verdict: 'No YOE requirement listed · Kept visible',
+        details: [],
         aboveLimit: false,
       };
     }
@@ -246,24 +331,29 @@
 
   function matchBadgeInfo(match) {
     if (!match) return null;
+    const score = match.score || 0;
+    const jdCount = match.jdKeywordCount || 0;
+    const jdMatched = typeof match.jdMatchedCount === 'number' ? match.jdMatchedCount : score;
+
     let tier = 'none';
-    if (match.score >= 5 || (match.score >= 2 && match.jdCoveragePct >= 60)) {
+    if (score >= 4 || (score >= 3 && jdCount >= 4 && match.jdCoveragePct >= 50)) {
       tier = 'strong';
-    } else if (match.score >= 2) {
+    } else if (score >= 2) {
       tier = 'good';
-    } else if (match.score === 1) {
+    } else if (score === 1) {
       tier = 'low';
     }
-    const text = match.score + ' match' + (match.jdKeywordCount ? ' · ' + match.jdCoveragePct + '%' : '');
-    const verdict =
-      match.score +
-      ' of ' +
-      match.totalTags +
-      ' profile tags matched' +
-      (match.jdKeywordCount ? ' · ' + match.jdCoveragePct + '% of ' + match.jdKeywordCount + ' JD terms' : '');
+
+    const text = jdCount > 0 ? score + '/' + jdCount + ' JD' : score + ' match';
+    const profileLabel = profileSummary?.name ? ' · ' + profileSummary.name : '';
+    const verdict = jdCount > 0
+      ? jdMatched + ' of ' + jdCount + ' JD terms matched' + profileLabel
+      : score + ' skill' + (score === 1 ? '' : 's') + ' matched' + profileLabel;
+
     return { text, tier, verdict, match };
   }
 
+  /* Popover */
   function ensurePopover() {
     if (popover && popover.root.isConnected) return popover;
     const root = element('div', 'ashbyfilter-popover');
@@ -278,22 +368,22 @@
     return popover;
   }
 
-  function positionPopover(badge, p) {
-    const rect = badge.getBoundingClientRect();
-    const pRect = p.root.getBoundingClientRect();
+  function positionFloating(anchorEl, floatingEl) {
+    const rect = anchorEl.getBoundingClientRect();
+    const fRect = floatingEl.getBoundingClientRect();
     const pad = 12;
     let top = rect.bottom + 8;
-    if (top + pRect.height > window.innerHeight - pad) {
-      top = rect.top - pRect.height - 8;
+    if (top + fRect.height > window.innerHeight - pad) {
+      top = rect.top - fRect.height - 8;
     }
-    top = Math.max(pad, Math.min(top, window.innerHeight - pRect.height - pad));
+    top = Math.max(pad, Math.min(top, window.innerHeight - fRect.height - pad));
     let left = rect.left;
-    if (left + pRect.width > window.innerWidth - pad) {
-      left = window.innerWidth - pRect.width - pad;
+    if (left + fRect.width > window.innerWidth - pad) {
+      left = window.innerWidth - fRect.width - pad;
     }
     left = Math.max(pad, left);
-    p.root.style.top = Math.round(top) + 'px';
-    p.root.style.left = Math.round(left) + 'px';
+    floatingEl.style.top = Math.round(top) + 'px';
+    floatingEl.style.left = Math.round(left) + 'px';
   }
 
   function showPopoverForBadge(badge, info) {
@@ -306,7 +396,7 @@
     }
     p.root.hidden = false;
     syncThemeClasses();
-    positionPopover(badge, p);
+    positionFloating(badge, p.root);
   }
 
   function showMatchPopoverForBadge(badge, mInfo) {
@@ -316,7 +406,6 @@
     p.body.replaceChildren();
 
     const { matchedSkills, matchedProjects, missingKeywords } = mInfo.match;
-
     if (matchedSkills.length) {
       const sec = element('div', 'ashbyfilter-pop-section');
       sec.append(element('span', 'ashbyfilter-pop-label', 'Matched skills'));
@@ -350,15 +439,13 @@
       p.body.append(sec);
     }
 
-    if (!matchedSkills.length && !matchedProjects.length && !missingKeywords.length) {
-      p.body.append(element('p', 'ashbyfilter-popover-quote', 'No canonical engineering keywords extracted for this description.'));
-    } else if (missingKeywords.length) {
+    if (missingKeywords.length) {
       p.body.append(element('p', 'ashbyfilter-pop-hint', 'Open this role to 1-click add missing keywords.'));
     }
 
     p.root.hidden = false;
     syncThemeClasses();
-    positionPopover(badge, p);
+    positionFloating(badge, p.root);
   }
 
   function hidePopover() {
@@ -366,24 +453,244 @@
     if (popover) popover.root.hidden = true;
   }
 
+  /* Anchored Dropdown Menu (Unified YOE / Profile Switcher / Triage Filter) */
+  function ensureDropdown() {
+    if (dropdown && dropdown.root.isConnected) return dropdown;
+    const root = element('div', 'ashbyfilter-dropdown');
+    root.hidden = true;
+    document.body.append(root);
+    dropdown = { root };
+    return dropdown;
+  }
+
+  function closeDropdown() {
+    openDropdownKind = null;
+    if (dropdown) dropdown.root.hidden = true;
+  }
+
+  function openYoeDropdown(anchorBtn) {
+    if (openDropdownKind === 'yoe') {
+      closeDropdown();
+      return;
+    }
+    const dd = ensureDropdown();
+    openDropdownKind = 'yoe';
+    dd.root.replaceChildren();
+
+    dd.root.append(element('div', 'ashbyfilter-dd-title', 'Max required years'));
+
+    const inputRow = element('div', 'ashbyfilter-dd-input-row');
+    const box = element('div', 'ashbyfilter-dd-input-box');
+    const input = element('input', 'ashbyfilter-input');
+    input.type = 'number';
+    input.min = '0';
+    input.max = String(maxYears);
+    input.step = '1';
+    input.placeholder = 'Any';
+    input.value = limit ?? '';
+    input.setAttribute('aria-label', 'Maximum required years of experience');
+
+    const clearBtn = element('button', 'ashbyfilter-clear-btn', '×');
+    clearBtn.type = 'button';
+    clearBtn.hidden = limit === null;
+    clearBtn.setAttribute('aria-label', 'Clear max years limit');
+
+    box.append(input, clearBtn);
+
+    const seg = element('div', 'ashbyfilter-segmented');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Experience presets');
+    const presetEls = new Map();
+    for (const val of presets) {
+      const btn = element('button', 'ashbyfilter-seg-btn', val === null ? 'Any' : String(val));
+      btn.type = 'button';
+      btn.classList.toggle('is-active', val === limit);
+      btn.addEventListener('click', event => {
+        if (!event.isTrusted) return;
+        setLimitValue(val);
+        input.value = val ?? '';
+        clearBtn.hidden = val === null;
+        for (const [k, b] of presetEls) b.classList.toggle('is-active', k === val);
+      });
+      presetEls.set(val, btn);
+      seg.append(btn);
+    }
+
+    input.addEventListener('input', event => {
+      if (!event.isTrusted) return;
+      const raw = input.value.trim();
+      const parsed = clampLimitInput(raw);
+      if (raw !== '' && parsed === null) return;
+      setLimitValue(parsed);
+      clearBtn.hidden = parsed === null;
+      for (const [k, b] of presetEls) b.classList.toggle('is-active', k === parsed);
+    });
+    input.addEventListener('change', event => {
+      if (!event.isTrusted) return;
+      const parsed = clampLimitInput(input.value.trim());
+      setLimitValue(parsed);
+      input.value = parsed ?? '';
+      clearBtn.hidden = parsed === null;
+      for (const [k, b] of presetEls) b.classList.toggle('is-active', k === parsed);
+    });
+    clearBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      setLimitValue(null);
+      input.value = '';
+      clearBtn.hidden = true;
+      for (const [k, b] of presetEls) b.classList.toggle('is-active', k === null);
+      input.focus();
+    });
+
+    inputRow.append(box, seg);
+    dd.root.append(inputRow, element('div', 'ashbyfilter-dd-divider'));
+
+    const toggleLabel = element('label', 'ashbyfilter-dd-toggle');
+    const toggleText = element('span', '', 'Hide roles with no YOE listed');
+    const toggleCheck = element('input');
+    toggleCheck.type = 'checkbox';
+    toggleCheck.checked = hideUnlisted;
+    toggleCheck.addEventListener('change', () => persistHideUnlisted(toggleCheck.checked));
+    toggleLabel.append(toggleText, toggleCheck);
+    dd.root.append(toggleLabel);
+
+    dd.root.hidden = false;
+    syncThemeClasses();
+    positionFloating(anchorBtn, dd.root);
+    input.focus();
+  }
+
+  function openProfileDropdown(anchorBtn) {
+    if (!profilesSummary?.profiles?.length) {
+      openProfileStudio('profiles');
+      return;
+    }
+    if (openDropdownKind === 'profile') {
+      closeDropdown();
+      return;
+    }
+    const dd = ensureDropdown();
+    openDropdownKind = 'profile';
+    dd.root.replaceChildren();
+
+    dd.root.append(element('div', 'ashbyfilter-dd-title', 'Switch active profile'));
+    const list = element('div', 'ashbyfilter-dd-list');
+
+    for (const prof of profilesSummary.profiles) {
+      const btn = element('button', 'ashbyfilter-dd-item');
+      btn.type = 'button';
+      const isCurrent = prof.id === profilesSummary.activeProfileId;
+      btn.classList.toggle('is-active', isCurrent);
+      const nameSpan = element('span', '', (isCurrent ? '● ' : '') + prof.name);
+      const yoeNote = prof.maxYears === null ? 'Any' : '≤' + prof.maxYears + 'y';
+      const meta = element('span', 'ashbyfilter-dd-meta', prof.totalTags + ' tags · ' + yoeNote);
+      btn.append(nameSpan, meta);
+      btn.addEventListener('click', event => {
+        if (!event.isTrusted) return;
+        closeDropdown();
+        if (isCurrent) return;
+        chrome.runtime
+          .sendMessage({ type: 'ashbyfilter:switch-profile', profileId: prof.id })
+          .then(res => {
+            if (res?.ok) {
+              limit = validLimit(prof.maxYears);
+              void loadRoute();
+            }
+          })
+          .catch(() => {});
+      });
+      list.append(btn);
+    }
+
+    dd.root.append(list, element('div', 'ashbyfilter-dd-divider'));
+    const manageBtn = element('button', 'ashbyfilter-dd-footer-btn', 'Manage profiles & resume →');
+    manageBtn.type = 'button';
+    manageBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      closeDropdown();
+      openProfileStudio('profiles');
+    });
+    dd.root.append(manageBtn);
+
+    dd.root.hidden = false;
+    syncThemeClasses();
+    positionFloating(anchorBtn, dd.root);
+  }
+
+  function openTriageDropdown(anchorBtn, boardCounts) {
+    if (openDropdownKind === 'triage') {
+      closeDropdown();
+      return;
+    }
+    const dd = ensureDropdown();
+    openDropdownKind = 'triage';
+    dd.root.replaceChildren();
+
+    dd.root.append(element('div', 'ashbyfilter-dd-title', 'Filter by triage state'));
+    const list = element('div', 'ashbyfilter-dd-list');
+    const options = [
+      { key: 'active', label: 'All active roles', meta: 'Hides dismissed' },
+      { key: 'saved', label: '★ Saved', meta: String(boardCounts.saved) },
+      { key: 'applied', label: '✓ Applied', meta: String(boardCounts.applied) },
+      { key: 'dismissed', label: 'Dismissed', meta: String(boardCounts.dismissed) },
+    ];
+    for (const opt of options) {
+      const btn = element('button', 'ashbyfilter-dd-item');
+      btn.type = 'button';
+      btn.classList.toggle('is-active', triageFilter === opt.key);
+      btn.append(element('span', '', opt.label), element('span', 'ashbyfilter-dd-meta', opt.meta));
+      btn.addEventListener('click', event => {
+        if (!event.isTrusted) return;
+        triageFilter = opt.key;
+        showAll = false;
+        closeDropdown();
+        schedule();
+      });
+      list.append(btn);
+    }
+
+    dd.root.append(list, element('div', 'ashbyfilter-dd-divider'));
+    const studioBtn = element('button', 'ashbyfilter-dd-footer-btn', 'Open Saved & Applied queue →');
+    studioBtn.type = 'button';
+    studioBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      closeDropdown();
+      openProfileStudio('saved');
+    });
+    dd.root.append(studioBtn);
+
+    dd.root.hidden = false;
+    syncThemeClasses();
+    positionFloating(anchorBtn, dd.root);
+  }
+
   function makeControls() {
     const panel = element('section', 'ashbyfilter-panel');
     panel.setAttribute('aria-label', 'AshbyFilter job filtering controls');
 
-    // Top row: Brand lockup + Sort switch + Profile CTA
+    // Row 1: Brand + Profile Switcher | Sort + Studio + Mobile Filters Toggle
     const topRow = element('div', 'ashbyfilter-top-row');
-    const brand = element('div', 'ashbyfilter-brand');
+    const brandGroup = element('div', 'ashbyfilter-brand-group');
     const dot = element('span', 'ashbyfilter-brand-dot');
     dot.setAttribute('aria-hidden', 'true');
     const title = element('strong', 'ashbyfilter-name', 'AshbyFilter');
-    const versionTag = element('span', 'ashbyfilter-top-tag', 'Local · v0.3');
-    brand.append(dot, title, versionTag);
+    const profileBtn = element('button', 'ashbyfilter-pill-btn ashbyfilter-pill-btn--accent', 'Add resume →');
+    profileBtn.type = 'button';
+    profileBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      if (hasProfile || (profilesSummary?.profiles?.length ?? 0) > 1) {
+        openProfileDropdown(profileBtn);
+      } else {
+        openProfileStudio('profiles');
+      }
+    });
+    brandGroup.append(dot, title, profileBtn);
 
     const topActions = element('div', 'ashbyfilter-top-actions');
     const sortGroup = element('div', 'ashbyfilter-segmented');
     sortGroup.setAttribute('role', 'group');
     sortGroup.setAttribute('aria-label', 'Role sort order');
-    const sortBoardBtn = element('button', 'ashbyfilter-seg-btn is-active', 'Board order');
+    const sortBoardBtn = element('button', 'ashbyfilter-seg-btn is-active', 'Board');
     sortBoardBtn.type = 'button';
     sortBoardBtn.addEventListener('click', event => {
       if (!event.isTrusted) return;
@@ -397,56 +704,26 @@
     });
     sortGroup.append(sortBoardBtn, sortMatchBtn);
 
-    const profileBtn = element('button', 'ashbyfilter-profile-cta', 'Add resume →');
-    profileBtn.type = 'button';
-    profileBtn.addEventListener('click', event => {
+    const studioBtn = element('button', 'ashbyfilter-studio-link', 'Studio ↗');
+    studioBtn.type = 'button';
+    studioBtn.addEventListener('click', event => {
       if (!event.isTrusted) return;
-      openProfileStudio();
+      openProfileStudio(hasProfile ? 'matches' : 'profiles');
     });
 
-    topActions.append(sortGroup, profileBtn);
-    topRow.append(brand, topActions);
+    const mobileFiltersBtn = element('button', 'ashbyfilter-pill-btn ashbyfilter-mobile-filters-btn', 'Filters ▾');
+    mobileFiltersBtn.type = 'button';
+    mobileFiltersBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      mobileFiltersOpen = !mobileFiltersOpen;
+      schedule();
+    });
 
-    // Filter Controls Row
+    topActions.append(sortGroup, studioBtn, mobileFiltersBtn);
+    topRow.append(brandGroup, topActions);
+
+    // Row 2: Search + Unified YOE Popover Pill + Matched Only + Triage Filter + Retry
     const controls = element('div', 'ashbyfilter-controls');
-    const inputLabel = element('label', 'ashbyfilter-label');
-    const labelText = element('span', 'ashbyfilter-label-text', 'Max YOE');
-    const inputBox = element('div', 'ashbyfilter-input-box');
-    const input = element('input', 'ashbyfilter-input');
-    input.type = 'number';
-    input.min = '0';
-    input.max = String(maxYears);
-    input.step = '1';
-    input.placeholder = 'Any';
-    input.value = limit ?? '';
-    input.setAttribute('aria-label', 'Maximum required years of experience');
-    input.setAttribute('aria-describedby', 'ashbyfilter-status');
-
-    const clearLimitBtn = element('button', 'ashbyfilter-clear-btn', '×');
-    clearLimitBtn.type = 'button';
-    clearLimitBtn.setAttribute('aria-label', 'Clear max years limit');
-    clearLimitBtn.hidden = limit === null;
-
-    inputBox.append(input, clearLimitBtn);
-    inputLabel.append(labelText, inputBox);
-
-    const presetGroup = element('div', 'ashbyfilter-segmented');
-    presetGroup.setAttribute('role', 'group');
-    presetGroup.setAttribute('aria-label', 'Quick max years presets');
-    const presetButtons = new Map();
-    for (const val of presets) {
-      const text = val === null ? 'Any' : String(val);
-      const btn = element('button', 'ashbyfilter-seg-btn', text);
-      btn.type = 'button';
-      btn.setAttribute('aria-label', val === null ? 'No experience limit' : 'Max ' + val + ' years');
-      btn.addEventListener('click', event => {
-        if (!event.isTrusted) return;
-        setLimitValue(val, true);
-      });
-      presetButtons.set(val, btn);
-      presetGroup.append(btn);
-    }
-
     const searchWrap = element('div', 'ashbyfilter-search-wrap');
     const searchInput = element('input', 'ashbyfilter-search-input');
     searchInput.type = 'text';
@@ -459,30 +736,37 @@
     clearSearchBtn.hidden = true;
     searchWrap.append(searchInput, clearSearchBtn);
 
-    const hideUnlistedBtn = element('button', 'ashbyfilter-chip ashbyfilter-chip--unlisted', 'Hide unlisted');
-    hideUnlistedBtn.type = 'button';
-    hideUnlistedBtn.setAttribute('aria-pressed', String(hideUnlisted));
-    hideUnlistedBtn.title = 'Hide postings that do not state years of experience';
+    const yoeBtn = element('button', 'ashbyfilter-pill-btn', 'YOE: Any ▾');
+    yoeBtn.type = 'button';
+    yoeBtn.setAttribute('aria-haspopup', 'dialog');
+    yoeBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      openYoeDropdown(yoeBtn);
+    });
 
-    const toggle = element('button', 'ashbyfilter-button ashbyfilter-button--toggle', 'Show all');
-    toggle.type = 'button';
-    toggle.hidden = true;
-    toggle.setAttribute('aria-pressed', 'false');
+    const matchedBtn = element('button', 'ashbyfilter-pill-btn', 'Matched');
+    matchedBtn.type = 'button';
+    matchedBtn.setAttribute('aria-pressed', 'false');
+    matchedBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      persistMatchedOnly(!matchedOnly);
+    });
 
-    const retry = element('button', 'ashbyfilter-button ashbyfilter-button--primary', 'Retry');
+    const triageBtn = element('button', 'ashbyfilter-pill-btn', 'Saved ▾');
+    triageBtn.type = 'button';
+    triageBtn.setAttribute('aria-haspopup', 'menu');
+    triageBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      openTriageDropdown(triageBtn, ui.boardTriageCounts || { saved: 0, applied: 0, dismissed: 0 });
+    });
+
+    const retry = element('button', 'ashbyfilter-pill-btn ashbyfilter-pill-btn--primary', 'Retry');
     retry.type = 'button';
     retry.hidden = true;
 
-    controls.append(
-      inputLabel,
-      presetGroup,
-      searchWrap,
-      hideUnlistedBtn,
-      toggle,
-      retry,
-    );
+    controls.append(searchWrap, yoeBtn, matchedBtn, triageBtn, retry);
 
-    // Eligibility Progress + Status Row
+    // Progress Track & Quiet Typographic Telemetry
     const progressWrap = element('div', 'ashbyfilter-progress-wrap');
     const progressTrack = element('div', 'ashbyfilter-progress-track');
     const progressFill = element('div', 'ashbyfilter-progress-fill');
@@ -492,15 +776,21 @@
     const status = element('p', 'ashbyfilter-status');
     status.id = 'ashbyfilter-status';
     status.setAttribute('role', 'status');
-    const breakdown = element('div', 'ashbyfilter-breakdown');
-    statusRow.append(status, breakdown);
+
+    const statusActions = element('div', 'ashbyfilter-status-actions');
+    const toggle = element('button', 'ashbyfilter-text-action', 'Show hidden');
+    toggle.type = 'button';
+    toggle.hidden = true;
+    toggle.setAttribute('aria-pressed', 'false');
+    statusActions.append(toggle);
+    statusRow.append(status, statusActions);
     progressWrap.append(progressTrack, statusRow);
 
     // Top Matches Shortlist Card
     const shortlist = element('div', 'ashbyfilter-shortlist');
     shortlist.hidden = true;
     const shortlistHead = element('div', 'ashbyfilter-shortlist-head');
-    const shortlistTitle = element('span', 'ashbyfilter-shortlist-eyebrow', 'Top Matches Across Board');
+    const shortlistTitle = element('span', 'ashbyfilter-shortlist-eyebrow', 'Top Matches');
     const shortlistToggle = element('button', 'ashbyfilter-shortlist-toggle', 'Collapse');
     shortlistToggle.type = 'button';
     shortlistToggle.addEventListener('click', event => {
@@ -510,38 +800,30 @@
     });
     shortlistHead.append(shortlistTitle, shortlistToggle);
     const shortlistRows = element('div', 'ashbyfilter-shortlist-rows');
-    shortlist.append(shortlistHead, shortlistRows);
+    const shortlistMoreWrap = element('div', 'ashbyfilter-shortlist-more');
+    shortlistMoreWrap.hidden = true;
+    const shortlistMoreBtn = element('button', 'ashbyfilter-text-action', 'Show more');
+    shortlistMoreBtn.type = 'button';
+    shortlistMoreBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      shortlistExpandedCount = shortlistExpandedCount > 4 ? 4 : 10;
+      schedule();
+    });
+    shortlistMoreWrap.append(shortlistMoreBtn);
+    shortlist.append(shortlistHead, shortlistRows, shortlistMoreWrap);
 
     // Empty State Box
     const emptyState = element('div', 'ashbyfilter-empty-state');
     emptyState.hidden = true;
     const emptyText = element('span', 'ashbyfilter-empty-text');
     const emptyActions = element('div', 'ashbyfilter-empty-actions');
-    const emptyShowAll = element('button', 'ashbyfilter-button', 'Show all hidden');
+    const emptyShowAll = element('button', 'ashbyfilter-pill-btn', 'Show all hidden');
     emptyShowAll.type = 'button';
-    const emptyReset = element('button', 'ashbyfilter-button ashbyfilter-button--primary', 'Reset AshbyFilter');
+    const emptyReset = element('button', 'ashbyfilter-pill-btn ashbyfilter-pill-btn--primary', 'Reset filters');
     emptyReset.type = 'button';
     emptyActions.append(emptyShowAll, emptyReset);
     emptyState.append(emptyText, emptyActions);
 
-    input.addEventListener('input', event => {
-      if (!event.isTrusted) return;
-      const raw = input.value.trim();
-      const parsed = clampLimitInput(raw);
-      if (raw !== '' && parsed === null) return;
-      setLimitValue(parsed, true);
-    });
-    input.addEventListener('change', event => {
-      if (!event.isTrusted) return;
-      const raw = input.value.trim();
-      const parsed = clampLimitInput(raw);
-      setLimitValue(parsed, true);
-    });
-    clearLimitBtn.addEventListener('click', event => {
-      if (!event.isTrusted) return;
-      setLimitValue(null, true);
-      input.focus();
-    });
     searchInput.addEventListener('input', event => {
       if (!event.isTrusted) return;
       searchQuery = searchInput.value.trim().toLowerCase();
@@ -556,13 +838,6 @@
       clearSearchBtn.hidden = true;
       schedule();
       searchInput.focus();
-    });
-    hideUnlistedBtn.addEventListener('click', event => {
-      if (!event.isTrusted) return;
-      hideUnlisted = !hideUnlisted;
-      showAll = false;
-      persistHideUnlisted(hideUnlisted);
-      schedule();
     });
     toggle.addEventListener('click', event => {
       if (!event.isTrusted) return;
@@ -579,9 +854,10 @@
       searchQuery = '';
       searchInput.value = '';
       clearSearchBtn.hidden = true;
-      hideUnlisted = false;
+      triageFilter = 'active';
       persistHideUnlisted(false);
-      setLimitValue(null, true);
+      persistMatchedOnly(false);
+      setLimitValue(null);
     });
     retry.addEventListener('click', event => {
       if (event.isTrusted) loadRoute();
@@ -591,27 +867,30 @@
 
     return {
       panel,
+      profileBtn,
       sortBoardBtn,
       sortMatchBtn,
-      profileBtn,
-      input,
-      clearLimitBtn,
-      presetButtons,
+      studioBtn,
+      mobileFiltersBtn,
       searchInput,
       clearSearchBtn,
-      hideUnlistedBtn,
-      toggle,
+      yoeBtn,
+      matchedBtn,
+      triageBtn,
       retry,
       progressTrack,
       progressFill,
       status,
-      breakdown,
+      toggle,
       shortlist,
       shortlistTitle,
       shortlistToggle,
       shortlistRows,
+      shortlistMoreWrap,
+      shortlistMoreBtn,
       emptyState,
       emptyText,
+      boardTriageCounts: { saved: 0, applied: 0, dismissed: 0 },
     };
   }
 
@@ -619,10 +898,13 @@
     const annotation = annotated.get(link);
     if (!annotation) return;
     if (activeBadge === annotation.badge || activeBadge === annotation.matchBadge) hidePopover();
-    annotation.badge.remove();
+    annotation.badge?.remove();
     annotation.matchBadge?.remove();
+    annotation.triagePill?.remove();
+    annotation.viewedDot?.remove();
+    annotation.rowActions?.remove();
     annotation.title?.classList.remove(titleHostClass);
-    annotation.row.classList.remove(hiddenClass, overRowClass);
+    annotation.row.classList.remove(hiddenClass, overRowClass, appliedRowClass, rowHostClass);
     annotated.delete(link);
   }
 
@@ -647,6 +929,7 @@
   function resetPage() {
     requestNumber += 1;
     hidePopover();
+    closeDropdown();
     restoreSections();
     restoreSorting();
     for (const link of [...annotated.keys()]) removeAnnotation(link);
@@ -656,6 +939,9 @@
     detailCard = undefined;
     showAll = false;
     searchQuery = '';
+    triageFilter = 'active';
+    shortlistExpandedCount = 4;
+    markedViewedKey = '';
     jobs = new Map();
   }
 
@@ -676,6 +962,10 @@
     pageState = response?.ok ? 'ready' : 'error';
     hasProfile = Boolean(response?.hasProfile);
     profileSummary = response?.profileSummary ?? null;
+    profilesSummary = response?.profilesSummary ?? null;
+    if (Object.prototype.hasOwnProperty.call(response || {}, 'activeMaxYears')) {
+      limit = validLimit(response.activeMaxYears);
+    }
     jobs = new Map((response?.jobs ?? []).map(job => [job.id, job]));
     schedule();
   }
@@ -693,15 +983,26 @@
     return links;
   }
 
-  function findRowText(row, badge, matchBadge) {
+  function findRowText(row, annotation) {
     let text = row.textContent || '';
-    for (const b of [matchBadge, badge]) {
+    for (const b of [annotation.rowActions, annotation.triagePill, annotation.matchBadge, annotation.badge]) {
       const bText = b?.textContent || '';
       if (!bText) continue;
       const idx = text.lastIndexOf(bText);
       if (idx !== -1) text = text.slice(0, idx) + ' ' + text.slice(idx + bText.length);
     }
     return text.toLowerCase();
+  }
+
+  function findCleanTitleText(titleEl, annotation) {
+    let txt = titleEl.textContent || '';
+    for (const b of [annotation.triagePill, annotation.matchBadge, annotation.badge]) {
+      const bText = b?.textContent || '';
+      if (!bText) continue;
+      const idx = txt.lastIndexOf(bText);
+      if (idx !== -1) txt = txt.slice(0, idx) + ' ' + txt.slice(idx + bText.length);
+    }
+    return txt.replace(/\s+/g, ' ').trim();
   }
 
   function attachBadgeTooltip(badge, getPayload, isMatch, preventNavOnClick = false) {
@@ -740,12 +1041,63 @@
     });
   }
 
+  function buildRowActions(link, id) {
+    const wrap = element('div', 'ashbyfilter-row-actions');
+    const saveBtn = element('button', 'ashbyfilter-row-act-btn', '★');
+    saveBtn.type = 'button';
+    saveBtn.title = 'Save role';
+    saveBtn.setAttribute('aria-label', 'Save role');
+
+    const appliedBtn = element('button', 'ashbyfilter-row-act-btn', '✓');
+    appliedBtn.type = 'button';
+    appliedBtn.title = 'Mark applied';
+    appliedBtn.setAttribute('aria-label', 'Mark role as applied');
+
+    const dismissBtn = element('button', 'ashbyfilter-row-act-btn', '×');
+    dismissBtn.type = 'button';
+    dismissBtn.title = 'Dismiss role';
+    dismissBtn.setAttribute('aria-label', 'Dismiss role');
+
+    const onTriageClick = (event, targetStatus) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.isTrusted) return;
+      const ann = annotated.get(link);
+      const job = jobs.get(id);
+      const key = triageKeyFor(route.board, id);
+      const currentStatus = triageMap[key]?.status ?? null;
+      const nextStatus = currentStatus === targetStatus ? null : targetStatus;
+      const meta = {
+        board: route.board,
+        jobId: id,
+        title: job?.title || ann?.cleanTitle || '',
+        location: job?.location || '',
+        department: job?.department || '',
+        url: job?.jobUrl || link.href,
+        yoeText: ann?.info?.variant === 'unlisted' ? '' : ann?.info?.text || '',
+        matchScore: job?.match?.score ?? 0,
+        jdKeywordCount: job?.match?.jdKeywordCount ?? 0,
+      };
+      sendTriageUpdate(id, nextStatus, meta, {
+        showUndo: nextStatus === 'dismissed',
+        prevStatus: currentStatus,
+      });
+    };
+
+    saveBtn.addEventListener('click', e => onTriageClick(e, 'saved'));
+    appliedBtn.addEventListener('click', e => onTriageClick(e, 'applied'));
+    dismissBtn.addEventListener('click', e => onTriageClick(e, 'dismissed'));
+
+    wrap.append(saveBtn, appliedBtn, dismissBtn);
+    return { wrap, saveBtn, appliedBtn, dismissBtn };
+  }
+
   function annotate(link, id) {
     const title = link.querySelector('.ashby-job-posting-brief-title, h2, h3, h4') ?? link;
     const item = link.closest('li');
     const row = item?.querySelectorAll('a[href]').length === 1 ? item : link;
     let annotation = annotated.get(link);
-    if (annotation && (annotation.row !== row || annotation.badge.parentNode !== title)) {
+    if (annotation && (annotation.row !== row || (annotation.title && annotation.title !== title))) {
       removeAnnotation(link);
       annotation = undefined;
     }
@@ -754,21 +1106,27 @@
     const info = badgeInfo(job);
     const mInfo = hasProfile ? matchBadgeInfo(job?.match) : null;
     const visibleBoardMatch = mInfo && mInfo.match.score > 0 ? mInfo : null;
+    const showYoeBadge = Boolean(job && job.kind !== 'unspecified');
+    const tKey = triageKeyFor(route.board, id);
+    const triageEntry = triageMap[tKey] ?? null;
+    const triageStatus = triageEntry?.status ?? null;
 
     if (!annotation) {
-      const badge = element('span', badgeClass);
-      badge.tabIndex = 0;
-      badge.setAttribute('aria-describedby', 'ashbyfilter-popover');
-      attachBadgeTooltip(badge, () => annotated.get(link)?.info, false);
-
       if (title !== link) title.classList.add(titleHostClass);
-      title.append(badge);
+      const rowActionsObj = buildRowActions(link, id);
+      row.classList.add(rowHostClass);
+      row.append(rowActionsObj.wrap);
+
       annotation = {
-        badge,
+        badge: null,
         matchBadge: null,
+        triagePill: null,
+        viewedDot: null,
+        rowActions: rowActionsObj.wrap,
+        rowActionsObj,
         row,
         title: title !== link ? title : null,
-        titleText: (title.firstChild?.textContent || title.textContent || '').trim(),
+        cleanTitle: '',
         info,
         mInfo,
       };
@@ -776,13 +1134,32 @@
     } else {
       annotation.info = info;
       annotation.mInfo = mInfo;
+      row.classList.add(rowHostClass);
     }
 
-    setText(annotation.badge, info.text);
-    annotation.badge.className = badgeClass + ' ' + badgeClass + '--' + info.variant;
-    annotation.badge.setAttribute('aria-label', info.text + ' — ' + info.verdict);
-    annotation.badge.removeAttribute('title');
+    // 1. YOE Badge (dropped on board rows for 'unspecified' roles per v0.4.0 spec)
+    if (showYoeBadge) {
+      if (!annotation.badge) {
+        const b = element('span', badgeClass);
+        b.tabIndex = 0;
+        b.setAttribute('aria-describedby', 'ashbyfilter-popover');
+        attachBadgeTooltip(b, () => annotated.get(link)?.info, false);
+        title.append(b);
+        annotation.badge = b;
+      } else if (annotation.badge.parentNode !== title) {
+        title.append(annotation.badge);
+      }
+      setText(annotation.badge, info.text);
+      annotation.badge.className = badgeClass + ' ' + badgeClass + '--' + info.variant;
+      annotation.badge.setAttribute('aria-label', info.text + ' — ' + info.verdict);
+      annotation.badge.removeAttribute('title');
+    } else if (annotation.badge) {
+      if (activeBadge === annotation.badge) hidePopover();
+      annotation.badge.remove();
+      annotation.badge = null;
+    }
 
+    // 2. Match Badge (`5/8 JD`, hidden when score === 0, muted when over YOE)
     if (visibleBoardMatch) {
       if (!annotation.matchBadge) {
         const mb = element('span', matchBadgeClass);
@@ -795,7 +1172,8 @@
         title.append(annotation.matchBadge);
       }
       setText(annotation.matchBadge, visibleBoardMatch.text);
-      annotation.matchBadge.className = matchBadgeClass + ' ' + matchBadgeClass + '--' + visibleBoardMatch.tier;
+      const tierClass = info.aboveLimit ? 'muted' : visibleBoardMatch.tier;
+      annotation.matchBadge.className = matchBadgeClass + ' ' + matchBadgeClass + '--' + tierClass;
       annotation.matchBadge.setAttribute('aria-label', visibleBoardMatch.text + ' — ' + visibleBoardMatch.verdict);
     } else if (annotation.matchBadge) {
       if (activeBadge === annotation.matchBadge) hidePopover();
@@ -803,43 +1181,81 @@
       annotation.matchBadge = null;
     }
 
+    // 3. Persistent Triage Status Pill (only when Saved / Applied / Dismissed) or subtle Viewed dot
+    if (triageStatus) {
+      if (!annotation.triagePill) {
+        annotation.triagePill = element('span', 'ashbyfilter-triage-pill');
+        title.append(annotation.triagePill);
+      } else if (annotation.triagePill.parentNode !== title) {
+        title.append(annotation.triagePill);
+      }
+      const pillText = triageStatus === 'saved' ? '★ Saved' : triageStatus === 'applied' ? '✓ Applied' : 'Dismissed';
+      setText(annotation.triagePill, pillText);
+      annotation.triagePill.className = 'ashbyfilter-triage-pill ashbyfilter-triage-pill--' + triageStatus;
+      if (annotation.viewedDot) {
+        annotation.viewedDot.remove();
+        annotation.viewedDot = null;
+      }
+    } else {
+      if (annotation.triagePill) {
+        annotation.triagePill.remove();
+        annotation.triagePill = null;
+      }
+      if (triageEntry?.viewedAt) {
+        if (!annotation.viewedDot) {
+          annotation.viewedDot = element('span', 'ashbyfilter-viewed-dot');
+          annotation.viewedDot.title = 'Previously viewed';
+          title.append(annotation.viewedDot);
+        }
+      } else if (annotation.viewedDot) {
+        annotation.viewedDot.remove();
+        annotation.viewedDot = null;
+      }
+    }
+
+    // Update hover triage active states
+    annotation.rowActionsObj.saveBtn.classList.toggle('is-active', triageStatus === 'saved');
+    annotation.rowActionsObj.appliedBtn.classList.toggle('is-active', triageStatus === 'applied');
+    annotation.rowActionsObj.dismissBtn.classList.toggle('is-active', triageStatus === 'dismissed');
+
+    // Compute clean title + canonical location from Ashby API (zero DOM comp smashing)
+    const cleanTitle = job?.title || findCleanTitleText(title, annotation);
+    annotation.cleanTitle = cleanTitle;
+    const subtitle = [job?.department, job?.location].filter(Boolean).join(' · ').slice(0, 72);
+
+    // Filter checks
     const hiddenByYoe = info.aboveLimit;
     const hiddenByUnlisted = Boolean(hideUnlisted && job?.kind === 'unspecified');
-    const hiddenBySearch = Boolean(
-      searchQuery && !findRowText(row, annotation.badge, annotation.matchBadge).includes(searchQuery),
-    );
-    const shouldHide = !showAll && (hiddenByYoe || hiddenByUnlisted || hiddenBySearch);
+    const hiddenByMatched = Boolean(hasProfile && matchedOnly && (!job?.match || job.match.score === 0));
+    const hiddenBySearch = Boolean(searchQuery && !findRowText(row, annotation).includes(searchQuery));
+    let hiddenByTriage = false;
+    if (triageFilter === 'active') hiddenByTriage = triageStatus === 'dismissed';
+    else if (triageFilter === 'saved') hiddenByTriage = triageStatus !== 'saved';
+    else if (triageFilter === 'applied') hiddenByTriage = triageStatus !== 'applied';
+    else if (triageFilter === 'dismissed') hiddenByTriage = triageStatus !== 'dismissed';
+
+    const hiddenByFilter = hiddenByYoe || hiddenByUnlisted || hiddenByMatched || hiddenBySearch || hiddenByTriage;
+    const shouldHide = !showAll && hiddenByFilter;
 
     row.classList.toggle(hiddenClass, shouldHide);
     row.classList.toggle(overRowClass, Boolean(showAll && info.aboveLimit));
-
-    const cleanTitle = findCleanTitleText(title, annotation.badge, annotation.matchBadge);
-    const rawDetails = link.querySelector('.ashby-job-posting-brief-details')?.textContent || '';
-    const subtitle = rawDetails.replace(/\s+/g, ' ').trim().slice(0, 64);
+    row.classList.toggle(appliedRowClass, triageStatus === 'applied');
 
     return {
+      id,
       link,
       row,
+      job,
       title: cleanTitle,
       subtitle,
       info,
       mInfo,
       match: job?.match ?? null,
+      triageStatus,
       kind: job?.kind ?? 'unavailable',
       shouldHide,
-      hiddenByFilter: hiddenByYoe || hiddenByUnlisted || hiddenBySearch,
+      hiddenByFilter,
     };
-  }
-
-  function findCleanTitleText(titleEl, badge, matchBadge) {
-    let txt = titleEl.textContent || '';
-    for (const b of [matchBadge, badge]) {
-      const bText = b?.textContent || '';
-      if (!bText) continue;
-      const idx = txt.lastIndexOf(bText);
-      if (idx !== -1) txt = txt.slice(0, idx) + ' ' + txt.slice(idx + bText.length);
-    }
-    return txt.replace(/\s+/g, ' ').trim();
   }
 
   function collapseEmptyDepartments(links) {
@@ -922,31 +1338,47 @@
     }
   }
 
+  /* Job Detail Card */
   function makeDetailCard() {
     const card = element('section', 'ashbyfilter-detail-card');
-    card.setAttribute('aria-label', 'AshbyFilter role experience and keyword summary');
+    card.setAttribute('aria-label', 'AshbyFilter role experience, match, and triage card');
+
     const head = element('div', 'ashbyfilter-detail-head');
     const left = element('div', 'ashbyfilter-detail-left');
     const dot = element('span', 'ashbyfilter-brand-dot');
     dot.setAttribute('aria-hidden', 'true');
     const brand = element('strong', 'ashbyfilter-name', 'AshbyFilter');
+    left.append(dot, brand);
+
+    const studioBtn = element('button', 'ashbyfilter-studio-link', 'Studio ↗');
+    studioBtn.type = 'button';
+    studioBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      openProfileStudio('profiles');
+    });
+    head.append(left, studioBtn);
+
+    const profileRow = element('div', 'ashbyfilter-detail-profile-row');
+    profileRow.hidden = true;
+    const detailProfileBtn = element('button', 'ashbyfilter-detail-profile-btn', 'Profile ▾');
+    detailProfileBtn.type = 'button';
+    detailProfileBtn.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      openProfileDropdown(detailProfileBtn);
+    });
+    profileRow.appendChild(detailProfileBtn);
+
+    const badgesRow = element('div', 'ashbyfilter-detail-badges-row');
     const badge = element('span', badgeClass);
     const matchBadge = element('span', matchBadgeClass);
     matchBadge.hidden = true;
-    left.append(dot, brand, badge, matchBadge);
+    badgesRow.append(badge, matchBadge);
 
-    const profileBtn = element('button', 'ashbyfilter-profile-cta', 'Add resume →');
-    profileBtn.type = 'button';
-    profileBtn.addEventListener('click', event => {
-      if (!event.isTrusted) return;
-      openProfileStudio();
-    });
-
-    head.append(left, profileBtn);
     const verdict = element('p', 'ashbyfilter-detail-verdict');
     const body = element('div', 'ashbyfilter-detail-body');
-    card.append(head, verdict, body);
-    return { card, badge, matchBadge, profileBtn, verdict, body };
+    const triageBar = element('div', 'ashbyfilter-detail-triage');
+    card.append(head, profileRow, badgesRow, verdict, body, triageBar);
+    return { card, badge, matchBadge, profileRow, detailProfileBtn, studioBtn, verdict, body, triageBar };
   }
 
   function renderJobDetail(currentRoute) {
@@ -976,6 +1408,7 @@
       detailCard.matchBadge.hidden = true;
       setText(detailCard.verdict, 'Reading job requirements…');
       detailCard.body.replaceChildren();
+      detailCard.triageBar.hidden = true;
       syncThemeClasses();
       return;
     }
@@ -985,16 +1418,16 @@
       detailCard.matchBadge.hidden = true;
       setText(detailCard.verdict, 'Could not load experience feed');
       detailCard.body.replaceChildren();
+      detailCard.triageBar.hidden = true;
       syncThemeClasses();
       return;
     }
 
-    if (hasProfile && profileSummary) {
-      setText(detailCard.profileBtn, 'Edit profile (' + profileSummary.totalTags + ') →');
-      detailCard.profileBtn.classList.add('is-configured');
-    } else {
-      setText(detailCard.profileBtn, 'Add resume →');
-      detailCard.profileBtn.classList.remove('is-configured');
+    const multiProfiles = (profilesSummary?.profiles?.length ?? 0) > 1;
+    detailCard.profileRow.hidden = !multiProfiles;
+    if (multiProfiles && profileSummary) {
+      const capLabel = limit !== null && Number.isFinite(limit) ? ` · ≤${limit}y` : '';
+      setText(detailCard.detailProfileBtn, `${profileSummary.name}${capLabel} ▾`);
     }
 
     const job = jobs.get(currentRoute.jobId);
@@ -1004,7 +1437,30 @@
     setText(detailCard.verdict, info.verdict);
     detailCard.body.replaceChildren();
 
-    for (const quote of info.details.slice(0, 3)) {
+    // Mark job as Viewed once per visit (subtle board dot)
+    const viewKey = triageKeyFor(currentRoute.board, currentRoute.jobId);
+    if (job && markedViewedKey !== viewKey) {
+      markedViewedKey = viewKey;
+      sendTriageUpdate(
+        currentRoute.jobId,
+        undefined,
+        {
+          board: currentRoute.board,
+          jobId: currentRoute.jobId,
+          title: job.title || document.querySelector('h1')?.textContent?.trim() || '',
+          location: job.location || '',
+          department: job.department || '',
+          url: job.jobUrl || location.href,
+          yoeText: info.variant === 'unlisted' ? '' : info.text,
+          matchScore: job.match?.score ?? 0,
+          jdKeywordCount: job.match?.jdKeywordCount ?? 0,
+        },
+        { markViewed: true },
+      );
+    }
+
+    // Only render evidence quote boxes when actual extracted requirement lines exist (omits 95px static unlisted box)
+    for (const quote of info.details.slice(0, 2)) {
       detailCard.body.append(element('p', 'ashbyfilter-detail-quote', quote));
     }
 
@@ -1030,7 +1486,7 @@
 
       if (mInfo.match.matchedSkills.length || mInfo.match.matchedProjects.length) {
         const grp = element('div', 'ashbyfilter-detail-group');
-        grp.append(element('span', 'ashbyfilter-detail-group-label', 'Matched from your profile'));
+        grp.append(element('span', 'ashbyfilter-detail-group-label', 'Matched from ' + (profileSummary?.name || 'profile')));
         const chips = element('div', 'ashbyfilter-detail-chips');
         for (const s of mInfo.match.matchedSkills) {
           chips.append(element('span', 'ashbyfilter-detail-chip ashbyfilter-detail-chip--skill', s));
@@ -1042,22 +1498,66 @@
         matchBox.append(grp);
       }
 
+      if (detailUndoState && detailUndoState.jobId === currentRoute.jobId) {
+        const banner = element('div', 'ashbyfilter-undo-banner');
+        const msg = element(
+          'span',
+          '',
+          'Added "' + detailUndoState.skill + '" to ' + detailUndoState.profileName,
+        );
+        const undoBtn = element('button', 'ashbyfilter-text-action', 'Undo');
+        undoBtn.type = 'button';
+        undoBtn.addEventListener('click', event => {
+          if (!event.isTrusted) return;
+          const target = detailUndoState;
+          detailUndoState = null;
+          clearTimeout(detailUndoTimer);
+          chrome.runtime
+            .sendMessage({
+              type: 'ashbyfilter:remove-skill',
+              skill: target.skill,
+              profileId: target.profileId,
+            })
+            .then(() => void loadRoute())
+            .catch(() => {});
+        });
+        banner.append(msg, undoBtn);
+        matchBox.append(banner);
+      }
+
       if (mInfo.match.missingKeywords.length) {
         const grp = element('div', 'ashbyfilter-detail-group');
-        grp.append(element('span', 'ashbyfilter-detail-group-label', 'Missing from profile (click if you know it)'));
+        grp.append(
+          element(
+            'span',
+            'ashbyfilter-detail-group-label',
+            'Add to ' + (profileSummary?.name || 'profile') + ' if you know it',
+          ),
+        );
         const chips = element('div', 'ashbyfilter-detail-chips');
         for (const missing of mInfo.match.missingKeywords) {
           const btn = element('button', 'ashbyfilter-add-gap-btn', '+ ' + missing);
           btn.type = 'button';
-          btn.setAttribute('aria-label', 'Add ' + missing + ' to your local skills');
+          btn.setAttribute('aria-label', 'Add ' + missing + ' to ' + (profileSummary?.name || 'profile'));
           btn.addEventListener('click', event => {
             if (!event.isTrusted) return;
             btn.disabled = true;
-            setText(btn, '✓ Adding ' + missing);
+            setText(btn, '✓ Adding');
             chrome.runtime
               .sendMessage({ type: 'ashbyfilter:add-skill', skill: missing })
               .then(res => {
                 if (res?.ok) {
+                  detailUndoState = {
+                    jobId: currentRoute.jobId,
+                    skill: res.skill || missing,
+                    profileId: res.profileId,
+                    profileName: res.profileName || profileSummary?.name || 'profile',
+                  };
+                  clearTimeout(detailUndoTimer);
+                  detailUndoTimer = setTimeout(() => {
+                    detailUndoState = null;
+                    schedule();
+                  }, 5500);
                   void loadRoute();
                 } else {
                   btn.disabled = false;
@@ -1085,37 +1585,62 @@
           'ashbyfilter-detail-cta-copy',
           'Import a resume locally to score your skills and surface JD keyword gaps.',
         );
-        const btn = element('button', 'ashbyfilter-button ashbyfilter-button--primary', 'Import Resume →');
+        const btn = element('button', 'ashbyfilter-pill-btn ashbyfilter-pill-btn--primary', 'Import Resume →');
         btn.type = 'button';
         btn.addEventListener('click', event => {
           if (!event.isTrusted) return;
-          openProfileStudio();
+          openProfileStudio('profiles');
         });
         ctaRow.append(copy, btn);
         detailCard.body.append(ctaRow);
       }
     }
 
+    // Bottom 3-Button Triage Strip
+    detailCard.triageBar.hidden = !job;
+    detailCard.triageBar.replaceChildren();
+    if (job) {
+      const currentStatus = triageMap[viewKey]?.status ?? null;
+      const meta = {
+        board: currentRoute.board,
+        jobId: currentRoute.jobId,
+        title: job.title || document.querySelector('h1')?.textContent?.trim() || '',
+        location: job.location || '',
+        department: job.department || '',
+        url: job.jobUrl || location.href,
+        yoeText: info.variant === 'unlisted' ? '' : info.text,
+        matchScore: job.match?.score ?? 0,
+        jdKeywordCount: job.match?.jdKeywordCount ?? 0,
+      };
+      const actions = [
+        { key: 'saved', label: currentStatus === 'saved' ? '★ Saved' : '★ Save', activeClass: 'is-saved' },
+        { key: 'applied', label: currentStatus === 'applied' ? '✓ Applied' : '✓ Applied', activeClass: 'is-applied' },
+        { key: 'dismissed', label: currentStatus === 'dismissed' ? 'Dismissed' : '× Dismiss', activeClass: 'is-dismissed' },
+      ];
+      for (const act of actions) {
+        const btn = element('button', 'ashbyfilter-triage-btn', act.label);
+        btn.type = 'button';
+        if (currentStatus === act.key) btn.classList.add(act.activeClass);
+        btn.addEventListener('click', event => {
+          if (!event.isTrusted) return;
+          const nextStatus = currentStatus === act.key ? null : act.key;
+          sendTriageUpdate(currentRoute.jobId, nextStatus, meta, {
+            showUndo: nextStatus === 'dismissed',
+            prevStatus: currentStatus,
+          });
+        });
+        detailCard.triageBar.append(btn);
+      }
+    }
+
     syncThemeClasses();
   }
 
+  /* Deduplicated Top Matches Shortlist with Show More & 1-Click Dismiss */
   function renderShortlist(eligibleMatches) {
     if (!ui) return;
     if (!hasProfile || !eligibleMatches.length) {
       ui.shortlist.hidden = true;
-      ui.shortlistRows.replaceChildren();
-      return;
-    }
-
-    ui.shortlist.hidden = false;
-    setText(
-      ui.shortlistTitle,
-      'Top Matches Across Visible Roles (' + eligibleMatches.length + ')',
-    );
-    setText(ui.shortlistToggle, shortlistCollapsed ? 'Show (' + Math.min(4, eligibleMatches.length) + ')' : 'Collapse');
-    ui.shortlistRows.hidden = shortlistCollapsed;
-
-    if (shortlistCollapsed) {
       ui.shortlistRows.replaceChildren();
       return;
     }
@@ -1125,31 +1650,85 @@
       return b.match.jdCoveragePct - a.match.jdCoveragePct;
     });
 
-    const topMatches = sorted.slice(0, 4);
-    const titleCounts = new Map();
-    for (const item of topMatches) {
+    // Exclude 1-match weak noise from Top Matches when stronger (>=2) matches exist
+    const hasStronger = sorted.some(item => item.match.score >= 2);
+    const pool = hasStronger ? sorted.filter(item => item.match.score >= 2) : sorted;
+
+    // Deduplicate identical titles (e.g., Applied AI Architect across 3 cities)
+    const grouped = [];
+    const byTitle = new Map();
+    for (const item of pool) {
       const key = (item.title || '').toLowerCase();
-      titleCounts.set(key, (titleCounts.get(key) ?? 0) + 1);
+      if (byTitle.has(key)) {
+        const group = byTitle.get(key);
+        group.cloneCount += 1;
+        if (item.job?.location && !group.locations.includes(item.job.location)) {
+          group.locations.push(item.job.location);
+        }
+      } else {
+        const group = {
+          item,
+          cloneCount: 1,
+          locations: item.job?.location ? [item.job.location] : [],
+        };
+        byTitle.set(key, group);
+        grouped.push(group);
+      }
     }
 
+    ui.shortlist.hidden = false;
+    setText(
+      ui.shortlistTitle,
+      'Top Matches (' + grouped.length + ' unique · ' + eligibleMatches.length + ' open)',
+    );
+    setText(
+      ui.shortlistToggle,
+      shortlistCollapsed ? 'Show (' + Math.min(4, grouped.length) + ')' : 'Collapse',
+    );
+    ui.shortlistRows.hidden = shortlistCollapsed;
+    ui.shortlistMoreWrap.hidden = shortlistCollapsed || grouped.length <= 4;
+
+    if (shortlistCollapsed) {
+      ui.shortlistRows.replaceChildren();
+      return;
+    }
+
+    const displayLimit = Math.min(shortlistExpandedCount, grouped.length);
+    const visibleSlice = grouped.slice(0, displayLimit);
+    const moreAvail = Math.min(10, grouped.length) - displayLimit;
+
+    setText(
+      ui.shortlistMoreBtn,
+      shortlistExpandedCount > 4
+        ? 'Show fewer'
+        : 'Show ' + moreAvail + ' more',
+    );
+
     ui.shortlistRows.replaceChildren();
-    for (const item of topMatches) {
+    for (const group of visibleSlice) {
+      const { item, cloneCount, locations } = group;
       const a = element('a', 'ashbyfilter-shortlist-row');
       a.href = item.link.href;
+
       const textWrap = element('div', 'ashbyfilter-shortlist-text');
-      const t = element('span', 'ashbyfilter-shortlist-title', item.title || 'View role');
-      textWrap.append(t);
-      const countForTitle = titleCounts.get((item.title || '').toLowerCase()) ?? 0;
-      if (countForTitle > 1 && item.subtitle) {
+      const titleText = (item.title || 'View role') + (cloneCount > 1 ? ' · ' + cloneCount + ' locations' : '');
+      textWrap.append(element('span', 'ashbyfilter-shortlist-title', titleText));
+      if (cloneCount > 1 && locations.length) {
+        const extraLocs = locations.length > 3 ? ' · +' + (locations.length - 3) + ' more' : '';
+        textWrap.append(element('span', 'ashbyfilter-shortlist-sub', locations.slice(0, 3).join(' · ') + extraLocs));
+      } else if (item.subtitle) {
         textWrap.append(element('span', 'ashbyfilter-shortlist-sub', item.subtitle));
       }
 
       const meta = element('div', 'ashbyfilter-shortlist-meta');
-      const yBadge = element('span', badgeClass + ' ' + badgeClass + '--' + item.info.variant, item.info.text);
-      yBadge.tabIndex = 0;
-      yBadge.setAttribute('aria-describedby', 'ashbyfilter-popover');
-      yBadge.setAttribute('aria-label', item.info.text + ' — ' + item.info.verdict);
-      attachBadgeTooltip(yBadge, () => item.info, false, true);
+      if (item.info.variant !== 'unlisted') {
+        const yBadge = element('span', badgeClass + ' ' + badgeClass + '--' + item.info.variant, item.info.text);
+        yBadge.tabIndex = 0;
+        yBadge.setAttribute('aria-describedby', 'ashbyfilter-popover');
+        yBadge.setAttribute('aria-label', item.info.text + ' — ' + item.info.verdict);
+        attachBadgeTooltip(yBadge, () => item.info, false, true);
+        meta.append(yBadge);
+      }
 
       const mBadge = element(
         'span',
@@ -1160,8 +1739,35 @@
       mBadge.setAttribute('aria-describedby', 'ashbyfilter-popover');
       mBadge.setAttribute('aria-label', item.mInfo.text + ' — ' + item.mInfo.verdict);
       attachBadgeTooltip(mBadge, () => item.mInfo, true, true);
+      meta.append(mBadge);
 
-      meta.append(yBadge, mBadge);
+      const dismissBtn = element('button', 'ashbyfilter-shortlist-dismiss', '×');
+      dismissBtn.type = 'button';
+      dismissBtn.title = 'Dismiss from Top Matches';
+      dismissBtn.setAttribute('aria-label', 'Dismiss ' + (item.title || 'role'));
+      dismissBtn.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.isTrusted) return;
+        sendTriageUpdate(
+          item.id,
+          'dismissed',
+          {
+            board: route.board,
+            jobId: item.id,
+            title: item.title,
+            location: item.job?.location || '',
+            department: item.job?.department || '',
+            url: item.job?.jobUrl || item.link.href,
+            yoeText: item.info.variant === 'unlisted' ? '' : item.info.text,
+            matchScore: item.match?.score ?? 0,
+            jdKeywordCount: item.match?.jdKeywordCount ?? 0,
+          },
+          { showUndo: true, prevStatus: item.triageStatus },
+        );
+      });
+      meta.append(dismissBtn);
+
       a.append(textWrap, meta);
       ui.shortlistRows.append(a);
     }
@@ -1173,22 +1779,26 @@
     if (!ui) return;
 
     syncThemeClasses();
+    ui.panel.classList.toggle('is-mobile-open', mobileFiltersOpen);
 
     for (const link of [...annotated.keys()]) {
       if (!links.has(link) || pageState !== 'ready') removeAnnotation(link);
     }
 
     const ready = pageState === 'ready';
-    ui.clearLimitBtn.hidden = limit === null;
     ui.clearSearchBtn.hidden = !searchQuery;
-    for (const [val, btn] of ui.presetButtons) {
-      const active = ready && val === limit;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    }
-    ui.hideUnlistedBtn.classList.toggle('ashbyfilter-chip--active', ready && hideUnlisted);
-    ui.hideUnlistedBtn.setAttribute('aria-pressed', String(ready && hideUnlisted));
 
+    // Profile Switcher label
+    if (hasProfile && profileSummary) {
+      const multi = (profilesSummary?.profiles?.length ?? 0) > 1;
+      setText(ui.profileBtn, profileSummary.name + ' · ' + profileSummary.totalTags + (multi ? ' ▾' : ' ▾'));
+      ui.profileBtn.classList.remove('ashbyfilter-pill-btn--accent');
+    } else {
+      setText(ui.profileBtn, 'Add resume →');
+      ui.profileBtn.classList.add('ashbyfilter-pill-btn--accent');
+    }
+
+    // Sort controls
     const matchSortActive = hasProfile && sortMode === 'match';
     ui.sortBoardBtn.classList.toggle('is-active', !matchSortActive);
     ui.sortBoardBtn.setAttribute('aria-pressed', String(!matchSortActive));
@@ -1196,23 +1806,40 @@
     ui.sortMatchBtn.setAttribute('aria-pressed', String(matchSortActive));
     ui.sortBoardBtn.disabled = !ready;
     ui.sortMatchBtn.disabled = !ready || !hasProfile;
-    ui.sortMatchBtn.title = hasProfile
-      ? 'Reorder each department by matched profile keywords'
-      : 'Add resume tags in Profile Studio to enable Best match sorting';
 
-    if (hasProfile && profileSummary) {
-      setText(ui.profileBtn, 'Profile · ' + profileSummary.totalTags + ' tags');
-      ui.profileBtn.classList.add('is-configured');
-    } else {
-      setText(ui.profileBtn, 'Add resume →');
-      ui.profileBtn.classList.remove('is-configured');
-    }
+    // Unified YOE button label
+    const yoeLabel =
+      (limit === null ? 'YOE: Any' : '≤ ' + limit + ' yrs') +
+      (hideUnlisted ? ' · Listed' : '') +
+      ' ▾';
+    setText(ui.yoeBtn, yoeLabel);
+    ui.yoeBtn.classList.toggle('ashbyfilter-pill-btn--active', ready && (limit !== null || hideUnlisted));
+    ui.yoeBtn.disabled = !ready;
+
+    // Matched Only toggle
+    ui.matchedBtn.disabled = !ready || !hasProfile;
+    ui.matchedBtn.classList.toggle('ashbyfilter-pill-btn--active', ready && hasProfile && matchedOnly);
+    ui.matchedBtn.setAttribute('aria-pressed', String(ready && hasProfile && matchedOnly));
+    ui.matchedBtn.title = hasProfile
+      ? 'Show only roles matching at least 1 skill on your active profile'
+      : 'Add resume tags in Studio to filter by skill matches';
+
+    // Mobile filter pill count
+    const activeFilterCount =
+      (limit !== null ? 1 : 0) +
+      (hideUnlisted ? 1 : 0) +
+      (hasProfile && matchedOnly ? 1 : 0) +
+      (triageFilter !== 'active' ? 1 : 0) +
+      (searchQuery ? 1 : 0);
+    setText(
+      ui.mobileFiltersBtn,
+      (mobileFiltersOpen ? 'Close' : 'Filters' + (activeFilterCount ? ' (' + activeFilterCount + ')' : '')) +
+        (mobileFiltersOpen ? ' ▴' : ' ▾'),
+    );
 
     ui.retry.hidden = pageState !== 'error';
-    ui.input.disabled = !ready;
     ui.searchInput.disabled = !ready;
-    ui.hideUnlistedBtn.disabled = !ready;
-    for (const btn of ui.presetButtons.values()) btn.disabled = !ready;
+    ui.triageBtn.disabled = !ready;
 
     if (pageState !== 'ready') {
       const isError = pageState === 'error';
@@ -1222,7 +1849,6 @@
       ui.progressTrack.classList.toggle('ashbyfilter-progress-track--error', isError);
       ui.progressFill.classList.toggle('ashbyfilter-progress-fill--error', isError);
       ui.progressFill.style.width = isError ? '0%' : '100%';
-      ui.breakdown.replaceChildren();
       restoreSections();
       restoreSorting();
       setText(
@@ -1239,10 +1865,11 @@
 
     const shownJobs = new Set(links.values());
     const hiddenJobs = new Set();
-    const fitJobs = new Set();
-    const reviewJobs = new Set();
-    const unlistedJobs = new Set();
-    const matchedJobs = new Set();
+    const visibleFitJobs = new Set();
+    const visibleMatchedJobs = new Set();
+    const savedJobs = new Set();
+    const appliedJobs = new Set();
+    const dismissedJobs = new Set();
     const eligibleMatches = [];
     const seenShortlistIds = new Set();
     const outcomesByLink = new Map();
@@ -1250,19 +1877,40 @@
     for (const [link, id] of links) {
       const outcome = annotate(link, id);
       outcomesByLink.set(link, outcome);
-      if (outcome.hiddenByFilter) hiddenJobs.add(id);
-      if (outcome.info.variant === 'match') fitJobs.add(id);
-      else if (outcome.kind === 'review') reviewJobs.add(id);
-      else if (outcome.kind === 'unspecified') unlistedJobs.add(id);
 
-      if (outcome.match && outcome.match.score > 0) {
-        matchedJobs.add(id);
-        if (!outcome.shouldHide && !outcome.info.aboveLimit && !seenShortlistIds.has(id)) {
+      if (outcome.triageStatus === 'saved') savedJobs.add(id);
+      else if (outcome.triageStatus === 'applied') appliedJobs.add(id);
+      else if (outcome.triageStatus === 'dismissed') dismissedJobs.add(id);
+
+      if (outcome.hiddenByFilter) hiddenJobs.add(id);
+      const isVisibleNow = !outcome.shouldHide;
+
+      if (isVisibleNow && outcome.info.variant === 'match') visibleFitJobs.add(id);
+      if (isVisibleNow && outcome.match && outcome.match.score > 0) {
+        visibleMatchedJobs.add(id);
+        if (!outcome.info.aboveLimit && outcome.triageStatus !== 'applied' && outcome.triageStatus !== 'dismissed' && !seenShortlistIds.has(id)) {
           seenShortlistIds.add(id);
           eligibleMatches.push(outcome);
         }
       }
     }
+
+    ui.boardTriageCounts = {
+      saved: savedJobs.size,
+      applied: appliedJobs.size,
+      dismissed: dismissedJobs.size,
+    };
+
+    const triageLabel =
+      triageFilter === 'saved'
+        ? '★ Saved (' + savedJobs.size + ') ▾'
+        : triageFilter === 'applied'
+          ? '✓ Applied (' + appliedJobs.size + ') ▾'
+          : triageFilter === 'dismissed'
+            ? 'Dismissed (' + dismissedJobs.size + ') ▾'
+            : (savedJobs.size ? '★ Saved · ' + savedJobs.size : 'Saved') + ' ▾';
+    setText(ui.triageBtn, triageLabel);
+    ui.triageBtn.classList.toggle('ashbyfilter-pill-btn--active', triageFilter !== 'active');
 
     collapseEmptyDepartments(links);
     applyDepartmentSorting(links, outcomesByLink);
@@ -1274,52 +1922,27 @@
 
     ui.toggle.hidden = hiddenCount === 0 && !showAll;
     ui.toggle.setAttribute('aria-pressed', String(showAll));
-    ui.toggle.classList.toggle('ashbyfilter-button--active', showAll);
-    setText(ui.toggle, showAll ? 'Apply filter' : 'Show all (' + hiddenCount + ')');
+    setText(ui.toggle, showAll ? 'Apply filter' : 'Show hidden (' + hiddenCount + ')');
 
     const pct = total > 0 ? Math.round((visibleCount / total) * 100) : 0;
     ui.progressFill.style.width = pct + '%';
 
+    // Quiet typographic telemetry strictly reflecting visible roles
     if (!total) {
       setText(ui.status, 'No job listings match current page filters.');
-      ui.breakdown.replaceChildren();
       ui.emptyState.hidden = true;
-    } else if (showAll && hiddenCount) {
-      setText(ui.status, 'Showing all ' + total + ' roles (' + hiddenCount + ' dimmed above filters).');
-    } else if (limit === null && !hideUnlisted && !searchQuery) {
-      setText(
-        ui.status,
-        hasProfile
-          ? 'Showing ' + total + ' roles · Ranked against ' + (profileSummary?.totalTags ?? 0) + ' profile tags'
-          : 'Showing ' + total + ' roles · Pick a YOE limit or add resume tags',
-      );
     } else {
-      setText(
-        ui.status,
-        'Showing ' + visibleCount + ' of ' + total + ' roles' +
-          (hiddenCount ? ' · ' + hiddenCount + ' hidden' : ' · 0 hidden'),
-      );
-    }
-
-    ui.breakdown.replaceChildren();
-    if (total > 0) {
-      if (hasProfile && matchedJobs.size) {
-        ui.breakdown.append(element('span', 'ashbyfilter-stat ashbyfilter-stat--matched', matchedJobs.size + ' skill match'));
-      }
-      if (limit !== null) {
-        ui.breakdown.append(element('span', 'ashbyfilter-stat ashbyfilter-stat--fit', fitJobs.size + ' fit'));
-      }
-      if (reviewJobs.size) {
-        ui.breakdown.append(element('span', 'ashbyfilter-stat ashbyfilter-stat--review', reviewJobs.size + ' review'));
-      }
-      if (unlistedJobs.size) {
-        ui.breakdown.append(element('span', 'ashbyfilter-stat ashbyfilter-stat--unlisted', unlistedJobs.size + ' unlisted'));
-      }
+      const parts = [visibleCount + ' of ' + total + ' visible'];
+      if (hasProfile) parts.push(visibleMatchedJobs.size + ' matched');
+      if (limit !== null && visibleFitJobs.size) parts.push(visibleFitJobs.size + ' YOE fit');
+      if (dismissedJobs.size && triageFilter === 'active') parts.push(dismissedJobs.size + ' dismissed');
+      if (showAll && hiddenCount) parts.push('showing ' + hiddenCount + ' dimmed');
+      setText(ui.status, parts.join(' · '));
     }
 
     if (total > 0 && visibleCount === 0 && !showAll) {
       ui.emptyState.hidden = false;
-      setText(ui.emptyText, 'All ' + total + ' roles on this board are hidden by your current AshbyFilter settings.');
+      setText(ui.emptyText, 'No roles match your current AshbyFilter settings.');
     } else {
       ui.emptyState.hidden = true;
     }
@@ -1353,13 +1976,15 @@
     if (
       node.classList.contains(hiddenClass) ||
       node.classList.contains(overRowClass) ||
+      node.classList.contains(appliedRowClass) ||
+      node.classList.contains(rowHostClass) ||
       node.classList.contains(sortedListClass)
     ) {
       return false;
     }
     return Boolean(
       node.closest?.(
-        '.ashbyfilter-panel, .ashbyfilter-detail-card, .ashbyfilter-popover, .ashbyfilter-badge, .ashbyfilter-match-badge',
+        '.ashbyfilter-panel, .ashbyfilter-detail-card, .ashbyfilter-popover, .ashbyfilter-dropdown, .ashbyfilter-toast, .ashbyfilter-badge, .ashbyfilter-match-badge, .ashbyfilter-triage-pill, .ashbyfilter-row-actions, .ashbyfilter-viewed-dot',
       ),
     );
   }
@@ -1382,26 +2007,19 @@
 
     if (Object.prototype.hasOwnProperty.call(values, storageKeys.limit)) {
       const incoming = validLimit(values[storageKeys.limit]);
-      if (!fromStorageEvent || incoming !== lastSavedLimit || incoming !== limit) {
-        if (incoming !== limit) {
-          limit = incoming;
-          if (ui) ui.input.value = limit ?? '';
-          showAll = false;
-          changed = true;
-        }
+      if (incoming !== limit) {
+        limit = incoming;
+        showAll = false;
+        changed = true;
       }
-      lastSavedLimit = incoming;
     }
     if (Object.prototype.hasOwnProperty.call(values, storageKeys.hideUnlisted)) {
       const incoming = Boolean(values[storageKeys.hideUnlisted]);
-      if (!fromStorageEvent || incoming !== lastSavedHideUnlisted || incoming !== hideUnlisted) {
-        if (incoming !== hideUnlisted) {
-          hideUnlisted = incoming;
-          showAll = false;
-          changed = true;
-        }
+      if (incoming !== hideUnlisted) {
+        hideUnlisted = incoming;
+        showAll = false;
+        changed = true;
       }
-      lastSavedHideUnlisted = incoming;
     }
     if (Object.prototype.hasOwnProperty.call(values, storageKeys.showDetail)) {
       const incoming = values[storageKeys.showDetail] !== false;
@@ -1417,7 +2035,25 @@
         changed = true;
       }
     }
-    if (fromStorageEvent && Object.prototype.hasOwnProperty.call(values, storageKeys.profile)) {
+    if (Object.prototype.hasOwnProperty.call(values, storageKeys.matchedOnly)) {
+      const incoming = Boolean(values[storageKeys.matchedOnly]);
+      if (incoming !== matchedOnly) {
+        matchedOnly = incoming;
+        showAll = false;
+        changed = true;
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(values, storageKeys.triage)) {
+      triageMap = values[storageKeys.triage] && typeof values[storageKeys.triage] === 'object'
+        ? values[storageKeys.triage]
+        : {};
+      changed = true;
+    }
+    if (
+      fromStorageEvent &&
+      (Object.prototype.hasOwnProperty.call(values, storageKeys.profiles) ||
+        Object.prototype.hasOwnProperty.call(values, storageKeys.legacyProfile))
+    ) {
       shouldReloadRoute = true;
     }
 
@@ -1429,20 +2065,21 @@
   }
 
   chrome.storage.local
-    .get([storageKeys.limit, storageKeys.hideUnlisted, storageKeys.showDetail, storageKeys.sortMode])
+    .get([
+      storageKeys.limit,
+      storageKeys.hideUnlisted,
+      storageKeys.showDetail,
+      storageKeys.sortMode,
+      storageKeys.matchedOnly,
+      storageKeys.triage,
+    ])
     .then(values => syncStorageValues(values, false))
     .catch(() => {});
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     const next = {};
-    for (const key of [
-      storageKeys.limit,
-      storageKeys.hideUnlisted,
-      storageKeys.showDetail,
-      storageKeys.sortMode,
-      storageKeys.profile,
-    ]) {
+    for (const key of Object.values(storageKeys)) {
       if (changes[key]) next[key] = changes[key].newValue;
     }
     if (Object.keys(next).length) syncStorageValues(next, true);
@@ -1456,26 +2093,33 @@
   });
 
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && activeBadge) hidePopover();
+    if (event.key === 'Escape') {
+      if (activeBadge) hidePopover();
+      if (openDropdownKind) closeDropdown();
+    }
   });
   window.addEventListener('scroll', () => {
     if (activeBadge) hidePopover();
+    if (openDropdownKind) closeDropdown();
   }, { passive: true });
   document.addEventListener(
     'pointerdown',
     event => {
-      flushPendingSave();
       if (event.pointerType === 'touch') {
         lastTouchTime = Date.now();
       }
+      const target = event.target instanceof Element ? event.target : null;
       if (
         activeBadge &&
-        !(
-          event.target instanceof Element &&
-          event.target.closest('.ashbyfilter-badge, .ashbyfilter-match-badge, .ashbyfilter-popover')
-        )
+        !(target && target.closest('.ashbyfilter-badge, .ashbyfilter-match-badge, .ashbyfilter-popover'))
       ) {
         hidePopover();
+      }
+      if (
+        openDropdownKind &&
+        !(target && target.closest('.ashbyfilter-dropdown, .ashbyfilter-pill-btn, .ashbyfilter-detail-profile-btn'))
+      ) {
+        closeDropdown();
       }
     },
     { capture: true },
@@ -1487,10 +2131,6 @@
     },
     { capture: true, passive: true },
   );
-  window.addEventListener('pagehide', flushPendingSave);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flushPendingSave();
-  });
 
   window.navigation?.addEventListener('currententrychange', schedule);
   window.addEventListener('popstate', schedule);

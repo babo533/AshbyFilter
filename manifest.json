@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AshbyFilter",
-  "version": "0.3.0",
-  "description": "See years of experience and local skill matches on Ashby job boards, and filter by your limit.",
+  "version": "0.4.0",
+  "description": "Filter Ashby boards by YOE, match multi-track local resume profiles, and triage saved/applied roles.",
   "minimum_chrome_version": "102",
   "icons": {
     "16": "icons/icon-16.png",

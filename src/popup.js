@@ -1,9 +1,13 @@
 (() => {
   const storageKeys = {
+    profiles: 'ashbyFilterProfiles',
+    legacyProfile: 'ashbyFilterProfile',
     limit: 'ashbyFilterMaxYears',
     hideUnlisted: 'ashbyFilterHideUnlisted',
     showDetail: 'ashbyFilterShowDetail',
-    profile: 'ashbyFilterProfile',
+    triage: 'ashbyFilterTriage',
+    boardIndex: 'ashbyFilterBoardIndex',
+    studioTab: 'ashbyFilterStudioTab',
   };
   const maxYears = 99;
 
@@ -14,11 +18,52 @@
   const showDetailInput = document.getElementById('show-detail');
   const presetButtons = [...document.querySelectorAll('.seg-btn[data-limit]')];
   const profileStatusPill = document.getElementById('profile-status-pill');
+  const profileSwitcher = document.getElementById('profile-switcher');
   const profileSummaryEl = document.getElementById('profile-summary');
   const openStudioBtn = document.getElementById('open-studio');
+  const countMatchesEl = document.getElementById('count-matches');
+  const countSavedEl = document.getElementById('count-saved');
+  const countAppliedEl = document.getElementById('count-applied');
+  const jumpMatchesBtn = document.getElementById('jump-matches');
+  const jumpSavedBtn = document.getElementById('jump-saved');
+  const jumpAppliedBtn = document.getElementById('jump-applied');
+
+  let profilesState = null;
 
   function validLimit(value) {
     return Number.isInteger(value) && value >= 0 && value <= maxYears ? value : null;
+  }
+
+  function clampLimitInput(raw) {
+    if (raw === '') return null;
+    const num = Number(raw);
+    if (!Number.isFinite(num)) return null;
+    return Math.max(0, Math.min(maxYears, Math.trunc(num)));
+  }
+
+  function openStudioTab(tab) {
+    const go = () => chrome.runtime.openOptionsPage(() => {});
+    if (tab) {
+      chrome.storage.local
+        .set({ [storageKeys.studioTab]: { tab, at: Date.now() } })
+        .then(go, go);
+    } else {
+      go();
+    }
+  }
+
+  function getActiveProfile(state, legacyProfile, legacyLimit) {
+    if (state && Array.isArray(state.profiles) && state.profiles.length) {
+      return state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0];
+    }
+    const p = legacyProfile && typeof legacyProfile === 'object' ? legacyProfile : {};
+    return {
+      id: 'default',
+      name: 'Main Profile',
+      maxYears: validLimit(legacyLimit),
+      skills: Array.isArray(p.skills) ? p.skills : [],
+      projectTags: Array.isArray(p.projectTags) ? p.projectTags : [],
+    };
   }
 
   function renderLimit(limit) {
@@ -33,22 +78,48 @@
     }
   }
 
-  function renderProfile(rawProfile) {
-    const profile = rawProfile && typeof rawProfile === 'object' ? rawProfile : {};
-    const skills = Array.isArray(profile.skills) ? profile.skills : [];
-    const projects = Array.isArray(profile.projectTags) ? profile.projectTags : [];
+  function renderProfiles(state, legacyProfile, legacyLimit) {
+    profilesState = state && Array.isArray(state.profiles) && state.profiles.length ? state : null;
+    const active = getActiveProfile(profilesState, legacyProfile, legacyLimit);
+    const skills = Array.isArray(active.skills) ? active.skills : [];
+    const projects = Array.isArray(active.projectTags) ? active.projectTags : [];
     const total = new Set([
       ...skills.map(s => String(s).toLowerCase()),
       ...projects.map(p => String(p).toLowerCase()),
     ]).size;
 
+    if (profilesState && profilesState.profiles.length > 1) {
+      profileSwitcher.classList.remove('is-hidden');
+      profileSwitcher.replaceChildren();
+      for (const prof of profilesState.profiles) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = prof.id === active.id ? 'profile-pill is-active' : 'profile-pill';
+        btn.textContent = prof.name;
+        btn.addEventListener('click', () => {
+          if (prof.id === active.id) return;
+          const nextState = { ...profilesState, activeProfileId: prof.id };
+          const payload = { [storageKeys.profiles]: nextState };
+          if (prof.maxYears === null || prof.maxYears === undefined) {
+            chrome.storage.local.set(payload).then(() => chrome.storage.local.remove(storageKeys.limit)).catch(() => {});
+          } else {
+            payload[storageKeys.limit] = prof.maxYears;
+            chrome.storage.local.set(payload).catch(() => {});
+          }
+        });
+        profileSwitcher.appendChild(btn);
+      }
+    } else {
+      profileSwitcher.classList.add('is-hidden');
+      profileSwitcher.replaceChildren();
+    }
+
     if (total > 0) {
       profileStatusPill.textContent = total + ' active tag' + (total === 1 ? '' : 's');
       profileStatusPill.classList.add('is-active');
       profileSummaryEl.textContent =
-        skills.length + ' skill' + (skills.length === 1 ? '' : 's') +
-        ' · ' + projects.length + ' project tag' + (projects.length === 1 ? '' : 's') +
-        '. Scoring is active on Ashby boards.';
+        active.name + ': ' + skills.length + ' skill' + (skills.length === 1 ? '' : 's') +
+        ' · ' + projects.length + ' project tag' + (projects.length === 1 ? '' : 's') + '.';
       openStudioBtn.textContent = 'Open Resume & Match Studio →';
     } else {
       profileStatusPill.textContent = 'Not set';
@@ -57,24 +128,49 @@
         'Import a resume or select your skills locally to match and rank Ashby postings.';
       openStudioBtn.textContent = 'Import Resume / Build Profile →';
     }
+
+    const activeLimit = profilesState ? validLimit(active.maxYears) : validLimit(legacyLimit);
+    renderLimit(activeLimit);
+  }
+
+  function renderCounts(triageMap, boardIndex) {
+    const entries = triageMap && typeof triageMap === 'object' ? Object.values(triageMap) : [];
+    const saved = entries.filter(e => e?.status === 'saved').length;
+    const applied = entries.filter(e => e?.status === 'applied').length;
+    const boards = boardIndex?.boards && typeof boardIndex.boards === 'object'
+      ? Object.keys(boardIndex.boards).length
+      : 0;
+    countMatchesEl.textContent = String(boards);
+    countSavedEl.textContent = String(saved);
+    countAppliedEl.textContent = String(applied);
   }
 
   function saveLimit(nextLimit) {
     const clean = validLimit(nextLimit);
     renderLimit(clean);
-    chrome.storage.local.set({ [storageKeys.limit]: clean }).catch(() => {});
+    const payload = {};
+    if (profilesState && Array.isArray(profilesState.profiles) && profilesState.profiles.length) {
+      const nextProfiles = profilesState.profiles.map(p =>
+        p.id === profilesState.activeProfileId ? { ...p, maxYears: clean, updatedAt: new Date().toISOString() } : p,
+      );
+      profilesState = { ...profilesState, profiles: nextProfiles };
+      payload[storageKeys.profiles] = profilesState;
+    }
+    if (clean === null) {
+      const ops = [];
+      if (Object.keys(payload).length) ops.push(chrome.storage.local.set(payload));
+      ops.push(chrome.storage.local.remove(storageKeys.limit));
+      Promise.all(ops).catch(() => {});
+    } else {
+      payload[storageKeys.limit] = clean;
+      chrome.storage.local.set(payload).catch(() => {});
+    }
   }
 
-  function clampLimitInput(raw) {
-    if (raw === '') return null;
-    const num = Number(raw);
-    if (!Number.isFinite(num)) return null;
-    return Math.max(0, Math.min(maxYears, Math.trunc(num)));
-  }
-
-  openStudioBtn.addEventListener('click', () => {
-    chrome.runtime.openOptionsPage(() => {});
-  });
+  openStudioBtn.addEventListener('click', () => openStudioTab(null));
+  jumpMatchesBtn.addEventListener('click', () => openStudioTab('matches'));
+  jumpSavedBtn.addEventListener('click', () => openStudioTab('saved'));
+  jumpAppliedBtn.addEventListener('click', () => openStudioTab('saved'));
 
   limitInput.addEventListener('input', () => {
     const raw = limitInput.value.trim();
@@ -82,18 +178,14 @@
     if (raw !== '' && parsed === null) return;
     saveLimit(parsed);
   });
-
   limitInput.addEventListener('change', () => {
     const raw = limitInput.value.trim();
-    const parsed = clampLimitInput(raw);
-    saveLimit(parsed);
+    saveLimit(clampLimitInput(raw));
   });
-
   clearBtn.addEventListener('click', () => {
     saveLimit(null);
     limitInput.focus();
   });
-
   for (const btn of presetButtons) {
     btn.addEventListener('click', () => {
       const val = btn.dataset.limit === '' ? null : Number(btn.dataset.limit);
@@ -104,34 +196,32 @@
   hideUnlistedInput.addEventListener('change', () => {
     chrome.storage.local.set({ [storageKeys.hideUnlisted]: hideUnlistedInput.checked }).catch(() => {});
   });
-
   showDetailInput.addEventListener('change', () => {
     chrome.storage.local.set({ [storageKeys.showDetail]: showDetailInput.checked }).catch(() => {});
   });
 
-  chrome.storage.local
-    .get([storageKeys.limit, storageKeys.hideUnlisted, storageKeys.showDetail, storageKeys.profile])
-    .then(values => {
-      renderLimit(validLimit(values[storageKeys.limit]));
-      hideUnlistedInput.checked = Boolean(values[storageKeys.hideUnlisted]);
-      showDetailInput.checked = values[storageKeys.showDetail] !== false;
-      renderProfile(values[storageKeys.profile]);
-    })
-    .catch(() => {});
+  function hydrate() {
+    chrome.storage.local
+      .get([
+        storageKeys.profiles,
+        storageKeys.legacyProfile,
+        storageKeys.limit,
+        storageKeys.hideUnlisted,
+        storageKeys.showDetail,
+        storageKeys.triage,
+        storageKeys.boardIndex,
+      ])
+      .then(values => {
+        hideUnlistedInput.checked = Boolean(values[storageKeys.hideUnlisted]);
+        showDetailInput.checked = values[storageKeys.showDetail] !== false;
+        renderProfiles(values[storageKeys.profiles], values[storageKeys.legacyProfile], values[storageKeys.limit]);
+        renderCounts(values[storageKeys.triage], values[storageKeys.boardIndex]);
+      })
+      .catch(() => {});
+  }
 
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
-    if (changes[storageKeys.limit]) {
-      renderLimit(validLimit(changes[storageKeys.limit].newValue));
-    }
-    if (changes[storageKeys.hideUnlisted]) {
-      hideUnlistedInput.checked = Boolean(changes[storageKeys.hideUnlisted].newValue);
-    }
-    if (changes[storageKeys.showDetail]) {
-      showDetailInput.checked = changes[storageKeys.showDetail].newValue !== false;
-    }
-    if (Object.hasOwn(changes, storageKeys.profile)) {
-      renderProfile(changes[storageKeys.profile].newValue);
-    }
+  hydrate();
+  chrome.storage.onChanged.addListener((_, area) => {
+    if (area === 'local') hydrate();
   });
 })();

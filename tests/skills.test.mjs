@@ -156,3 +156,26 @@ test('Explicit technical Go, Security, Growth, and Recruiting terms still extrac
   assert.ok(names.includes('Growth'));
   assert.ok(names.includes('Recruiting'));
 });
+
+test('normalizeProfile and extractResumeDraft keep skills and projectTags strictly disjoint', () => {
+  const normalized = normalizeProfile({
+    skills: ['Python', 'TypeScript', 'Docker'],
+    projectTags: ['python', 'Docker', 'LLMs', 'PyTorch'],
+  });
+  assert.deepEqual(normalized.skills, ['Python', 'TypeScript', 'Docker']);
+  assert.deepEqual(normalized.projectTags, ['LLMs', 'PyTorch']);
+
+  const resume = [
+    'Skills',
+    'Python, TypeScript, Docker, React',
+    'Projects',
+    'Built an LLM agent with Python, Docker, PyTorch, and Evals.',
+  ].join('\n');
+  const draft = extractResumeDraft(resume);
+  assert.ok(draft.skills.includes('Python'));
+  assert.ok(draft.skills.includes('Docker'));
+  assert.ok(!draft.projectTags.includes('Python'));
+  assert.ok(!draft.projectTags.includes('Docker'));
+  assert.ok(draft.projectTags.includes('PyTorch'));
+  assert.ok(draft.projectTags.includes('Evals'));
+});

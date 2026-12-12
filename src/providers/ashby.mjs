@@ -35,6 +35,11 @@ export function boardFromUrl(value) {
   return route?.kind === 'board' ? route.board : null;
 }
 
+function cleanMeta(value, maxLen = 120) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/\s+/g, ' ').trim().slice(0, maxLen);
+}
+
 export function listedJobs(payload, board) {
   if (!Array.isArray(payload?.jobs)) throw new Error('Unexpected Ashby response');
   const jobs = new Map();
@@ -44,8 +49,22 @@ export function listedJobs(payload, board) {
     const path = url?.pathname.match(exactJobLinkRoute);
     if (path?.[1].toLowerCase() !== board.toLowerCase()) continue;
     const id = path[2].toLowerCase();
+    const canonicalUrl = boardOrigin + '/' + path[1] + '/' + id;
+    const locationParts = [];
+    const primaryLoc = cleanMeta(job.location, 80);
+    if (primaryLoc) locationParts.push(primaryLoc);
+    if (job.isRemote === true && !/remote/i.test(primaryLoc)) {
+      locationParts.push('Remote');
+    }
+    const department = cleanMeta(job.department || job.team, 64);
+    const employmentType = cleanMeta(job.employmentType, 32);
     jobs.set(id, {
       id,
+      title: cleanMeta(job.title, 140),
+      location: locationParts.join(' · ').slice(0, 90),
+      department,
+      employmentType,
+      jobUrl: canonicalUrl,
       description: typeof job.descriptionPlain === 'string' ? job.descriptionPlain : '',
     });
   }

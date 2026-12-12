@@ -290,13 +290,59 @@ function sanitizeTagList(list, maxLen) {
   return clean;
 }
 
+export const SKILL_DOMAIN_GROUPS = [
+  'Engineering & AI',
+  'Product & Design',
+  'GTM & Operations',
+];
+
+export function categoryToDomain(category) {
+  if (
+    category === 'Languages' ||
+    category === 'Frameworks & UI' ||
+    category === 'Data & AI' ||
+    category === 'Cloud & Infra'
+  ) {
+    return 'Engineering & AI';
+  }
+  if (category === 'Product & Design') return 'Product & Design';
+  if (category === 'GTM & Operations') return 'GTM & Operations';
+  return 'Engineering & AI';
+}
+
+export function inferProfileDomain(rawProfile) {
+  const profile = normalizeProfile(rawProfile);
+  const allTags = [...profile.skills, ...profile.projectTags];
+  if (!allTags.length) return 'All';
+  const counts = new Map();
+  for (const tag of allTags) {
+    const entry = CATALOG_BY_LOWER.get(tag.toLowerCase());
+    if (!entry) continue;
+    const dom = categoryToDomain(entry.category);
+    counts.set(dom, (counts.get(dom) ?? 0) + 1);
+  }
+  if (!counts.size) return 'Engineering & AI';
+  let best = 'Engineering & AI';
+  let bestCount = -1;
+  for (const [dom, cnt] of counts.entries()) {
+    if (cnt > bestCount) {
+      best = dom;
+      bestCount = cnt;
+    }
+  }
+  return best;
+}
+
 export function normalizeProfile(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const yearsRaw = src.professionalYears;
   const professionalYears =
     Number.isInteger(yearsRaw) && yearsRaw >= 0 && yearsRaw <= 99 ? yearsRaw : null;
   const skills = sanitizeTagList(src.skills, 100);
-  const projectTags = sanitizeTagList(src.projectTags, 60);
+  const skillKeys = new Set(skills.map(s => s.toLowerCase()));
+  const projectTags = sanitizeTagList(src.projectTags, 60).filter(
+    tag => !skillKeys.has(tag.toLowerCase()),
+  );
   const updatedAt = typeof src.updatedAt === 'string' ? src.updatedAt : null;
   return {
     version: 1,
@@ -414,15 +460,17 @@ export function extractResumeDraft(rawText) {
   const nonProjectFound = extractJobKeywords(nonProjectText, { stripBoilerplate: false }).map(k => k.name);
 
   // If the user has an explicit Projects section, keep project-only keywords strictly in projectTags
-  // (while skills found in Skills/Experience stay in `skills` and any overlapping skills featured in
-  // projects remain represented cleanly). If no Projects section exists, fall back to full scan for skills.
+  // (excluding skills already listed under Skills/Experience so chips never render twice).
   const skills = sanitizeTagList(
     nonProjectFound.length
       ? nonProjectFound
       : extractJobKeywords(sanitized, { stripBoilerplate: false }).map(k => k.name),
     60,
   );
-  const projectTags = sanitizeTagList(projectFound, 40);
+  const skillKeys = new Set(skills.map(s => s.toLowerCase()));
+  const projectTags = sanitizeTagList(projectFound, 40).filter(
+    tag => !skillKeys.has(tag.toLowerCase()),
+  );
   const suggestedYears = estimateExperienceYears(buckets.experience.join('\n'));
   const wordCount = sanitized.trim() ? sanitized.trim().split(/\s+/).length : 0;
 
@@ -476,6 +524,7 @@ export function matchJobToProfile(description, rawProfile, precomputedJdKeywords
   return {
     score: distinctSet.size,
     totalTags: totalSet.size,
+    jdMatchedCount,
     jdKeywordCount: jdKeywords.length,
     jdCoveragePct: jdKeywords.length ? Math.round((jdMatchedCount / jdKeywords.length) * 100) : 0,
     matchedSkills,

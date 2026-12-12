@@ -13,7 +13,7 @@
         <img class="logo" src="../icons/icon-32.png" alt="" width="26" height="26">
         <div>
           <h1 class="title">AshbyFilter</h1>
-          <p class="subtitle">v0.3.0 · jobs.ashbyhq.com</p>
+          <p class="subtitle">v0.4.0 · jobs.ashbyhq.com</p>
         </div>
       </div>
       <span class="pill">On-device</span>
@@ -21,13 +21,30 @@
 
     <section class="spotlight" aria-labelledby="profile-heading">
       <div class="spotlight-top">
-        <span id="profile-heading" class="eyebrow eyebrow-light">Resume Profile</span>
+        <span id="profile-heading" class="eyebrow eyebrow-light">Active Profile</span>
         <span id="profile-status-pill" class="mini-status">Not set</span>
       </div>
+      <div id="profile-switcher" class="profile-pills is-hidden" role="group" aria-label="Switch active profile"></div>
       <p id="profile-summary" class="spotlight-summary">
         Import a resume or select your skills locally to match and rank Ashby postings.
       </p>
-      <button id="open-studio" class="studio-btn" type="button">Open Resume &amp; Match Studio →</button>
+      <div class="spotlight-actions">
+        <button id="open-studio" class="studio-btn" type="button">Open Resume &amp; Match Studio →</button>
+      </div>
+      <div class="quick-counts">
+        <button type="button" class="count-btn" id="jump-matches">
+          <span class="count-val" id="count-matches">0</span>
+          <span class="count-label">Boards</span>
+        </button>
+        <button type="button" class="count-btn" id="jump-saved">
+          <span class="count-val" id="count-saved">0</span>
+          <span class="count-label">Saved</span>
+        </button>
+        <button type="button" class="count-btn" id="jump-applied">
+          <span class="count-val" id="count-applied">0</span>
+          <span class="count-label">Applied</span>
+        </button>
+      </div>
     </section>
 
     <section class="card" aria-labelledby="limit-heading">
@@ -57,14 +74,14 @@
           <span class="toggle-label">Hide roles with no YOE listed</span>
           <span class="toggle-help">Hides postings that do not state years of experience</span>
         </span>
-        <input id="hide-unlisted" type="checkbox">
+        <input id="hide-unlisted" class="switch" type="checkbox">
       </label>
       <label class="toggle-row">
         <span>
           <span class="toggle-label">Show summary &amp; match card</span>
-          <span class="toggle-help">Displays YOE evidence &amp; missing skill gaps on job pages</span>
+          <span class="toggle-help">Displays YOE evidence, gaps &amp; triage bar on job pages</span>
         </span>
-        <input id="show-detail" type="checkbox" checked>
+        <input id="show-detail" class="switch" type="checkbox" checked>
       </label>
     </section>
 
