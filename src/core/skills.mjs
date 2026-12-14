@@ -1,4 +1,4 @@
-export const SKILLS_CATALOG_VERSION = '1.0.0';
+export const SKILLS_CATALOG_VERSION = '1.1.0';
 
 export const SKILL_CATALOG = [
   // Languages
@@ -70,12 +70,20 @@ export const SKILL_CATALOG = [
   { name: 'Databricks', category: 'Data & AI' },
   { name: 'dbt', category: 'Data & AI' },
   { name: 'Apache Spark', category: 'Data & AI', aliases: ['PySpark', 'Spark'] },
+  { name: 'Apache Flink', category: 'Data & AI', aliases: ['Flink'] },
+  {
+    name: 'Apache Iceberg',
+    category: 'Data & AI',
+    customFlags: 'gi',
+    customPattern: '(?<!\\btip\\s+of\\s+the\\s+)\\b(?:Apache\\s+)?Iceberg\\b',
+  },
   { name: 'Kafka', category: 'Data & AI', aliases: ['Apache Kafka'] },
   { name: 'Airflow', category: 'Data & AI', aliases: ['Apache Airflow'] },
   { name: 'Machine Learning', category: 'Data & AI', aliases: [{ term: 'ML', caseSensitive: true }] },
   { name: 'Deep Learning', category: 'Data & AI' },
   { name: 'PyTorch', category: 'Data & AI' },
   { name: 'TensorFlow', category: 'Data & AI' },
+  { name: 'JAX', category: 'Data & AI', caseSensitive: true },
   { name: 'scikit-learn', category: 'Data & AI', aliases: ['sklearn'] },
   { name: 'Pandas', category: 'Data & AI' },
   { name: 'NumPy', category: 'Data & AI' },
@@ -84,11 +92,25 @@ export const SKILL_CATALOG = [
   { name: 'RAG', category: 'Data & AI', caseSensitive: true, aliases: ['Retrieval-Augmented Generation'] },
   { name: 'NLP', category: 'Data & AI', caseSensitive: true, aliases: ['Natural Language Processing'] },
   { name: 'Computer Vision', category: 'Data & AI' },
+  { name: 'Voice AI', category: 'Data & AI', aliases: ['Text-to-Speech', 'Speech-to-Text', { term: 'TTS', caseSensitive: true }, { term: 'ASR', caseSensitive: true }] },
   { name: 'Reinforcement Learning', category: 'Data & AI', aliases: ['RLHF'] },
+  { name: 'Post-training', category: 'Data & AI', aliases: ['Post training'] },
+  { name: 'LLM Inference', category: 'Data & AI', aliases: ['Model Inference', 'GPU Inference', 'Inference Serving', 'Inference Engine', 'Inference Optimization', 'vLLM', 'SGLang', 'TensorRT', 'Triton'] },
+  { name: 'Prompt Engineering', category: 'Data & AI' },
+  { name: 'MCP', category: 'Data & AI', caseSensitive: true, aliases: ['Model Context Protocol'] },
   { name: 'Vector Databases', category: 'Data & AI', aliases: ['Pinecone', 'pgvector', 'Qdrant', 'Weaviate'] },
   { name: 'CUDA', category: 'Data & AI' },
+  { name: 'NCCL', category: 'Data & AI', caseSensitive: true },
+  { name: 'Slurm', category: 'Data & AI' },
   { name: 'LangChain', category: 'Data & AI' },
-  { name: 'Agents', category: 'Data & AI', aliases: ['AI Agents', 'Agentic'] },
+  { name: 'LangGraph', category: 'Data & AI' },
+  {
+    name: 'Agents',
+    category: 'Data & AI',
+    customFlags: 'gi',
+    customPattern:
+      '\\b(?:AI\\s+Agents?|Agentic(?:\\s+(?:AI|Systems?|Workflows?|Platforms?))?|LLM\\s+Agents?|Autonomous\\s+Agents?|Coding\\s+Agents?|Voice\\s+Agents?|Software\\s+Agents?|Multi[- ]Agent(?:s)?|Agent\\s+(?:Frameworks?|Orchestration|Architecture|Workflows?|Evals?|Evaluation|Platforms?|Runtime|SDKs?|Tooling|Development))\\b',
+  },
   { name: 'Evals', category: 'Data & AI', aliases: ['LLM evaluation', 'Model evaluation'] },
   { name: 'Fine-tuning', category: 'Data & AI', aliases: ['Fine tuning'] },
   { name: 'Tableau', category: 'Data & AI' },
@@ -101,8 +123,25 @@ export const SKILL_CATALOG = [
   { name: 'Azure', category: 'Cloud & Infra', aliases: ['Microsoft Azure'] },
   { name: 'Docker', category: 'Cloud & Infra' },
   { name: 'Kubernetes', category: 'Cloud & Infra', aliases: ['K8s'] },
+  {
+    name: 'Helm',
+    category: 'Cloud & Infra',
+    customFlags: 'gi',
+    customPattern: '(?<!\\b(?:at|take|taking|took|from)\\s+the\\s+)\\bHelm\\b',
+  },
+  { name: 'ArgoCD', category: 'Cloud & Infra', aliases: ['Argo CD'] },
   { name: 'Terraform', category: 'Cloud & Infra' },
+  { name: 'Pulumi', category: 'Cloud & Infra' },
+  { name: 'Ansible', category: 'Cloud & Infra' },
+  {
+    name: 'Temporal',
+    category: 'Cloud & Infra',
+    customFlags: 'g',
+    customPattern:
+      '(?:\\bTemporal\\.io\\b|\\bTemporal\\s+(?:workflows?|workers?|SDK|Cloud|Cluster|activities)\\b|(?<=\\b(?:like|using|with|including|such as|stack of)\\s+|[,/(&]\\s*)Temporal(?!\\s+(?:data|reasoning|dynamics|modeling|patterns?|locality|context|consistency|graphs?|series|features?|sequences?|resolution|scale|alignment|ordering|logic|structure)\\b)(?![A-Za-z0-9_+#])|\\bTemporal(?=(?:\\s*[,/)]|\\s+(?:or|and)\\s+(?:Airflow|Kafka|Celery|Kubernetes|Modal|Postgres|PostgreSQL|Redis|Go|Python|Inngest)\\b)))',
+  },
   { name: 'Linux', category: 'Cloud & Infra' },
+  { name: 'eBPF', category: 'Cloud & Infra' },
   { name: 'CI/CD', category: 'Cloud & Infra', aliases: ['GitHub Actions', 'CircleCI'] },
   { name: 'Git', category: 'Cloud & Infra' },
   { name: 'Microservices', category: 'Cloud & Infra' },
@@ -117,7 +156,16 @@ export const SKILL_CATALOG = [
   },
   { name: 'OAuth', category: 'Cloud & Infra', aliases: ['SSO', 'SAML', 'JWT'] },
   { name: 'SOC 2', category: 'Cloud & Infra', aliases: ['SOC2', 'ISO 27001'] },
-  { name: 'Networking', category: 'Cloud & Infra', aliases: ['TCP/IP', 'DNS', 'HTTP/2'] },
+  { name: 'HIPAA', category: 'Cloud & Infra' },
+  { name: 'GDPR', category: 'Cloud & Infra' },
+  { name: 'FedRAMP', category: 'Cloud & Infra' },
+  {
+    name: 'Networking',
+    category: 'Cloud & Infra',
+    customFlags: 'gi',
+    customPattern:
+      '(?:(?<!\\b(?:professional|social|business|executive|career|alumni)\\s+)\\bNetworking\\b(?!\\s+(?:events?|opportunities|mixers?|groups?|skills?)\\b)|\\b(?:TCP/IP|DNS|HTTP/2|InfiniBand|RoCE|BGP)\\b)',
+  },
   { name: 'Serverless', category: 'Cloud & Infra', aliases: ['AWS Lambda', 'Cloudflare Workers'] },
   { name: 'SRE', category: 'Cloud & Infra', caseSensitive: true, aliases: ['Site Reliability'] },
 
@@ -221,10 +269,10 @@ function matchTagInText(tag, text) {
 }
 
 const JD_BOILERPLATE_HEADING =
-  /^(?:about (?!the role\b|this role\b|you\b|the position\b|the opportunity\b|the team\b)[a-z0-9][a-z0-9 &'’.-]{1,48}|who we are|why (?:join\s+)?[a-z0-9 &'’.-]{1,48}|company overview|our (?:story|mission|values|culture|vision)|perks(?:\s*(?:&|and)\s*benefits)?|benefits(?:\s*(?:&|and)\s*perks)?|compensation(?:\s+philosophy)?|total rewards|what we offer|equal opportunity(?:\s*(?:&|and)\s*accommodations)?|eeo|diversity(?:\s*(?:&|and)\s*inclusion)?|privacy notice|candidate privacy|recruiting (?:notice|fraud|scams?)|recruitment fraud|how we hire|interview process|referral instructions|other notices)\s*:?$/i;
+  /^(?:about (?!the role\b|this role\b|the job\b|you\b|the position\b|the opportunity\b|the team\b|(?:the\s+)?[a-z0-9 &'.-]{1,32}\s+team\b)[a-z0-9][a-z0-9 &'.-]{1,48}|who we are|who are we\??|about us|why (?:join\s+)?(?!this role\b)[a-z0-9 &'.-]{1,48}|company overview|our (?:story|mission|values|culture|vision|commitment)|perks(?:\s*(?:&|and)\s*benefits)?|benefits(?:\s*(?:&|and)\s*perks)?|full-time employees.*?perks|compensation(?:\s+philosophy)?|total rewards|what we offer|equal opportunity(?:\s*(?:&|and)\s*accommodations)?|eeo|diversity(?:\s*(?:&|and)\s*inclusion)?|privacy notice|candidate privacy|recruiting (?:notice|fraud|scams?)|recruitment fraud|how we hire|how (?:and where )?we work|interview process|referral instructions|other notices)\s*:?$/i;
 
 const JD_ROLE_HEADING =
-  /^(?:about (?:the role|this role|the team)|the role|the opportunity|role overview|responsibilities|key responsibilities|what you(?:'ll| will) do|in this role\b.*|requirements|required(?:\s+(?:qualifications|skills|experience|background))?|minimum(?:\s+(?:qualifications|requirements))?|basic(?:\s+(?:qualifications|requirements))?|qualifications|key qualifications|core requirements|what you(?:'ll| will)? bring|what you have|what you(?:'ll| will)? need|what we(?:'re| are) looking for|who you are|about you|your background|your experience|skills(?:\s*(?:&|and)\s*experience)?|preferred(?:\s+(?:qualifications|skills|experience))?|nice[- ]to[- ]haves?|bonus(?:\s+points)?)\s*:?$/i;
+  /^(?:about (?:the role|this role|the job|the team|(?:the\s+)?[a-z0-9 &'.-]{1,32}\s+team)|the role|your role|the opportunity|role overview|role mission|job summary|why this role\??|why this team\??|responsibilities|key responsibilities|what you(?:'ll| will) (?:do|own|accomplish|build|achieve|work on)|in this role\b.*|as a [a-z0-9 /,&'-]{2,48} you will|what does success look like\??|requirements|required(?:\s+(?:qualifications|skills|experience|background))?|minimum(?:\s+(?:qualifications|requirements))?|basic(?:\s+(?:qualifications|requirements))?|essential(?:\s+(?:qualifications|requirements))?|qualifications|key qualifications|core requirements|what you(?:'ll| will)? bring|what you have|what you(?:'ll| will)? need|what we(?:'re| are) looking for|who you are|about you|your background(?:\s+looks something like this)?|your experience|skills(?:\s*(?:&|and)\s*experience)?|our ideal candidate(?:\s+will have)?|ideal candidate(?:\s+will have)?|exceptional candidates have demonstrated|what are the critical competencies\??|what makes you a great fit|you (?:may|might) be a good fit if(?:\s+you(?:\s+have)?)?|preferred(?:\s+(?:qualifications|skills|experience))?|nice[- ]to[- ]haves?|bonus(?:\s+points)?|even better(?:\s+if you have|\.{3})?)\s*:?$/i;
 
 const JD_BOILERPLATE_LINE =
   /\b(?:equal opportunity employer|recruitment fraud|recruiting fraud|recruiting scams?|unsolicited resumes?|recruiting agenc(?:y|ies)|staffing agenc(?:y|ies)|reasonable accommodation|social security)\b/i;
@@ -237,14 +285,17 @@ export function stripJdBoilerplate(description) {
   for (const rawLine of raw.split(/\r?\n/)) {
     const trimmed = rawLine.trim();
     if (!trimmed) continue;
-    const headingCandidate = trimmed.replace(/^#+\s*/, '').replace(/[:]+$/, '').trim();
-    if (headingCandidate.length > 0 && headingCandidate.length <= 70) {
-      if (JD_BOILERPLATE_HEADING.test(headingCandidate)) {
-        ignoring = true;
-        continue;
-      }
+    const headingCandidate = trimmed
+      .replace(/^#+\s*/, '')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[:.]+$/, '')
+      .trim();
+    if (headingCandidate.length > 0 && headingCandidate.length <= 75) {
       if (JD_ROLE_HEADING.test(headingCandidate)) {
         ignoring = false;
+      } else if (JD_BOILERPLATE_HEADING.test(headingCandidate)) {
+        ignoring = true;
+        continue;
       }
     }
     if (ignoring) continue;

@@ -179,3 +179,73 @@ test('normalizeProfile and extractResumeDraft keep skills and projectTags strict
   assert.ok(draft.projectTags.includes('PyTorch'));
   assert.ok(draft.projectTags.includes('Evals'));
 });
+
+test('stripJdBoilerplate handles curly apostrophes, team headings, and modern Ashby role headings', () => {
+  const jd = [
+    'WHO ARE WE?',
+    'We build autonomous software agents and value career growth.',
+    'About the Engine team',
+    'What we’re looking for',
+    '- Experience building Model Context Protocol (MCP) servers and post-training pipelines in Python.',
+    '- Experience deploying vLLM on Kubernetes with Helm, ArgoCD, and Temporal workflows.',
+    'FULL-TIME EMPLOYEES AT ACME ENJOY THESE PERKS:',
+    '- 401k matching, parental leave, and wellness stipends.',
+  ].join('\n');
+
+  const names = extractJobKeywords(jd).map(k => k.name);
+  assert.ok(names.includes('Python'));
+  assert.ok(names.includes('MCP'));
+  assert.ok(names.includes('Post-training'));
+  assert.ok(names.includes('LLM Inference'));
+  assert.ok(names.includes('Kubernetes'));
+  assert.ok(names.includes('Helm'));
+  assert.ok(names.includes('ArgoCD'));
+  assert.ok(names.includes('Temporal'));
+  assert.ok(!names.includes('Growth'));
+});
+
+test('Context guards prevent English-word collisions for Agents, Temporal, Helm, Iceberg, and Networking', () => {
+  const nonTechProse = [
+    'The Role',
+    'Support our real estate agents and customer support agents at the helm of regional expansion.',
+    'Attend professional networking events and study temporal dynamics — that is only the tip of the iceberg.',
+  ].join('\n');
+  const noiseNames = extractJobKeywords(nonTechProse).map(k => k.name);
+  assert.ok(!noiseNames.includes('Agents'));
+  assert.ok(!noiseNames.includes('Temporal'));
+  assert.ok(!noiseNames.includes('Helm'));
+  assert.ok(!noiseNames.includes('Apache Iceberg'));
+  assert.ok(!noiseNames.includes('Networking'));
+
+  const techProse = [
+    'The Role',
+    'Build multi-agent AI agents and agentic workflows with LangGraph, Apache Iceberg, Apache Flink, and Prompt Engineering.',
+    'Operate Kubernetes clusters with Helm, Pulumi, Ansible, eBPF, NCCL, Slurm, JAX, and InfiniBand cluster networking.',
+    'Ensure HIPAA, GDPR, and FedRAMP compliance across Voice AI (TTS/ASR) pipelines.',
+    'Orchestrate durable execution using Kubernetes, Temporal, and Postgres.',
+  ].join('\n');
+  const techNames = extractJobKeywords(techProse).map(k => k.name);
+  for (const expected of [
+    'Agents',
+    'LangGraph',
+    'Apache Iceberg',
+    'Apache Flink',
+    'Prompt Engineering',
+    'Helm',
+    'Pulumi',
+    'Ansible',
+    'eBPF',
+    'NCCL',
+    'Slurm',
+    'JAX',
+    'Networking',
+    'HIPAA',
+    'GDPR',
+    'FedRAMP',
+    'Voice AI',
+    'Temporal',
+  ]) {
+    assert.ok(techNames.includes(expected), `Expected ${expected} to match`);
+  }
+});
+

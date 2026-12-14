@@ -1,4 +1,4 @@
-export const EXPERIENCE_RULE_VERSION = '2.0.0';
+export const EXPERIENCE_RULE_VERSION = '2.1.0';
 
 const WORD_NUMBERS = {
   one: 1,
@@ -37,15 +37,15 @@ const NUMERIC_YEAR_TOKEN = /(\+?)(\d{1,2})(?:\s*(\+)|\s*(?:[-–—]|to)\s*(\d{1
 
 const NON_REQUIREMENT_LINE = /\b(?:our (?:company|team|founders?|organization|firm|business|first hire)|we(?:'ve| have| were)?\s+(?:been|took|built|launched|grown|served|founded|existed)|founded\s+(?:in|\d+|over|nearly|more)|years?\s+ago|sabbatical|paid month off|vesting|cliff|401\s*\(?k\)?|parental leave|every\s+\d{1,2}\s+years?|after\s+\d{1,2}\s+years?|over the (?:past|last|next)\s+\d{1,2}\s+years?|in the (?:past|last|next)\s+\d{1,2}\s+years?|within\s+(?:the\s+next\s+)?\d{1,2}\s+years?|days?\s+(?:a|per)\s+week|hours?\s+(?:a|per)\s+week|fiscal year|years?\s+(?:from now|to go|remaining)|exercise window|from a \w+-year university)\b/i;
 
-const IGNORE_SECTION = /^(?:about (?!the role\b|this role\b|you\b|the position\b|the opportunity\b|the candidate\b)[a-z0-9][a-z0-9 &'’.-]{1,48}|who we are|why (?:join\s+)?[a-z0-9 &'’.-]{1,48}|our (?:story|mission|values|culture|vision)|company overview|perks(?:\s*(?:&|and)\s*benefits)?|benefits(?:\s*(?:&|and)\s*perks)?|full-time employees.*?perks|compensation(?:\s+philosophy)?|total rewards|what we offer|equal opportunity(?:\s*(?:&|and)\s*accommodations)?|eeo|diversity(?:\s*(?:&|and)\s*inclusion)?|a note on ai|referral instructions|other notices|interview process|how we hire|how (?:and where )?we work)\s*:?$/i;
+const IGNORE_SECTION = /^(?:about (?!the role\b|this role\b|the job\b|you\b|the position\b|the opportunity\b|the candidate\b|the team\b|(?:the\s+)?[a-z0-9 &'’.-]{1,32}\s+team\b)[a-z0-9][a-z0-9 &'’.-]{1,48}|who we are|who are we\??|about us|why (?:join\s+)?[a-z0-9 &'’.-]{1,48}|our (?:story|mission|values|culture|vision)|company overview|perks(?:\s*(?:&|and)\s*benefits)?|benefits(?:\s*(?:&|and)\s*perks)?|full-time employees.*?perks|compensation(?:\s+philosophy)?|total rewards|what we offer|equal opportunity(?:\s*(?:&|and)\s*accommodations)?|eeo|diversity(?:\s*(?:&|and)\s*inclusion)?|a note on ai|referral instructions|other notices|interview process|how we hire|how (?:and where )?we work)\s*:?$/i;
 
-const OPTIONAL_INTRO = /^(?:if you (?:have|meet) (?:the )?majority|you don['’]t need to (?:meet|check|have) every|bonus(?:\s+points)?\s+if you|it['’]s a bonus if|nice[- ]to[- ]haves?\s*:?|preferred(?:\s+qualifications|\s+skills|\s+experience)?\s*:?|desired(?:\s+qualifications|\s+skills|\s+experience)?\s*:?)/i;
+const OPTIONAL_INTRO = /^(?:if you (?:have|meet) (?:the )?majority|you don['’]t need to (?:meet|check|have) every|bonus(?:\s+points)?\s+if you|it['’]s a bonus if|nice[- ]to[- ]haves?\s*:?$|preferred(?:\s+qualifications|\s+skills|\s+experience)?\s*:?$|desired(?:\s+qualifications|\s+skills|\s+experience)?\s*:?$|even better(?: if you have|\.{3})?\s*:?$)/i;
 
-const OPTIONAL_HEADING = /\b(?:preferred|nice[- ]to[- ]haves?|bonus(?:\s+points)?|good to have|extra credit|plus(?:es)?|desired|optional)\b/i;
+const OPTIONAL_HEADING = /\b(?:preferred|nice[- ]to[- ]haves?|bonus(?:\s+points)?|good to have|extra credit|plus(?:es)?|desired|optional|even better)\b/i;
 
-const REQUIRED_HEADING = /^(?:requirements|required(?:\s+(?:qualifications|skills|experience|background))?|minimum(?:\s+(?:qualifications|requirements))?|basic(?:\s+(?:qualifications|requirements))?|essential(?:\s+(?:qualifications|requirements))?|qualifications|key qualifications|core requirements|what you(?:'ll| will)? bring|what you have|what you(?:'ll| will)? need|what we(?:'re| are) looking for|who you are|about you|your background|your experience|must[ -]haves?|skills(?:\s*(?:&|and)\s*experience)?|skills you(?:'ll| will) need(?:\s+to bring)?|you might (?:thrive|be a good fit) in this role if(?:\s+you(?:\s+have)?)?|you(?:'ll| will) thrive(?: in this role)? if(?:\s+you(?:\s+have)?)?|how to be successful(?: in this role)?|our ideal candidate|ideal candidate)\s*:?$/i;
+const REQUIRED_HEADING = /^(?:requirements|required(?:\s+(?:qualifications|skills|experience|background))?|minimum(?:\s+(?:qualifications|requirements))?|basic(?:\s+(?:qualifications|requirements))?|essential(?:\s+(?:qualifications|requirements))?|qualifications|key qualifications|core requirements|what you(?:'ll| will)? bring|what you have|what you(?:'ll| will)? need|what you(?:'ll| will) own|what we(?:'re| are) looking for|who you are|about you|your background(?:\s+looks something like this)?|your experience|must[ -]haves?|skills(?:\s*(?:&|and)\s*experience)?|skills you(?:'ll| will) need(?:\s+to bring)?|you might (?:thrive|be a good fit) in this role if(?:\s+you(?:\s+have)?)?|you(?:'ll| will) thrive(?: in this role)? if(?:\s+you(?:\s+have)?)?|you should apply if(?:\s+you(?:\s+have)?)?|how to be successful(?: in this role)?|our ideal candidate(?:\s+will have)?|ideal candidate(?:\s+will have)?|exceptional candidates have demonstrated|what are the critical competencies\??|what makes you a great fit)\s*:?$/i;
 
-const NEUTRAL_HEADING = /^(?:about the role|about this role|the role|role overview|in this role,?\s*you will|what you(?:'ll| will) do|responsibilities|key responsibilities|what you(?:'ll| will) achieve|about the team|the team|overview)\s*:?$/i;
+const NEUTRAL_HEADING = /^(?:about the role|about this role|about the job|about (?:the\s+)?[a-z0-9 &'.-]{1,32}\s+team|the role|your role|role overview|role mission|job summary|why this role\??|in this role,?\s*you will|as a [a-z0-9 /,&'-]{2,48} you will|what you(?:'ll| will) do|what you(?:'ll| will) accomplish|what does success look like\??|responsibilities|key responsibilities|what you(?:'ll| will) achieve|about the team|the team|overview)\s*:?$/i;
 
 const SOFT_PREF_ONLY = /\b(?:preferred|preferably|ideally|nice to have|nice-to-have|bonus(?: points)?|desired|a plus|is a plus|helpful|optional)\b/i;
 
@@ -53,12 +53,12 @@ const UPPER_BOUND_PHRASE = /\b(?:less than|fewer than|under|up to|no more than|a
 
 const STRONG_PREFIX = /\b(?:at least|a minimum of|minimum(?: of)?|min\.?|over|more than|requires?|requiring|must have)\b/i;
 
-const ROLE_VERBS = '(?:building|developing|designing|shipping|managing|leading|selling|working|operating|architecting|deploying|owning|closing|supporting|implementing|writing|coding|engineering|scaling|delivering|growing|running|analyzing|recruiting|practicing|counseling|auditing|consulting|driving|partnering|negotiating|creating|maintaining|testing|researching|producing|executing|acquiring|handling|overseeing|directing|coaching|mentoring|administering|integrating|troubleshooting|investing|trading|modeling|forecasting|planning|strategizing|fundraising|teaching|training|translating|evaluating|investigating|mitigating|securing|governing|complying|promoting|marketing|positioning|evangelizing|representing|advising|serving)';
+const ROLE_VERBS = '(?:building|developing|designing|shipping|managing|leading|selling|working|operating|architecting|deploying|owning|closing|supporting|implementing|writing|coding|engineering|scaling|delivering|growing|running|analyzing|recruiting|sourcing|practicing|counseling|auditing|consulting|driving|partnering|negotiating|creating|maintaining|testing|researching|producing|executing|acquiring|handling|overseeing|directing|coaching|mentoring|administering|integrating|troubleshooting|investing|trading|modeling|forecasting|planning|strategizing|fundraising|teaching|training|translating|evaluating|investigating|mitigating|securing|governing|complying|promoting|marketing|positioning|evangelizing|representing|advising|serving|exceeding)';
 
-const DOMAIN_NOUNS = '(?:experience[sd]?|development|leadership|practice|background|track record|tenure|management|engineering|sales|marketing|design|operations|finance|accounting|consulting|research|analysis|support|recruiting|investing|underwriting|architecture|security|product|compliance|legal|work|study|service|delivery|strategy|execution|teaching|training)';
+const DOMAIN_NOUNS = '(?:experience[sd]?|development|leadership|practice|background|track record|tenure|management|engineering|sales|pre-?sales|marketing|design|operations|finance|accounting|consulting|research|analysis|support|recruiting|investing|underwriting|architecture|security|product|compliance|legal|work|study|service|delivery|strategy|execution|teaching|training)';
 
 const QUALIFYING_AFTER_YEARS = new RegExp(
-  `^(?:\\s*\\([^)]{1,32}\\))?\\s*(?:of\\s+)?(?:(?:[^.!?;\\n]{0,180}?\\bexperience[sd]?\\b)|(?:(?:in|across|on|at)\\s+(?:a\\s+|an\\s+|the\\s+)?[a-z0-9"“”'’/+&-])|(?:as\\s+(?:a|an)\\s+[a-z0-9])|(?:and\\s+(?:a\\s+)?(?:proven\\s+|strong\\s+|demonstrated\\s+)?(?:track\\s+)?record\\b)|(?:(?:(?:directly|actively|hands[- ]on|independently|successfully|personally|primarily|specifically|predominantly)\\s+)?${ROLE_VERBS}\\b)|(?:(?:[a-z0-9/+&'"-]+\\s+){0,4}${DOMAIN_NOUNS}\\b))`,
+  `^(?:\\s*\\([^)]{1,32}\\))?\\s*(?:of\\s+)?(?:(?:(?:[^.!?;\\n]|\\.(?=[a-z0-9])){0,180}?\\bexperience[sd]?\\b)|(?:(?:in|across|on|at)\\s+(?:a\\s+|an\\s+|the\\s+)?[a-z0-9"“”'’/+&-])|(?:as\\s+(?:a|an)\\s+[a-z0-9])|(?:and\\s+(?:a\\s+)?(?:proven\\s+|strong\\s+|demonstrated\\s+)?(?:track\\s+)?record\\b)|(?:(?:(?:directly|actively|hands[- ]on|independently|successfully|personally|primarily|specifically|predominantly)\\s+)?${ROLE_VERBS}\\b)|(?:(?:[a-z0-9/+&'",.-]+\\s+){0,7}${DOMAIN_NOUNS}\\b))`,
   'i',
 );
 
@@ -68,7 +68,7 @@ const EQUIV_EXPERIENCE = /\b(?:or\s+equivalent(?:\s+(?:practical|work|industry|p
 
 const EQUIV_NO_YEAR_LINE = /\b(?:equivalent\s+(?:[a-z-]+\s+){0,2}(?:experience|expertise|background|years?|qualifications?)|in lieu of|waiv\w*|substitut\w*)\b/i;
 
-const DEGREE_ONLY_EQUIV = /^(?:a\s+|an\s+)?(?:bachelor|master|bs\b|b\.s\.|ba\b|b\.a\.|ms\b|m\.s\.|ma\b|m\.a\.|phd|ph\.d\.|associate|college|university|degree|diploma|qualified\s+solicitor)\b/i;
+const DEGREE_ONLY_EQUIV = /^(?:(?:hold|have|possess|earn(?:ed)?|completed?|with)\s+)?(?:a\s+|an\s+)?(?:technical\s+background,?\s+typically\s+(?:a\s+|an\s+)?(?:engineering\s+)?)?(?:bachelor|master|undergraduate|graduate|relevant|advanced|engineering|bs\b|b\.s\.|ba\b|b\.a\.|ms\b|m\.s\.|ma\b|m\.a\.|mba\b|jd\b|j\.d\.|phd|ph\.d\.|associate|college|university|degree|diploma|professional\s+certification|certification|qualified\s+solicitor)\b/i;
 
 const DEGREE_PAREN_AND_YEARS = /\b(?:degree|diploma|certification|qualification)\b[^.\n]{0,120}\(\s*or equivalent[^)]*\)\s*(?:and|with|\+)\s*(?:at least\s+|minimum(?:\s+of)?\s+)?\d{1,2}/i;
 
@@ -78,6 +78,7 @@ function normalizeLine(rawLine) {
   return rawLine
     .trim()
     .replace(/[\u2010\u2011]/g, '-')
+    .replace(/[\u2018\u2019]/g, "'")
     .replace(/^(?:[-•*▪◦●‣–—]|(?:\d{1,2}|[a-z])[.)])\s+/i, '')
     .replace(/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D]+\s*/u, '')
     .replace(/\s+/g, ' ');
@@ -91,17 +92,20 @@ function normalizeWordNumbers(line) {
 
 function detectHeading(line) {
   if (!line || line.length > 140) return null;
+  // Never swallow a qualification line that states numeric years as a section heading
+  if (ANY_YEAR_MENTION.test(normalizeWordNumbers(line))) return null;
   if (OPTIONAL_INTRO.test(line)) return 'preferred';
-  if (IGNORE_SECTION.test(line)) return 'ignore';
   if (REQUIRED_HEADING.test(line)) return 'required';
   if (NEUTRAL_HEADING.test(line)) return 'neutral';
+  if (IGNORE_SECTION.test(line)) return 'ignore';
   const endsColon = line.endsWith(':');
   const hasSentencePunct = /[.!?]/.test(line);
   const allCaps = line.length <= 65 && /^[A-Z0-9\s&/’'()-]+:?$/.test(line) && /[A-Z]{3}/.test(line);
   if ((endsColon && line.length <= 95) || (allCaps && !hasSentencePunct)) {
     if (OPTIONAL_HEADING.test(line) && !/\bideal candidate\b/i.test(line)) return 'preferred';
-    if (IGNORE_SECTION.test(line)) return 'ignore';
     if (REQUIRED_HEADING.test(line)) return 'required';
+    if (NEUTRAL_HEADING.test(line)) return 'neutral';
+    if (IGNORE_SECTION.test(line)) return 'ignore';
     return 'neutral';
   }
   return null;
@@ -195,7 +199,11 @@ function parseSentence(sentence, context, rawLine) {
     for (let i = 0; i < tokens.length - 1; i++) {
       const between = norm.slice(tokens[i].end, tokens[i + 1].index);
       if (/\bor\b/i.test(between) && !/\band\/or\b/i.test(between)) {
-        if (!/\b(?:including|with at least|with a minimum|of which)\b/i.test(between)) {
+        const hasConjunctiveBridge =
+          /\b(?:including|with at least|with a minimum|of which)\b/i.test(between) ||
+          (/(?:,|;|\b)\s*(?:with|and|plus)(?:\s+(?:at\s+least|a\s+minimum(?:\s+of)?|minimum(?:\s+of)?))?\s*$/i.test(between) &&
+            !/\bor\b[^,;]{0,60}\b(?:bachelor|master|phd|ph\.d\.|bs\b|b\.s\.|ms\b|m\.s\.|ba\b|b\.a\.|ma\b|m\.a\.|degree|diploma|equivalent)\b/i.test(between));
+        if (!hasConjunctiveBridge) {
           return { kind: 'ambiguous', reason: 'Alternative qualifications', evidence: rawLine };
         }
       }
@@ -245,6 +253,7 @@ function parseSentence(sentence, context, rawLine) {
     const explicitRequired = /\b(?:required|must have)\b/i.test(norm) || /^we require\b/i.test(norm);
     const statedMinimum = openEnded || t.max !== null || /\b(?:or more|at least|minimum)\b/i.test(after);
 
+    const evidenceText = (rawLine.length > 320 ? sentence : rawLine).slice(0, 320);
     sentenceMatches.push({
       kind: preferred ? 'preferred' : 'stated',
       minimum: t.min,
@@ -252,7 +261,7 @@ function parseSentence(sentence, context, rawLine) {
       openEnded,
       upperBoundOnly: false,
       filterable: !preferred && (explicitRequired || statedMinimum || context === 'required'),
-      evidence: rawLine.slice(0, 320),
+      evidence: evidenceText,
     });
   }
 

@@ -315,3 +315,126 @@ test('Non-year tech "or equivalent" bullets do not poison stated year requiremen
   assert.equal(equivAccepted.hidden, false);
 });
 
+test('Curly apostrophes and team headings do not trap requirements in ignore mode', () => {
+  const curlyAndTeam = assessExperience([
+    'WHO ARE WE?',
+    'We build enterprise AI software.',
+    'About the Engine team',
+    'What we’re looking for',
+    '- 4+ years of experience building large-scale systems in Python',
+    'What you’ll bring',
+    '- 5+ years of backend engineering experience',
+  ].join('\n'), 2);
+  assert.equal(curlyAndTeam.kind, 'stated');
+  assert.equal(curlyAndTeam.minimum, 5);
+  assert.equal(curlyAndTeam.filterable, true);
+  assert.equal(curlyAndTeam.hidden, true);
+
+  const modernHeadings = assessExperience([
+    'About Acme',
+    'Founded 6 years ago to simplify data infrastructure.',
+    'Your background looks something like this',
+    '- 3+ years of experience in consulting or high-velocity startups',
+  ].join('\n'), 2);
+  assert.equal(modernHeadings.kind, 'stated');
+  assert.equal(modernHeadings.minimum, 3);
+  assert.equal(modernHeadings.hidden, true);
+
+  const idealWillHave = assessExperience([
+    'About the team',
+    'Our ideal candidate will have',
+    '- 8+ years of relevant experience in software engineering',
+  ].join('\n'), 5);
+  assert.equal(idealWillHave.kind, 'stated');
+  assert.equal(idealWillHave.minimum, 8);
+  assert.equal(idealWillHave.hidden, true);
+});
+
+test('Bullets ending in a colon or starting with Preferred: are parsed rather than swallowed as headings', () => {
+  const colonBullet = assessExperience([
+    'QUALIFICATIONS',
+    '- 5+ years full-time software engineering experience with some of the following technologies:',
+    '- React / TypeScript',
+  ].join('\n'), 2);
+  assert.equal(colonBullet.kind, 'stated');
+  assert.equal(colonBullet.minimum, 5);
+  assert.equal(colonBullet.filterable, true);
+  assert.equal(colonBullet.hidden, true);
+
+  const inlinePreferred = assessExperience([
+    "WHAT WE'RE LOOKING FOR",
+    '- Preferred: 1-2 years in seat as a BDR, SDR, AE, or sales engineer.',
+  ].join('\n'), 0);
+  assert.equal(inlinePreferred.kind, 'preferred');
+  assert.equal(inlinePreferred.minimum, 1);
+  assert.equal(inlinePreferred.maximum, 2);
+  assert.equal(inlinePreferred.filterable, false);
+  assert.equal(inlinePreferred.hidden, false);
+});
+
+test('Extended real-world verbs, pre-sales, and multi-adjective domain chains parse cleanly', () => {
+  const cases = [
+    ['- 2-5+ years exceeding quota selling SaaS solutions', 2],
+    ['- 5+ years of pre-sales on complex technical platforms', 5],
+    ['- 4+ years of non-internship professional full stack web software development.', 4],
+    ['- 6 to 10 years of high-ownership, operationally rigorous work leading data operations.', 6],
+    ["- You've spent 2+ years sourcing for technical roles at a high-growth startup.", 2],
+  ];
+  for (const [text, expectedMin] of cases) {
+    const res = extractExperience(text);
+    assert.equal(res.kind, 'stated', text);
+    assert.equal(res.minimum, expectedMin, text);
+    assert.equal(res.filterable, true, text);
+  }
+});
+
+test('Hold-a-degree equivalent bullets and conjunctive domain-or bullets preserve clear YOE while real alternatives stay review', () => {
+  const holdDegree = assessExperience([
+    '- 7+ years of engineering leadership experience',
+    '- Hold a BS, MS, or PhD in Computer Science or a related field, or have equivalent practical experience.',
+    '- MBA or equivalent professional experience',
+  ].join('\n'), 3);
+  assert.equal(holdDegree.kind, 'stated');
+  assert.equal(holdDegree.minimum, 7);
+  assert.equal(holdDegree.hidden, true);
+
+  const conjunctiveWith = assessExperience(
+    '- 10+ years in product data, PLM, MDM, or supply chain systems, with 5+ years leading teams.',
+    4,
+  );
+  assert.equal(conjunctiveWith.kind, 'stated');
+  assert.equal(conjunctiveWith.minimum, 10);
+  assert.equal(conjunctiveWith.hidden, true);
+
+  const conjunctiveAnd = assessExperience(
+    '- 1-2+ years managing an SDR or BDR team at an enterprise company, and 4+ years in tech overall.',
+    2,
+  );
+  assert.equal(conjunctiveAnd.kind, 'stated');
+  assert.equal(conjunctiveAnd.minimum, 4);
+  assert.equal(conjunctiveAnd.hidden, true);
+
+  const degreeAlternative = assessExperience(
+    "- Master's degree in Power Systems with 2+ years of experience or Bachelor's Degree and 5+ years of experience.",
+    1,
+  );
+  assert.equal(degreeAlternative.kind, 'review');
+  assert.equal(degreeAlternative.hidden, false);
+
+  const tenureAlternative = assessExperience(
+    '- Journeyman Electrician with 5+ years of industry experience or 7+ years in electrical assembly.',
+    2,
+  );
+  assert.equal(tenureAlternative.kind, 'review');
+  assert.equal(tenureAlternative.hidden, false);
+});
+
+test('Long paragraph lines retain the matched year sentence in evidence instead of truncating it off', () => {
+  const longIntro = 'This role collaborates closely across platform infrastructure and product teams. '.repeat(6);
+  const res = extractExperience(`${longIntro}Candidates must bring 5+ years of backend engineering experience in production.`);
+  assert.equal(res.kind, 'stated');
+  assert.equal(res.minimum, 5);
+  assert.match(res.evidence, /5\+ years/i);
+});
+
+
