@@ -38,20 +38,20 @@ const KNOWN_BOARDS = {
   vercel: 'Vercel',
 };
 
-const BADGE_TONES = ['clay', 'sage', 'slate', 'amber', 'plum'];
-const KNOWN_BADGE_TONES = {
-  openai: 'clay',
-  ramp: 'slate',
-  modal: 'sage',
-  perplexity: 'plum',
-  linear: 'slate',
-  notion: 'amber',
-  ashby: 'clay',
-  anthropic: 'amber',
-  stripe: 'plum',
-  vercel: 'slate',
-  elevenlabs: 'clay',
-  supabase: 'sage',
+const BANNER_STYLES = [
+  { banner: 'obsidian', tileDark: false },
+  { banner: 'pearl', tileDark: false },
+  { banner: 'emerald', tileDark: true },
+  { banner: 'slate', tileDark: true },
+  { banner: 'graphite', tileDark: true },
+];
+
+const KNOWN_COMPANY_VISUALS = {
+  openai: { banner: 'pearl', tileDark: false },
+  ramp: { banner: 'obsidian', tileDark: false },
+  modal: { banner: 'emerald', tileDark: true },
+  perplexity: { banner: 'slate', tileDark: true },
+  linear: { banner: 'graphite', tileDark: true },
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -83,8 +83,12 @@ function companyBadgeInfo(boardName) {
   for (let i = 0; i < rawKey.length; i++) {
     hash = (hash * 31 + rawKey.charCodeAt(i)) >>> 0;
   }
-  const tone = KNOWN_BADGE_TONES[key] || KNOWN_BADGE_TONES[rawKey] || BADGE_TONES[hash % BADGE_TONES.length];
-  return { letter, key, tone, hash };
+  return { letter, key, rawKey, hash };
+}
+
+function companyVisualStyle(boardName) {
+  const { key, rawKey, hash } = companyBadgeInfo(boardName);
+  return KNOWN_COMPANY_VISUALS[key] || KNOWN_COMPANY_VISUALS[rawKey] || BANNER_STYLES[hash % BANNER_STYLES.length];
 }
 
 function buildCompanyBadgeSvg(boardName, isLarge = false) {
@@ -325,108 +329,82 @@ function buildCompanyBadgeSvg(boardName, isLarge = false) {
   return svg;
 }
 
-function populateCompanyBadge(badgeEl, boardName, isLarge = false) {
-  if (!badgeEl) return;
-  const { tone } = companyBadgeInfo(boardName);
-  badgeEl.className = isLarge
-    ? `company-badge company-badge--lg company-badge--${tone}`
-    : `company-badge company-badge--${tone}`;
-  badgeEl.setAttribute('aria-hidden', 'true');
-  badgeEl.replaceChildren(buildCompanyBadgeSvg(boardName, isLarge));
-}
-
-function buildFitRingSvg(score, denom, size = 16) {
-  const s = Number(size) || 16;
-  const isLarge = s >= 28;
-  const safeScore = Math.max(0, Number(score) || 0);
-  const safeDenom = Number(denom) > 0 ? Number(denom) : 0;
-  const rawRatio = safeDenom ? safeScore / safeDenom : safeScore / 6;
-  const ratio = safeScore > 0 ? Math.max(0.12, Math.min(1, rawRatio)) : 0;
-
-  const strokeWidth = isLarge ? 2.6 : 2.1;
-  const center = s / 2;
-  const radius = center - strokeWidth / 2 - 0.5;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - ratio);
-
+function buildHeartSvg(filled = false) {
   const svg = svgEl('svg', {
-    class: isLarge ? 'sheet-fit-ring-svg' : 'fit-ring-svg',
-    width: s,
-    height: s,
-    viewBox: `0 0 ${s} ${s}`,
-    fill: 'none',
+    width: 16,
+    height: 16,
+    viewBox: '0 0 24 24',
+    fill: filled ? 'currentColor' : 'none',
     'aria-hidden': 'true',
   });
-
   svg.appendChild(
-    svgEl('circle', {
-      cx: center,
-      cy: center,
-      r: radius.toFixed(2),
-      stroke: 'rgba(114,98,82,0.18)',
-      'stroke-width': strokeWidth,
+    svgEl('path', {
+      d: 'M12 20.4l-1.35-1.23C5.85 14.82 2.7 11.96 2.7 8.45 2.7 5.58 4.95 3.35 7.8 3.35c1.62 0 3.17.75 4.2 1.94 1.03-1.19 2.58-1.94 4.2-1.94 2.85 0 5.1 2.23 5.1 5.1 0 3.51-3.15 6.37-7.95 10.73L12 20.4z',
+      stroke: 'currentColor',
+      'stroke-width': 1.85,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
     }),
   );
-
-  if (ratio > 0) {
-    svg.appendChild(
-      svgEl('circle', {
-        cx: center,
-        cy: center,
-        r: radius.toFixed(2),
-        stroke: 'currentColor',
-        'stroke-width': strokeWidth,
-        'stroke-linecap': 'round',
-        'stroke-dasharray': circumference.toFixed(2),
-        'stroke-dashoffset': dashOffset.toFixed(2),
-        transform: `rotate(-90 ${center} ${center})`,
-      }),
-    );
-  }
-
-  if (isLarge && safeScore > 0) {
-    const ratioLabel = safeDenom > 0 ? `${safeScore}/${safeDenom}` : '';
-    const displayLabel = ratioLabel && ratioLabel.length <= 4 ? ratioLabel : String(safeScore);
-    const fontSize = displayLabel.length >= 4 ? 8.5 : displayLabel.length === 3 ? 9.5 : 11;
-    const textNode = svgEl('text', {
-      x: center,
-      y: (center + 0.4).toFixed(1),
-      fill: 'currentColor',
-      'text-anchor': 'middle',
-      'dominant-baseline': 'central',
-      'font-size': fontSize,
-      'font-weight': 700,
-      'letter-spacing': displayLabel.length >= 3 ? '-0.04em' : '-0.02em',
-    });
-    textNode.textContent = displayLabel;
-    svg.appendChild(textNode);
-  }
-
   return svg;
 }
 
-function renderInspectorFitRing(ringEl, score, denom) {
-  if (!ringEl) return;
+function buildStarSvg() {
+  const svg = svgEl('svg', {
+    width: 12,
+    height: 12,
+    viewBox: '0 0 20 20',
+    fill: 'currentColor',
+    'aria-hidden': 'true',
+  });
+  svg.appendChild(
+    svgEl('path', {
+      d: 'M10 1.8l2.47 5.01 5.53.8-4 3.9.94 5.51L10 14.42l-4.94 2.6.94-5.51-4-3.9 5.53-.8L10 1.8z',
+    }),
+  );
+  return svg;
+}
+
+function populateCompanyTile(tileEl, boardName, isLarge = false) {
+  if (!tileEl) return;
+  if (isLarge) {
+    tileEl.className = 'company-tile company-tile--lg';
+  } else {
+    const { tileDark } = companyVisualStyle(boardName);
+    tileEl.className = tileDark ? 'company-tile company-tile--dark' : 'company-tile';
+  }
+  tileEl.setAttribute('aria-hidden', 'true');
+  tileEl.replaceChildren(buildCompanyBadgeSvg(boardName, isLarge));
+}
+
+function isStrongMatch(score, jdCount) {
+  const n = Number(score) || 0;
+  const total = Number(jdCount) || 0;
+  return n >= 4 || (n >= 3 && total >= 4 && n / total >= 0.5);
+}
+
+function renderSheetStarScore(scoreEl, score, denom) {
+  if (!scoreEl) return;
   const safeScore = Number(score) || 0;
   const safeDenom = Number(denom) || 0;
   if (safeScore <= 0) {
-    ringEl.replaceChildren();
-    ringEl.classList.add('is-hidden');
-    ringEl.removeAttribute('title');
-    ringEl.removeAttribute('aria-label');
+    scoreEl.replaceChildren();
+    scoreEl.removeAttribute('aria-label');
     return;
   }
-  const titleText = safeScore === 1 ? '1 matching skill' : `${safeScore} matching skills`;
-  ringEl.classList.remove('is-hidden');
-  ringEl.title = titleText;
-  ringEl.setAttribute('aria-label', safeDenom > 0 ? `${titleText} out of ${safeDenom}` : titleText);
-  ringEl.replaceChildren(buildFitRingSvg(safeScore, safeDenom, 34));
+  const label =
+    safeDenom > 0
+      ? `${safeScore}/${safeDenom} match`
+      : `${safeScore} ${safeScore === 1 ? 'skill' : 'skills'}`;
+  scoreEl.setAttribute('aria-label', label);
+  const textNode = document.createElement('span');
+  textNode.textContent = label;
+  scoreEl.replaceChildren(buildStarSvg(), textNode);
 }
 
 function fitPhrase(score, jdCount) {
   const n = Number(score) || 0;
-  const total = Number(jdCount) || 0;
-  const strong = n >= 4 || (n >= 3 && total >= 4 && n / total >= 0.5);
+  const strong = isStrongMatch(n, jdCount);
   if (strong) {
     return { text: `Great fit · ${n} skills`, strong: true };
   }
@@ -487,7 +465,7 @@ const el = {
   matchesInspectorEmpty: document.getElementById('matchesInspectorEmpty'),
   matchesInspectorContent: document.getElementById('matchesInspectorContent'),
   inspCompanyBadge: document.getElementById('inspCompanyBadge'),
-  inspFitRing: document.getElementById('inspFitRing'),
+  inspStarScore: document.getElementById('inspStarScore'),
   inspOpenLink: document.getElementById('inspOpenLink'),
   inspTitle: document.getElementById('inspTitle'),
   inspMeta: document.getElementById('inspMeta'),
@@ -522,7 +500,7 @@ const el = {
   triageInspectorEmpty: document.getElementById('triageInspectorEmpty'),
   triageInspectorContent: document.getElementById('triageInspectorContent'),
   triageInspCompanyBadge: document.getElementById('triageInspCompanyBadge'),
-  triageInspFitRing: document.getElementById('triageInspFitRing'),
+  triageInspStarScore: document.getElementById('triageInspStarScore'),
   triageInspOpenLink: document.getElementById('triageInspOpenLink'),
   triageInspTitle: document.getElementById('triageInspTitle'),
   triageInspMeta: document.getElementById('triageInspMeta'),
@@ -705,7 +683,7 @@ function setView(viewName) {
   if (!VALID_VIEWS.has(viewName)) viewName = 'profiles';
   state.activeView = viewName;
 
-  document.querySelectorAll('.top-tab[data-view], #navPrivacy[data-view]').forEach(btn => {
+  document.querySelectorAll('.nav-tab[data-view], #navPrivacy[data-view]').forEach(btn => {
     const active = btn.dataset.view === viewName;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
@@ -716,8 +694,12 @@ function setView(viewName) {
 }
 
 async function persistProfiles(nextState, badgeText = 'Saved') {
+  const prevActiveId = state.profilesState.activeProfileId;
   const normalized = normalizeProfilesState(nextState);
   state.profilesState = normalized;
+  if (normalized.activeProfileId !== prevActiveId) {
+    state.selectedMatchKey = null;
+  }
   const active = getActiveProfile(normalized);
 
   renderAll();
@@ -1015,13 +997,13 @@ function renderMatchedTagChips(container, matchedSkills, matchedProjects) {
   container.replaceChildren();
   for (const skill of matchedSkills) {
     const tag = document.createElement('span');
-    tag.className = 'soft-tag';
+    tag.className = 'u-tag u-tag--skill';
     tag.textContent = skill;
     container.appendChild(tag);
   }
   for (const proj of matchedProjects) {
     const tag = document.createElement('span');
-    tag.className = 'soft-tag soft-tag--project';
+    tag.className = 'u-tag u-tag--project';
     tag.textContent = proj;
     container.appendChild(tag);
   }
@@ -1030,7 +1012,7 @@ function renderMatchedTagChips(container, matchedSkills, matchedProjects) {
 function buildMissingTagButton(kw, otherOwners) {
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.className = 'soft-tag soft-tag--missing';
+  btn.className = 'u-tag u-tag--add';
   const label = document.createElement('span');
   label.textContent = `+ ${kw}`;
   btn.appendChild(label);
@@ -1046,67 +1028,102 @@ function buildMissingTagButton(kw, otherOwners) {
   return btn;
 }
 
-function buildRoleCard({ triageKey, board, title, subText, score, jdKeywordCount, isSelected, saved, rightText, onClick }) {
-  const card = document.createElement('button');
-  card.type = 'button';
-  card.className = isSelected ? 'role-item is-selected' : 'role-item';
+function buildListingCard({
+  triageKey,
+  board,
+  title,
+  metaText,
+  deptText,
+  footRightText,
+  score,
+  jdKeywordCount,
+  isSelected,
+  saved,
+  onSelect,
+  onHeartToggle,
+}) {
+  const { banner } = companyVisualStyle(board);
+
+  const card = document.createElement('div');
+  card.className = isSelected ? 'listing-card is-selected' : 'listing-card';
   card.setAttribute('role', 'option');
-  card.setAttribute('aria-selected', String(isSelected));
+  card.setAttribute('tabindex', '0');
+  card.setAttribute('aria-selected', String(Boolean(isSelected)));
   card.dataset.triageKey = triageKey;
 
-  const top = document.createElement('div');
-  top.className = 'role-item-top';
+  const bannerEl = document.createElement('div');
+  bannerEl.className = `card-banner card-banner--${banner}`;
 
-  const badge = document.createElement('div');
-  populateCompanyBadge(badge, board, false);
+  const heartBtn = document.createElement('button');
+  heartBtn.type = 'button';
+  heartBtn.className = saved ? 'heart-btn is-saved' : 'heart-btn';
+  heartBtn.setAttribute('aria-label', saved ? 'Remove from shortlist' : 'Save role');
+  heartBtn.setAttribute('aria-pressed', String(Boolean(saved)));
+  heartBtn.appendChild(buildHeartSvg(Boolean(saved)));
+  heartBtn.addEventListener('click', event => {
+    event.stopPropagation();
+    onHeartToggle();
+  });
+  bannerEl.appendChild(heartBtn);
 
-  const copy = document.createElement('div');
-  copy.className = 'role-item-copy';
+  const body = document.createElement('div');
+  body.className = 'card-body';
 
-  const titleEl = document.createElement('div');
-  titleEl.className = 'role-item-title';
+  const logoRow = document.createElement('div');
+  logoRow.className = 'card-logo-row';
+
+  const tile = document.createElement('div');
+  populateCompanyTile(tile, board, false);
+  logoRow.appendChild(tile);
+
+  const safeScore = Number(score) || 0;
+  const safeDenom = Number(jdKeywordCount) || 0;
+  if (safeScore > 0) {
+    const strong = isStrongMatch(safeScore, safeDenom);
+    const starMatch = document.createElement('span');
+    starMatch.className = strong ? 'star-match star-match--strong' : 'star-match';
+    starMatch.appendChild(buildStarSvg());
+    const scoreText = document.createElement('span');
+    scoreText.textContent =
+      safeDenom > 0
+        ? `${safeScore}/${safeDenom}`
+        : `${safeScore} ${safeScore === 1 ? 'skill' : 'skills'}`;
+    starMatch.appendChild(scoreText);
+    logoRow.appendChild(starMatch);
+  }
+
+  const titleEl = document.createElement('h3');
+  titleEl.className = 'card-title';
   titleEl.textContent = title;
 
-  const subEl = document.createElement('div');
-  subEl.className = 'role-item-sub';
-  subEl.textContent = subText;
+  const metaEl = document.createElement('p');
+  metaEl.className = 'card-meta';
+  metaEl.textContent = metaText;
 
-  copy.append(titleEl, subEl);
-  top.append(badge, copy);
+  const foot = document.createElement('div');
+  foot.className = 'card-foot';
 
-  const bottom = document.createElement('div');
-  bottom.className = 'role-item-bottom';
+  const deptEl = document.createElement('span');
+  deptEl.className = 'card-dept';
+  deptEl.textContent = deptText || '';
 
-  const fit = fitPhrase(score, jdKeywordCount);
-  if (fit.text) {
-    const fitEl = document.createElement('span');
-    fitEl.className = fit.strong ? 'fit-tag' : 'fit-tag fit-tag--soft';
-    fitEl.appendChild(buildFitRingSvg(score, jdKeywordCount, 16));
-    const fitLabel = document.createElement('span');
-    fitLabel.textContent = fit.text;
-    fitEl.appendChild(fitLabel);
-    bottom.appendChild(fitEl);
-  } else {
-    bottom.appendChild(document.createElement('span'));
-  }
+  const yoeEl = document.createElement('span');
+  yoeEl.className = 'card-yoe-tag';
+  yoeEl.textContent = footRightText || '';
 
-  const right = document.createElement('div');
-  right.className = 'role-item-right';
-  if (saved) {
-    const savedEl = document.createElement('span');
-    savedEl.className = 'saved-marker';
-    savedEl.textContent = 'Saved';
-    right.appendChild(savedEl);
-  }
-  if (rightText) {
-    const metaEl = document.createElement('span');
-    metaEl.textContent = rightText;
-    right.appendChild(metaEl);
-  }
-  bottom.appendChild(right);
+  foot.append(deptEl, yoeEl);
+  body.append(logoRow, titleEl, metaEl, foot);
+  card.append(bannerEl, body);
 
-  card.append(top, bottom);
-  card.addEventListener('click', onClick);
+  card.addEventListener('click', onSelect);
+  card.addEventListener('keydown', event => {
+    if (event.target !== card) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onSelect();
+    }
+  });
+
   return card;
 }
 
@@ -1211,7 +1228,7 @@ function renderMatchesInspector(row) {
     el.matchesInspectorEmpty.classList.remove('is-hidden');
     el.matchesInspectorContent.classList.add('is-hidden');
     el.inspNotesInput.dataset.triageKey = '';
-    renderInspectorFitRing(el.inspFitRing, 0, 0);
+    renderSheetStarScore(el.inspStarScore, 0, 0);
     return;
   }
 
@@ -1222,9 +1239,9 @@ function renderMatchesInspector(row) {
   const firstLoc = (row.locations && row.locations[0]) || row.location || '';
   const fullLocs = row.locations?.length ? row.locations.join(' · ') : row.location || '';
 
-  populateCompanyBadge(el.inspCompanyBadge, row.board, true);
-  renderInspectorFitRing(el.inspFitRing, row.score, row.jdKeywordCount);
-  el.inspMeta.textContent = [boardName, row.department, firstLoc].filter(Boolean).join(' · ');
+  populateCompanyTile(el.inspCompanyBadge, row.board, true);
+  renderSheetStarScore(el.inspStarScore, row.score, row.jdKeywordCount);
+  el.inspMeta.textContent = [boardName, firstLoc].filter(Boolean).join(' · ');
   el.inspTitle.textContent = row.title;
   el.inspOpenLink.href = safeExternalUrl(row.url);
 
@@ -1237,7 +1254,7 @@ function renderMatchesInspector(row) {
   // Matched skills & focus areas
   const totalMatched = row.matchedSkills.length + row.matchedProjects.length;
   el.inspMatchedSection.classList.toggle('is-hidden', totalMatched === 0);
-  el.inspMatchedLabel.textContent = `Required & matched skills (${row.score})`;
+  el.inspMatchedLabel.textContent = `Matched skills (${row.score})`;
   renderMatchedTagChips(el.inspMatchedChips, row.matchedSkills, row.matchedProjects);
 
   // Also mentioned (missing) keywords
@@ -1269,21 +1286,21 @@ function renderMatchesInspector(row) {
 
   // Footer Save state
   el.inspSaveBtn.classList.toggle('is-saved', Boolean(row.saved));
-  el.inspSaveBtn.textContent = row.saved ? '★ Saved' : 'Save';
+  el.inspSaveBtn.textContent = row.saved ? '♥ Saved' : 'Save to Shortlist';
 }
 
 function selectMatchRow(triageKey, scrollIntoView = false) {
   clearTimeout(state.matchNoteTimer);
   state.selectedMatchKey = triageKey;
-  let targetBtn = null;
-  el.crossBoardList.querySelectorAll('.role-item').forEach(btn => {
-    const isSel = btn.dataset.triageKey === triageKey;
-    btn.classList.toggle('is-selected', isSel);
-    btn.setAttribute('aria-selected', String(isSel));
-    if (isSel) targetBtn = btn;
+  let targetCard = null;
+  el.crossBoardList.querySelectorAll('.listing-card').forEach(card => {
+    const isSel = card.dataset.triageKey === triageKey;
+    card.classList.toggle('is-selected', isSel);
+    card.setAttribute('aria-selected', String(isSel));
+    if (isSel) targetCard = card;
   });
-  if (scrollIntoView && targetBtn) {
-    targetBtn.scrollIntoView({ block: 'nearest' });
+  if (scrollIntoView && targetCard) {
+    targetCard.scrollIntoView({ block: 'nearest' });
   }
   const row = state.visibleMatches.find(r => r.triageKey === triageKey) || null;
   renderMatchesInspector(row);
@@ -1303,7 +1320,7 @@ function renderCrossBoardView(allRows) {
   el.matchesBoardPills.replaceChildren();
   const allBtn = document.createElement('button');
   allBtn.type = 'button';
-  allBtn.className = state.matchesBoardFilter === 'all' ? 'company-chip is-active' : 'company-chip';
+  allBtn.className = state.matchesBoardFilter === 'all' ? 'u-pill is-active' : 'u-pill';
   allBtn.textContent = 'All';
   allBtn.addEventListener('click', () => {
     state.matchesBoardFilter = 'all';
@@ -1314,7 +1331,7 @@ function renderCrossBoardView(allRows) {
   for (const b of boardList) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = state.matchesBoardFilter === b.boardKey ? 'company-chip is-active' : 'company-chip';
+    btn.className = state.matchesBoardFilter === b.boardKey ? 'u-pill is-active' : 'u-pill';
     btn.textContent = formatBoardName(b.board);
     btn.addEventListener('click', () => {
       state.matchesBoardFilter = b.boardKey;
@@ -1335,8 +1352,8 @@ function renderCrossBoardView(allRows) {
 
   const profile = activeProfile();
   el.matchesSummaryText.textContent = boardList.length
-    ? `— ${filtered.length} across ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}`
-    : 'Browse any Ashby board to fill this list';
+    ? `${filtered.length} ${filtered.length === 1 ? 'role' : 'roles'} across ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}`
+    : 'Browse any Ashby careers page to populate matching roles here';
 
   el.crossBoardList.replaceChildren();
   if (!filtered.length) {
@@ -1351,9 +1368,9 @@ function renderCrossBoardView(allRows) {
       el.matchesEmptyCopy.textContent =
         'Try clearing your search, turning off the experience cap, or switching tracks in the top bar.';
     } else {
-      el.matchesEmptyTitle.textContent = 'No roles collected yet';
+      el.matchesEmptyTitle.textContent = 'No matching roles yet';
       el.matchesEmptyCopy.textContent =
-        "Open any company's Ashby careers page and AshbyFilter will gently gather and rank the best fits for you here — completely privately.";
+        'Visit any public Ashby board and AshbyFilter will automatically rank your top roles here — stored privately on your device.';
     }
     renderMatchesInspector(null);
     return;
@@ -1371,21 +1388,29 @@ function renderCrossBoardView(allRows) {
     const isSelected = row.triageKey === state.selectedMatchKey;
     if (isSelected) selectedRow = row;
 
-    const locShort = (row.locations && row.locations[0]) || row.location || '';
-    const subText = [formatBoardName(row.board), locShort, row.yoeText].filter(Boolean).join(' · ');
-    const rightText = row.cloneCount > 1 ? `${row.cloneCount} locations` : row.department || '';
+    const firstLoc = (row.locations && row.locations[0]) || row.location || '';
+    const metaText = [formatBoardName(row.board), firstLoc].filter(Boolean).join(' · ');
+    const footRightText = row.cloneCount > 1 ? `${row.cloneCount} locations` : row.yoeText || '';
 
-    const card = buildRoleCard({
+    const card = buildListingCard({
       triageKey: row.triageKey,
       board: row.board,
       title: row.title,
-      subText,
+      metaText,
+      deptText: row.department || '',
+      footRightText,
       score: row.score,
       jdKeywordCount: row.jdKeywordCount,
       isSelected,
       saved: row.saved,
-      rightText,
-      onClick: () => selectMatchRow(row.triageKey, false),
+      onSelect: () => selectMatchRow(row.triageKey, false),
+      onHeartToggle: () => {
+        if (row.triageKey === state.selectedMatchKey) {
+          clearTimeout(state.matchNoteTimer);
+          saveMatchNote(row.triageKey, el.inspNotesInput.value);
+        }
+        setRoleTriageStatus(buildMatchMetaPayload(row), row.saved ? null : 'saved');
+      },
     });
     el.crossBoardList.appendChild(card);
   }
@@ -1410,7 +1435,7 @@ function renderTriageInspector(pair) {
     el.triageInspMissingSection.classList.add('is-hidden');
     el.triageInspMissingChips.replaceChildren();
     el.triageInspFooter.replaceChildren();
-    renderInspectorFitRing(el.triageInspFitRing, 0, 0);
+    renderSheetStarScore(el.triageInspStarScore, 0, 0);
     return;
   }
 
@@ -1421,7 +1446,7 @@ function renderTriageInspector(pair) {
   const boardName = formatBoardName(entry.meta.board);
   const dateStamp = (entry.appliedAt || entry.savedAt || entry.dismissedAt || entry.updatedAt || '').slice(0, 10);
 
-  populateCompanyBadge(el.triageInspCompanyBadge, entry.meta.board, true);
+  populateCompanyTile(el.triageInspCompanyBadge, entry.meta.board, true);
   el.triageInspMeta.textContent = [boardName, entry.meta.department, entry.meta.location, entry.meta.yoeText]
     .filter(Boolean)
     .join(' · ');
@@ -1433,7 +1458,7 @@ function renderTriageInspector(pair) {
   const displayScore = scored ? scored.score : entry.meta.matchScore;
   const displayJdCount = scored ? scored.jdKeywordCount : entry.meta.jdKeywordCount;
 
-  renderInspectorFitRing(el.triageInspFitRing, displayScore, displayJdCount);
+  renderSheetStarScore(el.triageInspStarScore, displayScore, displayJdCount);
 
   const fit = fitPhrase(displayScore, displayJdCount);
   const fitPart = fit.text || 'Saved from Ashby board';
@@ -1444,7 +1469,7 @@ function renderTriageInspector(pair) {
   const totalMatched = scored ? scored.matchedSkills.length + scored.matchedProjects.length : 0;
   el.triageInspMatchedSection.classList.toggle('is-hidden', totalMatched === 0);
   if (totalMatched > 0) {
-    el.triageInspMatchedLabel.textContent = `Required & matched skills (${scored.score})`;
+    el.triageInspMatchedLabel.textContent = `Matched skills (${scored.score})`;
     renderMatchedTagChips(el.triageInspMatchedChips, scored.matchedSkills, scored.matchedProjects);
   } else {
     el.triageInspMatchedChips.replaceChildren();
@@ -1467,25 +1492,11 @@ function renderTriageInspector(pair) {
 
   el.triageInspFooter.replaceChildren();
 
-  if (entry.status !== 'saved') {
-    const saveBtn = document.createElement('button');
-    saveBtn.type = 'button';
-    saveBtn.className = 'tactile-btn tactile-btn--butter';
-    saveBtn.textContent = 'Move to Saved';
-    saveBtn.addEventListener('click', () => {
-      clearTimeout(state.triageNoteTimer);
-      saveTriageNote(key, el.triageInspNotesInput.value);
-      advanceSelectedTriageKey(key);
-      setRoleTriageStatus(entry.meta, 'saved');
-    });
-    el.triageInspFooter.appendChild(saveBtn);
-  }
-
   if (entry.status !== 'applied') {
     const appliedBtn = document.createElement('button');
     appliedBtn.type = 'button';
-    appliedBtn.className = 'tactile-btn tactile-btn--espresso';
-    appliedBtn.textContent = 'Mark Applied';
+    appliedBtn.className = 'u-btn u-btn--black u-btn--full';
+    appliedBtn.textContent = 'Mark as Applied';
     appliedBtn.addEventListener('click', () => {
       clearTimeout(state.triageNoteTimer);
       saveTriageNote(key, el.triageInspNotesInput.value);
@@ -1497,7 +1508,7 @@ function renderTriageInspector(pair) {
 
   const removeBtn = document.createElement('button');
   removeBtn.type = 'button';
-  removeBtn.className = 'tactile-btn tactile-btn--cream';
+  removeBtn.className = 'u-btn u-btn--outline';
   removeBtn.textContent = entry.status === 'dismissed' ? 'Restore' : 'Remove';
   removeBtn.addEventListener('click', () => {
     clearTimeout(state.triageNoteTimer);
@@ -1505,28 +1516,48 @@ function renderTriageInspector(pair) {
     advanceSelectedTriageKey(key);
     setRoleTriageStatus(entry.meta, null);
   });
-  el.triageInspFooter.appendChild(removeBtn);
+
+  if (entry.status !== 'saved') {
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'u-btn u-btn--gray';
+    saveBtn.textContent = 'Move to Saved';
+    saveBtn.addEventListener('click', () => {
+      clearTimeout(state.triageNoteTimer);
+      saveTriageNote(key, el.triageInspNotesInput.value);
+      advanceSelectedTriageKey(key);
+      setRoleTriageStatus(entry.meta, 'saved');
+    });
+
+    const footerRow = document.createElement('div');
+    footerRow.className = 'sheet-footer-row';
+    footerRow.append(saveBtn, removeBtn);
+    el.triageInspFooter.appendChild(footerRow);
+  } else {
+    removeBtn.classList.add('u-btn--full');
+    el.triageInspFooter.appendChild(removeBtn);
+  }
 }
 
 function selectTriageRow(key, scrollIntoView = false) {
   clearTimeout(state.triageNoteTimer);
   state.selectedTriageKey = key;
-  let targetBtn = null;
-  el.triageList.querySelectorAll('.role-item').forEach(btn => {
-    const isSel = btn.dataset.triageKey === key;
-    btn.classList.toggle('is-selected', isSel);
-    btn.setAttribute('aria-selected', String(isSel));
-    if (isSel) targetBtn = btn;
+  let targetCard = null;
+  el.triageList.querySelectorAll('.listing-card').forEach(card => {
+    const isSel = card.dataset.triageKey === key;
+    card.classList.toggle('is-selected', isSel);
+    card.setAttribute('aria-selected', String(isSel));
+    if (isSel) targetCard = card;
   });
-  if (scrollIntoView && targetBtn) {
-    targetBtn.scrollIntoView({ block: 'nearest' });
+  if (scrollIntoView && targetCard) {
+    targetCard.scrollIntoView({ block: 'nearest' });
   }
   const pair = state.visibleTriageEntries.find(([k]) => k === key) || null;
   renderTriageInspector(pair);
 }
 
 function renderTriageView() {
-  document.querySelectorAll('.company-chip[data-triage-tab]').forEach(btn => {
+  document.querySelectorAll('.u-pill[data-triage-tab]').forEach(btn => {
     const active = btn.dataset.triageTab === state.triageTab;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
@@ -1545,8 +1576,8 @@ function renderTriageView() {
     el.triageEmptyCard.classList.remove('is-hidden');
     const copyMap = {
       saved: [
-        'Your shortlist is empty',
-        'Save roles from For You or any Ashby board to keep a calm personal queue with private notes.',
+        'Nothing in your shortlist yet',
+        'Tap the heart on any role card or save from an Ashby board to track applications privately.',
       ],
       applied: [
         'No applied roles yet',
@@ -1583,25 +1614,31 @@ function renderTriageView() {
     const displayScore = scored ? scored.score : entry.meta.matchScore;
     const displayJdCount = scored ? scored.jdKeywordCount : entry.meta.jdKeywordCount;
 
-    const subText = [
-      formatBoardName(entry.meta.board),
-      entry.meta.location || entry.meta.department,
-      entry.meta.yoeText,
-    ]
+    const metaText = [formatBoardName(entry.meta.board), entry.meta.location || entry.meta.yoeText]
       .filter(Boolean)
       .join(' · ');
+    const isSavedStatus = entry.status === 'saved';
 
-    const card = buildRoleCard({
+    const card = buildListingCard({
       triageKey: key,
       board: entry.meta.board,
       title: entry.meta.title || 'Ashby role',
-      subText,
+      metaText,
+      deptText: entry.meta.department || entry.meta.yoeText || '',
+      footRightText: dateStamp || '',
       score: displayScore,
       jdKeywordCount: displayJdCount,
       isSelected,
-      saved: false,
-      rightText: dateStamp || '',
-      onClick: () => selectTriageRow(key, false),
+      saved: isSavedStatus,
+      onSelect: () => selectTriageRow(key, false),
+      onHeartToggle: () => {
+        if (key === state.selectedTriageKey) {
+          clearTimeout(state.triageNoteTimer);
+          saveTriageNote(key, el.triageInspNotesInput.value);
+        }
+        advanceSelectedTriageKey(key);
+        setRoleTriageStatus(entry.meta, isSavedStatus ? null : 'saved');
+      },
     });
     el.triageList.appendChild(card);
   }
@@ -1615,18 +1652,18 @@ function renderProfilesView() {
   const distinctKeys = allProfileTagKeys(profile);
   const totalDistinct = distinctKeys.size;
 
-  // Track Tabs (.company-chip + .chip-num)
+  // Track Tabs (.u-pill + .pill-n)
   el.profileTabs.replaceChildren();
   for (const p of allProfiles) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = p.id === profile.id ? 'company-chip is-active' : 'company-chip';
+    btn.className = p.id === profile.id ? 'u-pill is-active' : 'u-pill';
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', String(p.id === profile.id));
     const nameSpan = document.createElement('span');
     nameSpan.textContent = p.name;
     const cntSpan = document.createElement('span');
-    cntSpan.className = 'chip-num';
+    cntSpan.className = 'pill-n';
     cntSpan.textContent = String(allProfileTagKeys(p).size);
     btn.append(nameSpan, cntSpan);
     btn.addEventListener('click', () => {
@@ -1652,14 +1689,14 @@ function renderProfilesView() {
   el.importCollapsibleBody.classList.toggle('is-hidden', !shouldShowImport);
   el.importMethodTabs.classList.toggle('is-hidden', !shouldShowImport);
   el.toggleImportBtn.classList.toggle('is-hidden', totalDistinct === 0 && !state.draft);
-  el.toggleImportBtn.textContent = shouldShowImport ? 'Hide import' : 'Re-import resume';
+  el.toggleImportBtn.textContent = shouldShowImport ? 'Hide import' : 'Re-import';
 
   // Experience cap
   const limit = profile.maxYears;
   el.limitReadout.textContent = limit === null ? 'Any' : `Under ${limit} yrs`;
   el.metricYears.textContent = limit === null ? 'Any' : `Under ${limit} yrs`;
   el.customYearsInput.value = limit === null ? '' : String(limit);
-  document.querySelectorAll('.warm-seg-btn[data-limit-preset]').forEach(btn => {
+  document.querySelectorAll('.u-seg-btn[data-limit-preset]').forEach(btn => {
     const raw = btn.getAttribute('data-limit-preset');
     const active = raw === 'any' ? limit === null : Number(raw) === limit;
     btn.classList.toggle('is-active', active);
@@ -1719,7 +1756,7 @@ function renderProfilesView() {
   el.spotlightStatus.textContent =
     totalDistinct > 0
       ? `Highlighting your best matches for "${profile.name}" across every Ashby board you visit.`
-      : 'Add your skills or drop in a resume to start highlighting your best matches.';
+      : 'Add skills or import a resume to start ranking roles across Ashby boards.';
 
   const hasSkills = profile.skills.length > 0;
   const hasProjects = profile.projectTags.length > 0;
@@ -1783,7 +1820,7 @@ function renderTrendsView() {
   const inferredDomain = inferProfileDomain(profile);
   const effectiveDomain = state.trendsDomain === 'matching' ? inferredDomain : state.trendsDomain;
 
-  document.querySelectorAll('#trendsDomainTabs .company-chip[data-domain]').forEach(btn => {
+  document.querySelectorAll('#trendsDomainTabs .u-pill[data-domain]').forEach(btn => {
     const dom = btn.dataset.domain;
     btn.classList.toggle('is-active', dom === state.trendsDomain);
     if (dom === 'matching') {
@@ -1809,9 +1846,9 @@ function renderTrendsView() {
   if (rawTerms.length) {
     const boardsCount = trends.boardCount || 1;
     const jobsAnalyzed = trends.totalJobsAnalyzed || 0;
-    el.trendsMeta.textContent = `— ${jobsAnalyzed} ${jobsAnalyzed === 1 ? 'role' : 'roles'} across ${boardsCount} ${boardsCount === 1 ? 'company' : 'companies'}`;
+    el.trendsMeta.textContent = `${jobsAnalyzed} ${jobsAnalyzed === 1 ? 'role' : 'roles'} across ${boardsCount} ${boardsCount === 1 ? 'company' : 'companies'}`;
   } else {
-    el.trendsMeta.textContent = "Aggregated privately from companies you've browsed";
+    el.trendsMeta.textContent = 'Aggregated locally from companies you have visited';
   }
 
   if (!filtered.length) return;
@@ -2036,7 +2073,7 @@ function wireEvents() {
     setView('matches');
   });
 
-  document.querySelectorAll('.top-tab[data-view], #navPrivacy[data-view]').forEach(btn => {
+  document.querySelectorAll('.nav-tab[data-view], #navPrivacy[data-view]').forEach(btn => {
     btn.addEventListener('click', () => setView(btn.dataset.view));
   });
 
@@ -2104,7 +2141,7 @@ function wireEvents() {
   });
 
   // Shortlist bucket tabs, notes & exports
-  document.querySelectorAll('.company-chip[data-triage-tab]').forEach(btn => {
+  document.querySelectorAll('.u-pill[data-triage-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       clearTimeout(state.triageNoteTimer);
       state.triageTab = btn.dataset.triageTab;
@@ -2285,7 +2322,7 @@ function wireEvents() {
   });
 
   // Experience limit controls
-  document.querySelectorAll('.warm-seg-btn[data-limit-preset]').forEach(btn => {
+  document.querySelectorAll('.u-seg-btn[data-limit-preset]').forEach(btn => {
     btn.addEventListener('click', () => {
       const raw = btn.getAttribute('data-limit-preset');
       const next = raw === 'any' ? null : clampMaxYears(Number(raw));
@@ -2319,7 +2356,7 @@ function wireEvents() {
   });
 
   // Insights filters
-  document.querySelectorAll('#trendsDomainTabs .company-chip[data-domain]').forEach(btn => {
+  document.querySelectorAll('#trendsDomainTabs .u-pill[data-domain]').forEach(btn => {
     btn.addEventListener('click', () => {
       state.trendsDomain = btn.dataset.domain;
       renderTrendsView();
@@ -2439,7 +2476,11 @@ function wireEvents() {
     if (area !== 'local') return;
     let dirty = false;
     if (Object.hasOwn(changes, STORAGE_KEYS.profiles)) {
+      const prevActiveId = state.profilesState.activeProfileId;
       state.profilesState = normalizeProfilesState(changes[STORAGE_KEYS.profiles].newValue);
+      if (state.profilesState.activeProfileId !== prevActiveId) {
+        state.selectedMatchKey = null;
+      }
       dirty = true;
     }
     if (Object.hasOwn(changes, STORAGE_KEYS.triage)) {

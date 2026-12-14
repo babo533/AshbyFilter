@@ -3,152 +3,158 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AshbyFilter — Your Personal Job Search Space</title>
+  <title>AshbyFilter — Discover &amp; Track Roles</title>
   <link rel="stylesheet" href="profile.css">
 </head>
 <body>
-  <div class="app-canvas">
-    <!-- FLOATING MINIMAL TOP NAVIGATION BAR (NO SIDEBAR) -->
-    <header class="top-nav-shell">
-      <div class="top-nav-inner">
+  <div class="app-shell">
+    <!-- UBER-INSPIRED JET-BLACK TOP NAVIGATION BAR -->
+    <header class="uber-nav">
+      <div class="uber-nav-inner">
         <a href="#for-you" class="brand-link" id="brandHomeLink" aria-label="AshbyFilter home">
-          <svg class="brand-funnel" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4.2 5.2C3.75 4.65 4.14 3.85 4.85 3.85H19.15C19.86 3.85 20.25 4.65 19.8 5.2L14.4 11.75C14.14 12.06 14 12.45 14 12.86V18.35C14 18.88 13.52 19.28 13 19.16L10.75 18.62C10.31 18.51 10 18.12 10 17.67V12.86C10 12.45 9.86 12.06 9.6 11.75L4.2 5.2Z" fill="currentColor"/>
+          <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5.5" fill="#FFFFFF"/>
+            <path d="M6.8 8.2H17.2M8.4 12H15.6M10.3 15.8H13.7" stroke="#000000" stroke-width="2" stroke-linecap="round"/>
           </svg>
-          <span class="brand-wordmark">AshbyFilter</span>
+          <span class="brand-name">AshbyFilter</span>
         </a>
 
-        <nav class="primary-tabs" role="tablist" aria-label="Workspace sections">
-          <button type="button" class="top-tab" role="tab" data-view="matches" id="navMatches" aria-selected="false">
+        <nav class="nav-tabs" role="tablist" aria-label="Workspace navigation">
+          <button type="button" class="nav-tab" role="tab" data-view="matches" id="navMatches" aria-selected="false">
             <span>For You</span>
-            <span class="tab-pill is-hidden" id="navMatchesCount">0</span>
+            <span class="nav-count is-hidden" id="navMatchesCount">0</span>
           </button>
-          <button type="button" class="top-tab" role="tab" data-view="saved" id="navSaved" aria-selected="false">
+          <button type="button" class="nav-tab" role="tab" data-view="saved" id="navSaved" aria-selected="false">
             <span>Shortlist</span>
-            <span class="tab-pill tab-pill--warm is-hidden" id="navSavedCount">0</span>
+            <span class="nav-count is-hidden" id="navSavedCount">0</span>
           </button>
-          <button type="button" class="top-tab is-active" role="tab" data-view="profiles" id="navProfiles" aria-selected="true">
+          <button type="button" class="nav-tab is-active" role="tab" data-view="profiles" id="navProfiles" aria-selected="true">
             <span>Resume</span>
-            <span class="tab-pill is-hidden" id="navProfilesCount">1</span>
+            <span class="nav-count is-hidden" id="navProfilesCount">1</span>
           </button>
-          <button type="button" class="top-tab" role="tab" data-view="trends" id="navTrends" aria-selected="false">
+          <button type="button" class="nav-tab" role="tab" data-view="trends" id="navTrends" aria-selected="false">
             <span>Insights</span>
           </button>
         </nav>
 
-        <div class="top-nav-right">
-          <div class="track-picker-wrap">
+        <div class="nav-right">
+          <div class="track-select-wrap">
             <label for="headerProfileSelect" class="sr-only">Active track</label>
-            <select id="headerProfileSelect" class="track-picker" aria-label="Switch active track"></select>
+            <select id="headerProfileSelect" class="track-select" aria-label="Switch active track"></select>
           </div>
-          <button type="button" class="privacy-circle-btn" role="tab" data-view="privacy" id="navPrivacy" aria-selected="false" aria-label="Privacy and local data" title="Privacy &amp; local data">
+          <button type="button" class="nav-icon-btn" role="tab" data-view="privacy" id="navPrivacy" aria-selected="false" aria-label="Privacy and local data" title="Privacy &amp; local data">
             <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M9 2.25L14.5 4.4V8.65C14.5 12.1 12.15 14.55 9 15.5C5.85 14.55 3.5 12.1 3.5 8.65V4.4L9 2.25Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+              <path d="M9 2.25L14.5 4.4V8.65C14.5 12.1 12.15 14.55 9 15.5C5.85 14.55 3.5 12.1 3.5 8.65V4.4L9 2.25Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
             </svg>
           </button>
         </div>
       </div>
     </header>
 
-    <!-- MAIN CENTERED CONSUMER WORKSPACE -->
-    <main class="page-container">
-      <!-- VIEW 1: FOR YOU (MATCHES — AIRY 2-PANEL MAGAZINE LIST + PAPER ROLE SHEET) -->
+    <!-- PURE WHITE HIGH-CONTRAST CANVAS -->
+    <main class="main-wrap">
+      <!-- VIEW 1: FOR YOU (AIRBNB 2-COLUMN VISUAL CARDS + STICKY ACTION SHEET) -->
       <section class="view-pane is-hidden" id="view-matches" role="tabpanel" aria-labelledby="navMatches">
-        <div class="editorial-head">
-          <div class="editorial-title-row">
-            <h1 class="editorial-title">Roles worth your time</h1>
-            <span class="editorial-sub" id="matchesSummaryText">Browse any Ashby board to fill this list</span>
+        <div class="page-head">
+          <div class="page-head-copy">
+            <h1 class="page-title">Roles for you</h1>
+            <p class="page-sub" id="matchesSummaryText">Browse any Ashby careers page to populate matching roles here</p>
           </div>
-          <span class="whisper-status" id="syncBadge" aria-live="polite"></span>
+          <span class="status-toast-inline" id="syncBadge" aria-live="polite"></span>
         </div>
 
-        <div class="filter-strip">
-          <div class="company-chips" id="matchesBoardPills" role="group" aria-label="Filter by company"></div>
+        <div class="filter-bar">
+          <div class="pill-group" id="matchesBoardPills" role="group" aria-label="Filter by company"></div>
 
-          <div class="search-pill-wrap">
-            <svg class="search-glyph" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <circle cx="7.2" cy="7.2" r="4.8" stroke="currentColor" stroke-width="1.45"/>
-              <path d="M10.9 10.9L13.8 13.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+          <div class="search-wrap">
+            <svg class="search-ico" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7.2" cy="7.2" r="4.8" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M10.9 10.9L13.8 13.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
             </svg>
-            <input type="text" id="matchesSearchInput" class="search-pill" placeholder="Search roles or skills…" aria-label="Search roles or skills">
+            <input type="text" id="matchesSearchInput" class="search-input" placeholder="Search roles or skills…" aria-label="Search roles or skills">
           </div>
 
-          <label class="warm-switch-wrap" id="topbarYoeWrap" title="Hide roles requiring more years than your active track">
-            <input type="checkbox" id="matchesRespectYoe" class="warm-switch" checked>
+          <label class="uber-toggle-wrap" id="topbarYoeWrap" title="Hide roles requiring more years than your active track">
+            <input type="checkbox" id="matchesRespectYoe" class="uber-switch" checked>
             <span id="topbarYoeLabel">Under 5 yrs</span>
           </label>
         </div>
 
-        <div class="empty-paper is-hidden" id="matchesEmptyCard">
-          <h2 class="empty-heading" id="matchesEmptyTitle">No roles collected yet</h2>
-          <p class="empty-body" id="matchesEmptyCopy">
-            Open any company's Ashby careers page and AshbyFilter will gently gather and rank the best fits for you here — completely privately.
+        <div class="empty-box is-hidden" id="matchesEmptyCard">
+          <h2 class="empty-title" id="matchesEmptyTitle">No matching roles yet</h2>
+          <p class="empty-copy" id="matchesEmptyCopy">
+            Visit any public Ashby board and AshbyFilter will automatically rank your top roles here — stored privately on your device.
           </p>
-          <div class="empty-actions">
-            <a class="tactile-btn tactile-btn--cream" href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">Explore OpenAI ↗</a>
-            <a class="tactile-btn tactile-btn--cream" href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">Explore Ramp ↗</a>
-            <a class="tactile-btn tactile-btn--cream" href="https://jobs.ashbyhq.com/perplexity" target="_blank" rel="noopener noreferrer">Explore Perplexity ↗</a>
-            <a class="tactile-btn tactile-btn--cream" href="https://jobs.ashbyhq.com/modal" target="_blank" rel="noopener noreferrer">Explore Modal ↗</a>
+          <div class="empty-links">
+            <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">OpenAI ↗</a>
+            <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">Ramp ↗</a>
+            <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/perplexity" target="_blank" rel="noopener noreferrer">Perplexity ↗</a>
+            <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/modal" target="_blank" rel="noopener noreferrer">Modal ↗</a>
           </div>
         </div>
 
-        <div class="magazine-split" id="matchesTableWrap">
-          <!-- Left: Breathable Tactile Role Cards -->
-          <div class="role-card-stack" id="crossBoardList" role="listbox" aria-label="Recommended roles"></div>
+        <div class="marketplace-split" id="matchesTableWrap">
+          <!-- Left: Airbnb-style 2-Column Visual Listing Cards with Heart Save -->
+          <div class="card-grid" id="crossBoardList" role="listbox" aria-label="Matching roles"></div>
 
-          <!-- Right: Sticky Paper Role Sheet -->
-          <aside class="paper-sheet role-sheet" id="matchesInspector" aria-label="Selected role details">
+          <!-- Right: Airbnb-style Elevated Sticky Booking/Action Card -->
+          <aside class="action-sheet" id="matchesInspector" aria-label="Selected role details">
             <div class="sheet-empty" id="matchesInspectorEmpty">
-              Choose a role on the left to read its experience note, see which skills overlap, and jot down private thoughts.
+              Select any role card on the left to inspect skill overlap, experience requirements, and private notes.
             </div>
 
-            <div class="sheet-body is-hidden" id="matchesInspectorContent">
-              <div class="sheet-head">
-                <div class="sheet-brand-row">
-                  <div class="company-badge company-badge--lg" id="inspCompanyBadge" aria-hidden="true">O</div>
-                  <div class="sheet-head-copy">
-                    <div class="sheet-meta-line" id="inspMeta">OpenAI · San Francisco</div>
-                    <h2 class="sheet-role-title" id="inspTitle">—</h2>
+            <div class="sheet-inner is-hidden" id="matchesInspectorContent">
+              <div class="sheet-scroll">
+                <div class="sheet-top">
+                  <div class="company-tile company-tile--lg" id="inspCompanyBadge" aria-hidden="true"></div>
+                  <div class="sheet-top-copy">
+                    <div class="sheet-meta-row">
+                      <span class="sheet-meta" id="inspMeta">OpenAI · San Francisco</span>
+                      <span class="sheet-star-score" id="inspStarScore"></span>
+                    </div>
+                    <h2 class="sheet-title" id="inspTitle">—</h2>
                   </div>
-                  <div class="sheet-fit-ring" id="inspFitRing"></div>
-                  <a class="open-link" id="inspOpenLink" href="#" target="_blank" rel="noopener noreferrer" title="Open original job posting">Open ↗</a>
+                  <a class="open-pill" id="inspOpenLink" href="#" target="_blank" rel="noopener noreferrer">Open ↗</a>
+                </div>
+
+                <div class="info-callout" id="inspYoeBox">
+                  <svg class="info-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <rect x="2.5" y="4" width="13" height="11" rx="2.2" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M6 2.5V5M12 2.5V5M2.5 7.5H15.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  <p class="info-text" id="inspYoeCopy">—</p>
+                </div>
+
+                <div class="sheet-facts" id="inspFacts">
+                  <div class="fact-item" id="inspTeamRow"><span class="fact-k">Team</span><span class="fact-v" id="inspTeamVal">—</span></div>
+                  <div class="fact-item" id="inspLocRow"><span class="fact-k">Locations</span><span class="fact-v" id="inspLocVal">—</span></div>
+                </div>
+
+                <div class="sheet-block" id="inspMatchedSection">
+                  <h3 class="block-label" id="inspMatchedLabel">Matched skills</h3>
+                  <div class="chip-wrap" id="inspMatchedChips"></div>
+                </div>
+
+                <div class="sheet-block" id="inspMissingSection">
+                  <div class="block-head">
+                    <h3 class="block-label">Add to your track</h3>
+                    <span class="block-hint">Tap to add</span>
+                  </div>
+                  <div class="chip-wrap" id="inspMissingChips"></div>
+                </div>
+
+                <div class="sheet-block">
+                  <label class="block-label" for="inspNotesInput">Personal notes</label>
+                  <textarea id="inspNotesInput" class="uber-notes" rows="3" maxlength="280" placeholder="Add private notes, referral name, or interview status…"></textarea>
                 </div>
               </div>
 
-              <div class="quote-callout" id="inspYoeBox">
-                <span class="quote-mark" aria-hidden="true">“</span>
-                <p class="quote-text" id="inspYoeCopy">—</p>
-              </div>
-
-              <div class="sheet-section" id="inspMatchedSection">
-                <h3 class="sheet-section-title" id="inspMatchedLabel">Required &amp; matched skills</h3>
-                <div class="soft-tags" id="inspMatchedChips"></div>
-              </div>
-
-              <div class="sheet-section" id="inspMissingSection">
-                <div class="sheet-section-row">
-                  <h3 class="sheet-section-title">Also mentioned in this role</h3>
-                  <span class="sheet-hint">Tap to add to your skills</span>
+              <div class="sheet-footer">
+                <button type="button" class="u-btn u-btn--black u-btn--full" id="inspAppliedBtn">Mark as Applied</button>
+                <div class="sheet-footer-row">
+                  <button type="button" class="u-btn u-btn--gray" id="inspSaveBtn">Save to Shortlist</button>
+                  <button type="button" class="u-btn u-btn--outline" id="inspDismissBtn">Pass</button>
                 </div>
-                <div class="soft-tags" id="inspMissingChips"></div>
-              </div>
-
-              <div class="sheet-facts" id="inspFacts">
-                <div class="fact-row" id="inspTeamRow"><span class="fact-label">Team:</span> <span class="fact-val" id="inspTeamVal">—</span></div>
-                <div class="fact-row" id="inspLocRow"><span class="fact-label">Locations:</span> <span class="fact-val" id="inspLocVal">—</span></div>
-              </div>
-
-              <div class="sheet-section">
-                <label class="sheet-section-title" for="inspNotesInput">My notes</label>
-                <div class="journal-box">
-                  <textarea id="inspNotesInput" class="journal-textarea" rows="3" maxlength="280" placeholder="Jot down why this role caught your eye, a referral name, or interview thoughts…"></textarea>
-                </div>
-              </div>
-
-              <div class="sheet-actions">
-                <button type="button" class="tactile-btn tactile-btn--butter" id="inspSaveBtn">Save</button>
-                <button type="button" class="tactile-btn tactile-btn--espresso" id="inspAppliedBtn">Mark Applied</button>
-                <button type="button" class="tactile-btn tactile-btn--cream" id="inspDismissBtn">Pass</button>
               </div>
             </div>
           </aside>
@@ -157,338 +163,326 @@
 
       <!-- VIEW 2: SHORTLIST (SAVED / APPLIED / PASSED) -->
       <section class="view-pane is-hidden" id="view-saved" role="tabpanel" aria-labelledby="navSaved">
-        <div class="editorial-head">
-          <div class="editorial-title-row">
-            <h1 class="editorial-title">Your shortlist</h1>
-            <span class="editorial-sub" id="shortlistSubtitle">Private notes and application progress</span>
+        <div class="page-head">
+          <div class="page-head-copy">
+            <h1 class="page-title">Shortlist</h1>
+            <p class="page-sub" id="shortlistSubtitle">Saved roles, applications, and private notes</p>
           </div>
-          <div class="head-actions">
-            <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm" id="exportCsvBtn">Export CSV</button>
-            <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm" id="exportJsonBtn">Export JSON</button>
-          </div>
-        </div>
-
-        <div class="filter-strip">
-          <div class="company-chips" role="tablist" aria-label="Shortlist stage">
-            <button type="button" class="company-chip is-active" data-triage-tab="saved">Saved <span class="chip-num" id="countTabSaved">0</span></button>
-            <button type="button" class="company-chip" data-triage-tab="applied">Applied <span class="chip-num" id="countTabApplied">0</span></button>
-            <button type="button" class="company-chip" data-triage-tab="dismissed">Passed <span class="chip-num" id="countTabDismissed">0</span></button>
+          <div class="head-btns">
+            <button type="button" class="u-btn u-btn--gray u-btn--sm" id="exportCsvBtn">Export CSV</button>
+            <button type="button" class="u-btn u-btn--outline u-btn--sm" id="exportJsonBtn">Export JSON</button>
           </div>
         </div>
 
-        <div class="empty-paper is-hidden" id="triageEmptyCard">
-          <h2 class="empty-heading" id="triageEmptyTitle">Your shortlist is empty</h2>
-          <p class="empty-body" id="triageEmptyCopy">
-            Save roles from For You or any Ashby board to keep a calm personal queue with private notes.
+        <div class="filter-bar">
+          <div class="pill-group" role="tablist" aria-label="Shortlist status">
+            <button type="button" class="u-pill is-active" data-triage-tab="saved">Saved <span class="pill-n" id="countTabSaved">0</span></button>
+            <button type="button" class="u-pill" data-triage-tab="applied">Applied <span class="pill-n" id="countTabApplied">0</span></button>
+            <button type="button" class="u-pill" data-triage-tab="dismissed">Passed <span class="pill-n" id="countTabDismissed">0</span></button>
+          </div>
+        </div>
+
+        <div class="empty-box is-hidden" id="triageEmptyCard">
+          <h2 class="empty-title" id="triageEmptyTitle">Nothing in your shortlist yet</h2>
+          <p class="empty-copy" id="triageEmptyCopy">
+            Tap the heart on any role card or save from an Ashby board to track applications privately.
           </p>
         </div>
 
-        <div class="magazine-split" id="triageTableWrap">
-          <div class="role-card-stack" id="triageList" role="listbox" aria-label="Shortlisted roles"></div>
+        <div class="marketplace-split" id="triageTableWrap">
+          <div class="card-grid" id="triageList" role="listbox" aria-label="Shortlisted roles"></div>
 
-          <aside class="paper-sheet role-sheet" id="triageInspector" aria-label="Shortlisted role details">
+          <aside class="action-sheet" id="triageInspector" aria-label="Shortlisted role details">
             <div class="sheet-empty" id="triageInspectorEmpty">
-              Pick a role on the left to review your notes, open the application, or update its status.
+              Select a role card to review your notes, open the posting, or update status.
             </div>
 
-            <div class="sheet-body is-hidden" id="triageInspectorContent">
-              <div class="sheet-head">
-                <div class="sheet-brand-row">
-                  <div class="company-badge company-badge--lg" id="triageInspCompanyBadge" aria-hidden="true">O</div>
-                  <div class="sheet-head-copy">
-                    <div class="sheet-meta-line" id="triageInspMeta">—</div>
-                    <h2 class="sheet-role-title" id="triageInspTitle">—</h2>
+            <div class="sheet-inner is-hidden" id="triageInspectorContent">
+              <div class="sheet-scroll">
+                <div class="sheet-top">
+                  <div class="company-tile company-tile--lg" id="triageInspCompanyBadge" aria-hidden="true"></div>
+                  <div class="sheet-top-copy">
+                    <div class="sheet-meta-row">
+                      <span class="sheet-meta" id="triageInspMeta">—</span>
+                      <span class="sheet-star-score" id="triageInspStarScore"></span>
+                    </div>
+                    <h2 class="sheet-title" id="triageInspTitle">—</h2>
                   </div>
-                  <div class="sheet-fit-ring" id="triageInspFitRing"></div>
-                  <a class="open-link" id="triageInspOpenLink" href="#" target="_blank" rel="noopener noreferrer">Open ↗</a>
+                  <a class="open-pill" id="triageInspOpenLink" href="#" target="_blank" rel="noopener noreferrer">Open ↗</a>
+                </div>
+
+                <div class="info-callout" id="triageInspScoreBox">
+                  <svg class="info-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M9 6V9.2L11.2 10.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  <p class="info-text" id="triageInspScoreCopy">—</p>
+                </div>
+
+                <div class="sheet-block is-hidden" id="triageInspMatchedSection">
+                  <h3 class="block-label" id="triageInspMatchedLabel">Matched skills</h3>
+                  <div class="chip-wrap" id="triageInspMatchedChips"></div>
+                </div>
+
+                <div class="sheet-block is-hidden" id="triageInspMissingSection">
+                  <div class="block-head">
+                    <h3 class="block-label">Add to your track</h3>
+                    <span class="block-hint">Tap to add</span>
+                  </div>
+                  <div class="chip-wrap" id="triageInspMissingChips"></div>
+                </div>
+
+                <div class="sheet-block">
+                  <label class="block-label" for="triageInspNotesInput">Personal notes</label>
+                  <textarea id="triageInspNotesInput" class="uber-notes" rows="4" maxlength="280" placeholder="Add referral name, recruiter screen date, or comp notes…"></textarea>
                 </div>
               </div>
 
-              <div class="quote-callout" id="triageInspScoreBox">
-                <span class="quote-mark" aria-hidden="true">“</span>
-                <p class="quote-text" id="triageInspScoreCopy">—</p>
-              </div>
-
-              <div class="sheet-section is-hidden" id="triageInspMatchedSection">
-                <h3 class="sheet-section-title" id="triageInspMatchedLabel">Matched skills</h3>
-                <div class="soft-tags" id="triageInspMatchedChips"></div>
-              </div>
-
-              <div class="sheet-section is-hidden" id="triageInspMissingSection">
-                <div class="sheet-section-row">
-                  <h3 class="sheet-section-title">Also mentioned in this role</h3>
-                  <span class="sheet-hint">Tap to add</span>
-                </div>
-                <div class="soft-tags" id="triageInspMissingChips"></div>
-              </div>
-
-              <div class="sheet-section">
-                <label class="sheet-section-title" for="triageInspNotesInput">My notes</label>
-                <div class="journal-box">
-                  <textarea id="triageInspNotesInput" class="journal-textarea" rows="4" maxlength="280" placeholder="Add referral details, recruiter screen date, or salary notes…"></textarea>
-                </div>
-              </div>
-
-              <div class="sheet-actions" id="triageInspFooter"></div>
+              <div class="sheet-footer" id="triageInspFooter"></div>
             </div>
           </aside>
         </div>
       </section>
 
-      <!-- VIEW 3: RESUME & TRACKS (PROFILES) -->
+      <!-- VIEW 3: RESUME & TRACKS -->
       <section class="view-pane" id="view-profiles" role="tabpanel" aria-labelledby="navProfiles">
-        <div class="editorial-head">
-          <div class="editorial-title-row">
-            <h1 class="editorial-title">Your resume &amp; tracks</h1>
-            <span class="editorial-sub">Tailor up to 5 local profiles — raw resumes are never saved or uploaded</span>
+        <div class="page-head">
+          <div class="page-head-copy">
+            <h1 class="page-title">Resume &amp; tracks</h1>
+            <p class="page-sub">Manage up to 5 local skill tracks with independent experience caps</p>
           </div>
-          <div class="head-actions">
-            <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm" id="newProfileBtn">+ New track</button>
+          <div class="head-btns">
+            <button type="button" class="u-btn u-btn--black u-btn--sm" id="newProfileBtn">+ New track</button>
           </div>
         </div>
 
-        <div class="filter-strip">
-          <div class="company-chips" id="profileTabs" role="tablist" aria-label="Your career tracks"></div>
+        <div class="filter-bar">
+          <div class="pill-group" id="profileTabs" role="tablist" aria-label="Career tracks"></div>
         </div>
 
-        <div class="resume-grid">
-          <div class="resume-main">
-            <div class="paper-sheet workbench-sheet">
-              <!-- Track Name & Actions -->
-              <section class="workbench-section">
-                <div class="sheet-section-row">
-                  <div>
-                    <h2 class="card-heading">Track details</h2>
-                    <p class="card-sub">Switch tracks anytime on Ashby boards or in For You.</p>
-                  </div>
-                  <div class="inline-actions">
-                    <button type="button" class="tactile-btn tactile-btn--ghost tactile-btn--sm" id="duplicateProfileBtn">Duplicate</button>
-                    <button type="button" class="tactile-btn tactile-btn--danger tactile-btn--sm is-hidden" id="deleteProfileBtn">Delete</button>
-                  </div>
+        <div class="resume-split">
+          <div class="white-surface">
+            <!-- Track details -->
+            <section class="surface-section">
+              <div class="section-row">
+                <div>
+                  <h2 class="sec-title">Track details</h2>
+                  <p class="sec-sub">Switch tracks anytime in the top bar or directly on Ashby boards.</p>
                 </div>
-                <div class="inline-form">
-                  <label for="profileNameInput" class="field-label">Track name</label>
-                  <input type="text" id="profileNameInput" class="warm-input warm-input--short" maxlength="32" placeholder="e.g., Backend &amp; Infra">
-                  <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm" id="saveProfileNameBtn">Rename</button>
+                <div class="btn-inline">
+                  <button type="button" class="u-btn u-btn--gray u-btn--sm" id="duplicateProfileBtn">Duplicate</button>
+                  <button type="button" class="u-btn u-btn--danger u-btn--sm is-hidden" id="deleteProfileBtn">Delete</button>
                 </div>
-              </section>
-
-              <!-- Resume Import -->
-              <section class="workbench-section" id="section-import" aria-labelledby="importHeading">
-                <div class="sheet-section-row">
-                  <div>
-                    <h2 class="card-heading" id="importHeading">Import from your resume</h2>
-                    <p class="card-sub" id="importLeadCopy">We pull out skills locally in your browser, let you edit them, and immediately discard your resume text.</p>
-                  </div>
-                  <div class="inline-actions">
-                    <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm is-hidden" id="toggleImportBtn">Re-import resume</button>
-                    <div class="warm-seg" id="importMethodTabs" role="tablist" aria-label="Import method">
-                      <button type="button" class="warm-seg-btn is-active" id="tabUploadBtn" role="tab" aria-selected="true">PDF / TXT</button>
-                      <button type="button" class="warm-seg-btn" id="tabPasteBtn" role="tab" aria-selected="false">Paste</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div id="importCollapsibleBody">
-                  <div id="uploadPane" class="import-pane">
-                    <div class="warm-dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop a PDF or TXT resume file, or press Enter to browse">
-                      <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain" class="sr-only">
-                      <p class="dropzone-title">Drop your resume here, or <span class="dropzone-link">choose a file</span></p>
-                      <p class="dropzone-meta">PDF or TXT · up to 5 MB · stays strictly on this device</p>
-                    </div>
-                  </div>
-
-                  <div id="pastePane" class="import-pane is-hidden">
-                    <label for="pasteTextarea" class="sr-only">Paste resume text</label>
-                    <textarea id="pasteTextarea" class="journal-textarea warm-paste" rows="6" placeholder="Paste your Experience, Skills, and Projects here. Nothing leaves your browser and raw text is cleared right after you save…"></textarea>
-                    <div class="inline-actions">
-                      <button type="button" class="tactile-btn tactile-btn--espresso tactile-btn--sm" id="extractPasteBtn">Extract skills</button>
-                      <button type="button" class="tactile-btn tactile-btn--ghost tactile-btn--sm" id="clearPasteBtn">Clear</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="warm-notice is-hidden" id="importNotice" role="status" aria-live="polite"></div>
-
-                <!-- Draft Review -->
-                <div class="draft-sheet is-hidden" id="draftPanel">
-                  <div class="sheet-section-row">
-                    <div>
-                      <h3 class="card-heading">Review extracted skills</h3>
-                      <p class="card-sub" id="draftSubtitle"></p>
-                    </div>
-                    <span class="sheet-hint">Raw text discarded on save</span>
-                  </div>
-
-                  <div class="tag-section">
-                    <div class="sheet-section-row">
-                      <span class="group-label">Skills &amp; tools</span>
-                      <span class="sheet-hint" id="draftSkillsCount">0</span>
-                    </div>
-                    <div class="soft-tags" id="draftSkillsList" role="list"></div>
-                    <div class="inline-form">
-                      <input type="text" class="warm-input" id="draftSkillInput" maxlength="48" placeholder="Add a skill to draft (e.g., Rust)">
-                      <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm" id="draftAddSkillBtn">+ Add</button>
-                    </div>
-                  </div>
-
-                  <div class="tag-section">
-                    <div class="sheet-section-row">
-                      <span class="group-label">Projects &amp; focus areas</span>
-                      <span class="sheet-hint" id="draftProjectsCount">0</span>
-                    </div>
-                    <div class="soft-tags" id="draftProjectsList" role="list"></div>
-                    <div class="inline-form">
-                      <input type="text" class="warm-input" id="draftProjectInput" maxlength="48" placeholder="Add a focus area (e.g., Distributed Systems)">
-                      <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm" id="draftAddProjectBtn">+ Add</button>
-                    </div>
-                  </div>
-
-                  <div class="draft-years-row is-hidden" id="draftYearsRow">
-                    <label class="warm-check-label">
-                      <input type="checkbox" id="applySuggestedYearsCheck" checked>
-                      <span id="draftYearsLabel"></span>
-                    </label>
-                  </div>
-
-                  <div class="inline-actions">
-                    <button type="button" class="tactile-btn tactile-btn--espresso tactile-btn--sm" id="applyDraftBtn">Save to track</button>
-                    <button type="button" class="tactile-btn tactile-btn--ghost tactile-btn--sm" id="discardDraftBtn">Discard</button>
-                  </div>
-                </div>
-              </section>
-
-              <!-- Experience Cap -->
-              <section class="workbench-section" id="section-limit" aria-labelledby="limitHeading">
-                <div class="sheet-section-row">
-                  <div>
-                    <h2 class="card-heading" id="limitHeading">Experience cap</h2>
-                    <p class="card-sub">Automatically hide roles asking for more years than you're targeting on this track.</p>
-                  </div>
-                  <span class="warm-readout" id="limitReadout">Any</span>
-                </div>
-
-                <div class="limit-row">
-                  <div class="warm-seg" role="group" aria-label="Experience limit presets">
-                    <button type="button" class="warm-seg-btn" data-limit-preset="any">Any</button>
-                    <button type="button" class="warm-seg-btn" data-limit-preset="0">0y</button>
-                    <button type="button" class="warm-seg-btn" data-limit-preset="2">2y</button>
-                    <button type="button" class="warm-seg-btn" data-limit-preset="5">5y</button>
-                    <button type="button" class="warm-seg-btn" data-limit-preset="8">8y</button>
-                  </div>
-
-                  <div class="custom-years-wrap">
-                    <label class="field-label" for="customYearsInput">Custom</label>
-                    <input type="number" id="customYearsInput" class="warm-number" min="0" max="99" step="1" inputmode="numeric" placeholder="—">
-                    <span class="sheet-hint">yrs</span>
-                  </div>
-                </div>
-              </section>
-
-              <!-- Skills & Project Tags -->
-              <section class="workbench-section" id="section-tags" aria-labelledby="tagsHeading">
-                <div class="sheet-section-row">
-                  <div>
-                    <h2 class="card-heading" id="tagsHeading">Your skills &amp; focus areas</h2>
-                    <p class="card-sub">Used to rank roles across every Ashby board you visit.</p>
-                  </div>
-                  <span class="warm-readout" id="totalTagsBadge">0 skills</span>
-                </div>
-
-                <div class="tag-section">
-                  <div class="sheet-section-row">
-                    <span class="group-label">Skills &amp; tools</span>
-                    <span class="sheet-hint" id="savedSkillsCount">0</span>
-                  </div>
-                  <div class="soft-tags" id="savedSkillsList" role="list"></div>
-                  <p class="empty-inline is-hidden" id="emptySkillsCopy">No skills yet — import a resume above or pick a few below.</p>
-                  <div class="inline-form">
-                    <input type="text" class="warm-input" id="addSkillInput" maxlength="48" placeholder="Add a skill (e.g., TypeScript, PyTorch, Kubernetes)">
-                    <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm" id="addSkillBtn">+ Add</button>
-                  </div>
-
-                  <div class="quick-picks" id="quickAddWrap">
-                    <span class="sheet-hint">Popular:</span>
-                    <div class="quick-picks-list" id="quickAddList"></div>
-                  </div>
-                </div>
-
-                <div class="tag-section tag-section--divider">
-                  <div class="sheet-section-row">
-                    <span class="group-label">Projects &amp; focus areas</span>
-                    <span class="sheet-hint" id="savedProjectsCount">0</span>
-                  </div>
-                  <div class="soft-tags" id="savedProjectsList" role="list"></div>
-                  <p class="empty-inline is-hidden" id="emptyProjectsCopy">Add systems, product domains, or themes from your favorite projects.</p>
-                  <div class="inline-form">
-                    <input type="text" class="warm-input" id="addProjectInput" maxlength="48" placeholder="Add a focus area (e.g., Distributed Systems, Evals, RAG)">
-                    <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm" id="addProjectBtn">+ Add</button>
-                  </div>
-                </div>
-              </section>
-            </div>
-          </div>
-
-          <!-- Right Warm Personal Overview Column -->
-          <aside class="resume-aside" aria-label="Track overview">
-            <section class="warm-hero-card">
-              <div class="hero-kicker">Active track</div>
-              <div class="hero-track-name" id="spotlightProfileName">Main Profile</div>
-              <div class="hero-big-stat">
-                <span class="hero-big-num" id="spotlightTagCount">0</span>
-                <span class="hero-big-label">skills &amp; focus areas</span>
               </div>
-              <p class="hero-copy" id="spotlightStatus">Add your skills or drop in a resume to start highlighting your best matches.</p>
+              <div class="form-row">
+                <label for="profileNameInput" class="form-label">Name</label>
+                <input type="text" id="profileNameInput" class="u-input u-input--short" maxlength="32" placeholder="e.g., Backend &amp; Infra">
+                <button type="button" class="u-btn u-btn--gray u-btn--sm" id="saveProfileNameBtn">Rename</button>
+              </div>
+            </section>
 
-              <div class="hero-stats-list">
-                <div class="hero-stat-row">
-                  <span>Skills &amp; tools</span>
-                  <strong id="metricSkills">0</strong>
+            <!-- Resume import -->
+            <section class="surface-section" id="section-import" aria-labelledby="importHeading">
+              <div class="section-row">
+                <div>
+                  <h2 class="sec-title" id="importHeading">Import from resume</h2>
+                  <p class="sec-sub" id="importLeadCopy">Extract skills locally in memory, review every tag, then discard raw text immediately.</p>
                 </div>
-                <div class="hero-stat-row">
-                  <span>Focus areas</span>
-                  <strong id="metricProjects">0</strong>
+                <div class="btn-inline">
+                  <button type="button" class="u-btn u-btn--gray u-btn--sm is-hidden" id="toggleImportBtn">Re-import</button>
+                  <div class="u-seg" id="importMethodTabs" role="tablist" aria-label="Import method">
+                    <button type="button" class="u-seg-btn is-active" id="tabUploadBtn" role="tab" aria-selected="true">PDF / TXT</button>
+                    <button type="button" class="u-seg-btn" id="tabPasteBtn" role="tab" aria-selected="false">Paste</button>
+                  </div>
                 </div>
-                <div class="hero-stat-row">
-                  <span>Experience cap</span>
-                  <strong id="metricYears">Any</strong>
+              </div>
+
+              <div id="importCollapsibleBody">
+                <div id="uploadPane" class="import-pane">
+                  <div class="u-dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop a PDF or TXT resume file, or press Enter to browse">
+                    <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain" class="sr-only">
+                    <p class="drop-title">Drop your resume here, or <span class="drop-link">choose a file</span></p>
+                    <p class="drop-sub">PDF or TXT · max 5 MB · parsed strictly on this device</p>
+                  </div>
                 </div>
-                <div class="hero-stat-row">
-                  <span>Saved · Applied</span>
-                  <strong id="metricTriage">0 · 0</strong>
+
+                <div id="pastePane" class="import-pane is-hidden">
+                  <label for="pasteTextarea" class="sr-only">Paste resume text</label>
+                  <textarea id="pasteTextarea" class="uber-notes u-paste" rows="6" placeholder="Paste your Experience, Skills, and Projects text here. Raw text is never saved or uploaded…"></textarea>
+                  <div class="btn-inline">
+                    <button type="button" class="u-btn u-btn--black u-btn--sm" id="extractPasteBtn">Extract skills</button>
+                    <button type="button" class="u-btn u-btn--gray u-btn--sm" id="clearPasteBtn">Clear</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="u-notice is-hidden" id="importNotice" role="status" aria-live="polite"></div>
+
+              <div class="u-draft is-hidden" id="draftPanel">
+                <div class="section-row">
+                  <div>
+                    <h3 class="sec-title">Review extracted skills</h3>
+                    <p class="sec-sub" id="draftSubtitle"></p>
+                  </div>
+                  <span class="block-hint">Raw text discarded on save</span>
+                </div>
+
+                <div class="tag-group">
+                  <div class="block-head">
+                    <span class="block-label">Skills &amp; tools</span>
+                    <span class="block-hint" id="draftSkillsCount">0</span>
+                  </div>
+                  <div class="chip-wrap" id="draftSkillsList" role="list"></div>
+                  <div class="form-row">
+                    <input type="text" class="u-input" id="draftSkillInput" maxlength="48" placeholder="Add a skill to draft (e.g., Rust)">
+                    <button type="button" class="u-btn u-btn--gray u-btn--sm" id="draftAddSkillBtn">+ Add</button>
+                  </div>
+                </div>
+
+                <div class="tag-group">
+                  <div class="block-head">
+                    <span class="block-label">Projects &amp; focus areas</span>
+                    <span class="block-hint" id="draftProjectsCount">0</span>
+                  </div>
+                  <div class="chip-wrap" id="draftProjectsList" role="list"></div>
+                  <div class="form-row">
+                    <input type="text" class="u-input" id="draftProjectInput" maxlength="48" placeholder="Add a focus area (e.g., Distributed Systems)">
+                    <button type="button" class="u-btn u-btn--gray u-btn--sm" id="draftAddProjectBtn">+ Add</button>
+                  </div>
+                </div>
+
+                <div class="draft-years-row is-hidden" id="draftYearsRow">
+                  <label class="u-check-row">
+                    <input type="checkbox" id="applySuggestedYearsCheck" checked>
+                    <span id="draftYearsLabel"></span>
+                  </label>
+                </div>
+
+                <div class="btn-inline">
+                  <button type="button" class="u-btn u-btn--black u-btn--sm" id="applyDraftBtn">Save to track</button>
+                  <button type="button" class="u-btn u-btn--outline u-btn--sm" id="discardDraftBtn">Discard</button>
                 </div>
               </div>
             </section>
 
-            <section class="aside-quiet-section" id="readinessCard" aria-labelledby="readinessHeading">
-              <div class="sheet-section-row">
-                <h3 class="aside-quiet-heading" id="readinessHeading">Getting started</h3>
-                <span class="sheet-hint" id="readinessRatio">0 of 3</span>
+            <!-- Experience cap -->
+            <section class="surface-section" id="section-limit" aria-labelledby="limitHeading">
+              <div class="section-row">
+                <div>
+                  <h2 class="sec-title" id="limitHeading">Experience cap</h2>
+                  <p class="sec-sub">Automatically hide roles asking for more years than your cap on this track.</p>
+                </div>
+                <span class="u-readout" id="limitReadout">Any</span>
               </div>
-              <div class="warm-progress" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="readinessTrack">
-                <div class="warm-progress-fill" id="readinessFill"></div>
+
+              <div class="limit-row">
+                <div class="u-seg" role="group" aria-label="Experience limit presets">
+                  <button type="button" class="u-seg-btn" data-limit-preset="any">Any</button>
+                  <button type="button" class="u-seg-btn" data-limit-preset="0">0y</button>
+                  <button type="button" class="u-seg-btn" data-limit-preset="2">2y</button>
+                  <button type="button" class="u-seg-btn" data-limit-preset="5">5y</button>
+                  <button type="button" class="u-seg-btn" data-limit-preset="8">8y</button>
+                </div>
+
+                <div class="custom-years">
+                  <label class="form-label" for="customYearsInput">Custom</label>
+                  <input type="number" id="customYearsInput" class="u-num" min="0" max="99" step="1" inputmode="numeric" placeholder="—">
+                  <span class="block-hint">yrs</span>
+                </div>
               </div>
-              <ul class="warm-checklist" id="readinessChecklist">
-                <li class="check-item" id="checkSkills"><span class="check-circle" aria-hidden="true"></span><span>Add your skills</span></li>
-                <li class="check-item" id="checkProjects"><span class="check-circle" aria-hidden="true"></span><span>Add project focus areas</span></li>
-                <li class="check-item" id="checkYears"><span class="check-circle" aria-hidden="true"></span><span>Set an experience cap</span></li>
+            </section>
+
+            <!-- Active tags -->
+            <section class="surface-section" id="section-tags" aria-labelledby="tagsHeading">
+              <div class="section-row">
+                <div>
+                  <h2 class="sec-title" id="tagsHeading">Your skills &amp; focus areas</h2>
+                  <p class="sec-sub">Used to rank and highlight roles across every Ashby board you visit.</p>
+                </div>
+                <span class="u-readout" id="totalTagsBadge">0 skills</span>
+              </div>
+
+              <div class="tag-group">
+                <div class="block-head">
+                  <span class="block-label">Skills &amp; tools</span>
+                  <span class="block-hint" id="savedSkillsCount">0</span>
+                </div>
+                <div class="chip-wrap" id="savedSkillsList" role="list"></div>
+                <p class="empty-inline is-hidden" id="emptySkillsCopy">No skills yet — import a resume above or pick a few below.</p>
+                <div class="form-row">
+                  <input type="text" class="u-input" id="addSkillInput" maxlength="48" placeholder="Add a skill (e.g., TypeScript, PyTorch, Kubernetes)">
+                  <button type="button" class="u-btn u-btn--gray u-btn--sm" id="addSkillBtn">+ Add</button>
+                </div>
+
+                <div class="quick-row" id="quickAddWrap">
+                  <span class="block-hint">Popular:</span>
+                  <div class="quick-list" id="quickAddList"></div>
+                </div>
+              </div>
+
+              <div class="tag-group tag-group--sep">
+                <div class="block-head">
+                  <span class="block-label">Projects &amp; focus areas</span>
+                  <span class="block-hint" id="savedProjectsCount">0</span>
+                </div>
+                <div class="chip-wrap" id="savedProjectsList" role="list"></div>
+                <p class="empty-inline is-hidden" id="emptyProjectsCopy">Add systems, product domains, or themes from your projects.</p>
+                <div class="form-row">
+                  <input type="text" class="u-input" id="addProjectInput" maxlength="48" placeholder="Add a focus area (e.g., Distributed Systems, Evals, RAG)">
+                  <button type="button" class="u-btn u-btn--gray u-btn--sm" id="addProjectBtn">+ Add</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right: Iconic Uber Jet-Black Summary Card + Clean Jump Links -->
+          <aside class="resume-aside" aria-label="Track overview">
+            <section class="black-card">
+              <div class="black-kicker">Active track</div>
+              <div class="black-name" id="spotlightProfileName">Main Profile</div>
+              <div class="black-stat">
+                <span class="black-num" id="spotlightTagCount">0</span>
+                <span class="black-unit">skills &amp; focus areas</span>
+              </div>
+              <p class="black-copy" id="spotlightStatus">Add skills or import a resume to start ranking roles across Ashby boards.</p>
+
+              <div class="black-kv">
+                <div class="black-row"><span>Skills &amp; tools</span><strong id="metricSkills">0</strong></div>
+                <div class="black-row"><span>Focus areas</span><strong id="metricProjects">0</strong></div>
+                <div class="black-row"><span>Experience cap</span><strong id="metricYears">Any</strong></div>
+                <div class="black-row"><span>Saved · Applied</span><strong id="metricTriage">0 · 0</strong></div>
+              </div>
+            </section>
+
+            <section class="aside-block" id="readinessCard" aria-labelledby="readinessHeading">
+              <div class="block-head">
+                <h3 class="sec-title" id="readinessHeading">Setup</h3>
+                <span class="block-hint" id="readinessRatio">0 of 3</span>
+              </div>
+              <div class="u-progress" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="readinessTrack">
+                <div class="u-progress-fill" id="readinessFill"></div>
+              </div>
+              <ul class="u-checklist" id="readinessChecklist">
+                <li class="check-item" id="checkSkills"><span class="check-dot" aria-hidden="true"></span><span>Add your skills</span></li>
+                <li class="check-item" id="checkProjects"><span class="check-dot" aria-hidden="true"></span><span>Add focus areas</span></li>
+                <li class="check-item" id="checkYears"><span class="check-dot" aria-hidden="true"></span><span>Set experience cap</span></li>
               </ul>
             </section>
 
-            <section class="aside-quiet-section" aria-labelledby="workspaceLinksHeading">
-              <h3 class="aside-quiet-heading" id="workspaceLinksHeading">Jump to</h3>
-              <div class="jump-stack">
-                <button type="button" class="jump-link" data-jump-view="matches">
+            <section class="aside-block" aria-labelledby="workspaceLinksHeading">
+              <h3 class="sec-title" id="workspaceLinksHeading">Quick links</h3>
+              <div class="jump-list">
+                <button type="button" class="jump-btn" data-jump-view="matches">
                   <span>Roles for you</span>
-                  <span class="sheet-hint" id="snapMatchesCount">0 roles</span>
+                  <span class="block-hint" id="snapMatchesCount">0 roles</span>
                 </button>
-                <button type="button" class="jump-link" data-jump-view="saved">
-                  <span>Your shortlist</span>
-                  <span class="sheet-hint" id="snapSavedCount">0 saved</span>
+                <button type="button" class="jump-btn" data-jump-view="saved">
+                  <span>Shortlist</span>
+                  <span class="block-hint" id="snapSavedCount">0 saved</span>
                 </button>
-                <button type="button" class="jump-link" data-jump-view="trends">
+                <button type="button" class="jump-btn" data-jump-view="trends">
                   <span>Skills in demand</span>
-                  <span class="sheet-hint" id="snapTrendsCount">0 companies</span>
+                  <span class="block-hint" id="snapTrendsCount">0 companies</span>
                 </button>
               </div>
             </section>
@@ -496,99 +490,87 @@
         </div>
       </section>
 
-      <!-- VIEW 4: INSIGHTS (MARKET TRENDS) -->
+      <!-- VIEW 4: INSIGHTS (SKILLS IN DEMAND) -->
       <section class="view-pane is-hidden" id="view-trends" role="tabpanel" aria-labelledby="navTrends">
-        <div class="editorial-head">
-          <div class="editorial-title-row">
-            <h1 class="editorial-title">Skills in demand</h1>
-            <span class="editorial-sub" id="trendsMeta">Aggregated privately from companies you've browsed</span>
+        <div class="page-head">
+          <div class="page-head-copy">
+            <h1 class="page-title">Skills in demand</h1>
+            <p class="page-sub" id="trendsMeta">Aggregated locally from companies you have visited</p>
           </div>
         </div>
 
-        <div class="filter-strip">
-          <div class="company-chips" id="trendsDomainTabs" role="group" aria-label="Skill category">
-            <button type="button" class="company-chip is-active" data-domain="matching">My track</button>
-            <button type="button" class="company-chip" data-domain="Engineering & AI">Engineering &amp; AI</button>
-            <button type="button" class="company-chip" data-domain="Product & Design">Product &amp; Design</button>
-            <button type="button" class="company-chip" data-domain="GTM & Operations">GTM &amp; Ops</button>
-            <button type="button" class="company-chip" data-domain="All">All</button>
+        <div class="filter-bar">
+          <div class="pill-group" id="trendsDomainTabs" role="group" aria-label="Skill category">
+            <button type="button" class="u-pill is-active" data-domain="matching">My track</button>
+            <button type="button" class="u-pill" data-domain="Engineering & AI">Engineering &amp; AI</button>
+            <button type="button" class="u-pill" data-domain="Product & Design">Product &amp; Design</button>
+            <button type="button" class="u-pill" data-domain="GTM & Operations">GTM &amp; Ops</button>
+            <button type="button" class="u-pill" data-domain="All">All</button>
           </div>
-          <label class="warm-switch-wrap">
-            <input type="checkbox" id="trendsGapsOnly" class="warm-switch">
+          <label class="uber-toggle-wrap">
+            <input type="checkbox" id="trendsGapsOnly" class="uber-switch">
             <span>Only missing skills</span>
           </label>
         </div>
 
-        <div class="empty-paper is-hidden" id="trendsEmpty">
-          <h2 class="empty-heading">No company insights yet</h2>
-          <p class="empty-body">Browse any Ashby careers page and the most-requested skills across those roles will show up here.</p>
+        <div class="empty-box is-hidden" id="trendsEmpty">
+          <h2 class="empty-title">No insights cached yet</h2>
+          <p class="empty-copy">Visit any Ashby careers page to aggregate requested skills locally.</p>
         </div>
 
-        <div class="paper-sheet insights-sheet" id="trendSheet">
+        <div class="white-surface insights-surface" id="trendSheet">
           <div class="trend-grid" id="trendList"></div>
         </div>
       </section>
 
       <!-- VIEW 5: PRIVACY & LOCAL DATA -->
       <section class="view-pane is-hidden" id="view-privacy" role="tabpanel" aria-labelledby="navPrivacy">
-        <div class="editorial-head">
-          <div class="editorial-title-row">
-            <h1 class="editorial-title">Privacy &amp; local data</h1>
-            <span class="editorial-sub">Everything stays on this browser — zero accounts, zero servers, zero uploads</span>
+        <div class="privacy-wrap">
+          <div class="page-head">
+            <div class="page-head-copy">
+              <h1 class="page-title">Privacy &amp; local data</h1>
+              <p class="page-sub">Stored strictly on your device — zero accounts, zero servers, zero uploads</p>
+            </div>
           </div>
-        </div>
 
-        <div class="paper-sheet privacy-sheet">
-          <section class="privacy-section" aria-labelledby="storageBreakdownHeading">
-            <div class="sheet-section-row">
-              <div>
-                <h2 class="card-heading" id="storageBreakdownHeading">Stored on this browser</h2>
-                <p class="card-sub">Saved in <code>chrome.storage.local</code>. Your raw PDF or pasted resume is discarded right after extraction.</p>
+          <div class="white-surface privacy-surface">
+            <section class="surface-section" aria-labelledby="storageBreakdownHeading">
+              <div class="section-row">
+                <div>
+                  <h2 class="sec-title" id="storageBreakdownHeading">Local storage footprint</h2>
+                  <p class="sec-sub">Saved in <code>chrome.storage.local</code>. Raw PDFs and pasted resumes are discarded right after extraction.</p>
+                </div>
+                <span class="u-readout" id="storageTotalLabel">0 B</span>
               </div>
-              <span class="warm-readout" id="storageTotalLabel">0 B</span>
-            </div>
 
-            <div class="privacy-rows">
-              <div class="privacy-row">
-                <span>Your tracks &amp; skills</span>
-                <strong id="bytesProfiles">0 B</strong>
+              <div class="kv-rows">
+                <div class="kv-row"><span>Your tracks &amp; skills</span><strong id="bytesProfiles">0 B</strong></div>
+                <div class="kv-row"><span>Shortlist &amp; personal notes</span><strong id="bytesTriage">0 B</strong></div>
+                <div class="kv-row"><span>Visited company roles</span><strong id="bytesIndex">0 B</strong></div>
+                <div class="kv-row"><span>Skill demand insights</span><strong id="bytesTrends">0 B</strong></div>
               </div>
-              <div class="privacy-row">
-                <span>Shortlist &amp; personal notes</span>
-                <strong id="bytesTriage">0 B</strong>
-              </div>
-              <div class="privacy-row">
-                <span>Visited company roles</span>
-                <strong id="bytesIndex">0 B</strong>
-              </div>
-              <div class="privacy-row">
-                <span>Skill demand insights</span>
-                <strong id="bytesTrends">0 B</strong>
-              </div>
-            </div>
 
-            <div class="inline-actions">
-              <button type="button" class="tactile-btn tactile-btn--cream tactile-btn--sm" id="clearCacheBtn">Clear visited company cache</button>
-            </div>
-          </section>
+              <div class="btn-inline">
+                <button type="button" class="u-btn u-btn--gray u-btn--sm" id="clearCacheBtn">Clear visited company cache</button>
+              </div>
+            </section>
 
-          <section class="privacy-section privacy-section--danger" aria-labelledby="dangerResetHeading">
-            <div>
-              <h2 class="card-heading" id="dangerResetHeading">Start fresh</h2>
-              <p class="card-sub">Remove all tracks, shortlisted roles, notes, and cached companies from this browser.</p>
-            </div>
-            <div class="inline-actions">
-              <button type="button" class="tactile-btn tactile-btn--danger tactile-btn--sm" id="resetBtn">Delete all local data</button>
-              <button type="button" class="tactile-btn tactile-btn--ghost tactile-btn--sm is-hidden" id="cancelResetBtn">Cancel</button>
-            </div>
-            <p class="reset-confirm-copy is-hidden" id="resetConfirmCopy">
-              This will clear all tracks, shortlisted roles, private notes, and cached boards. Click confirm to continue.
-            </p>
-          </section>
+            <section class="surface-section surface-section--muted" aria-labelledby="dangerResetHeading">
+              <h2 class="sec-title" id="dangerResetHeading">Reset all data</h2>
+              <p class="sec-sub">Permanently remove all tracks, shortlisted roles, private notes, and cached companies from this browser.</p>
+              <div class="btn-inline">
+                <button type="button" class="u-btn u-btn--danger u-btn--sm" id="resetBtn">Delete all local data</button>
+                <button type="button" class="u-btn u-btn--outline u-btn--sm is-hidden" id="cancelResetBtn">Cancel</button>
+              </div>
+              <p class="reset-confirm-copy is-hidden" id="resetConfirmCopy">
+                This will clear all tracks, shortlisted roles, notes, and cached boards. Click confirm to proceed.
+              </p>
+            </section>
+          </div>
         </div>
       </section>
 
-      <footer class="quiet-footer">
+      <footer class="app-footer">
         <span id="sidebarSummary">Main Profile · 0 skills</span>
         <span>Private to this browser · AshbyFilter v0.4.0</span>
       </footer>

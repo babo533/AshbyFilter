@@ -1,17 +1,10 @@
 /* ==========================================================================
-   AshbyFilter Popup — Unified Sunlit Warm-Paper Artifact
-   Offline bundled Fraunces + Plus Jakarta Sans, single tactile cotton-paper
-   surface, sunlit header band, recessed stat tray, flush hairline sections,
-   quiet warm footer — zero-scroll <=555px height even with 2+ tracks.
+   AshbyFilter Popup — Uber × Airbnb Slick Marketplace
+   Jet-black #000000 top bar · Pure #FFFFFF unified body · Crisp #EBEBEB
+   hairlines · #F3F3F3 recessed controls · Solid #000000 active pills/CTAs/
+   switches · #05944F green accent · Offline Plus Jakarta Sans only ·
+   Zero-scroll <=550px height even with 2–3 tracks.
    ========================================================================== */
-
-@font-face {
-  font-family: "Fraunces";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("../fonts/fraunces-latin-500-normal.woff2") format("woff2");
-}
 
 @font-face {
   font-family: "Plus Jakarta Sans";
@@ -46,38 +39,23 @@
 }
 
 :root {
-  --paper: #fffefa;
-  --paper-warm: #f8f4ec;
-  --paper-tint: #f3ede3;
-  --tray: #f4efe6;
-  --recessed: #efeae0;
-  --footer-bg: #f9f5ed;
+  --bg: #ffffff;
+  --black: #000000;
+  --black-hover: #1f1f1f;
+  --ink: #111111;
+  --ink-sec: #484848;
+  --ink-muted: #595959;
 
-  --clay: #c46845;
-  --clay-hover: #ad5635;
-  --clay-soft: #efc9b4;
-  --clay-soft-ink: #5b2613;
-  --clay-wash: #f9e8dd;
-  --clay-ink: #7d3920;
+  --gray-50: #f7f7f7;
+  --gray-100: #f3f3f3;
+  --gray-150: #ebebeb;
+  --gray-200: #e8e8e8;
+  --gray-divider: #e2e2e2;
+  --switch-off: #d4d4d4;
 
-  --espresso: #433c36;
-  --espresso-top: #4c443d;
-  --espresso-bottom: #38322c;
-  --espresso-hover-top: #3e3731;
-  --espresso-hover-bottom: #2b2621;
-  --espresso-ink: #fffefa;
+  --green: #05944f;
+  --green-ink: #04723d;
 
-  --ink: #231e1a;
-  --ink-sec: #574f47;
-  --ink-muted: #665d54;
-  --ink-footer: #70675e;
-
-  --hairline: rgba(114, 98, 82, 0.11);
-  --line: rgba(114, 98, 82, 0.13);
-  --line-mid: rgba(114, 98, 82, 0.16);
-  --line-strong: rgba(114, 98, 82, 0.24);
-
-  --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   color-scheme: light;
@@ -99,97 +77,100 @@ body {
   padding: 0;
   min-width: 344px;
   width: 100%;
-  background: #fffefa;
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.4;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-body {
-  position: relative;
-}
-
-/* Subtle cotton-paper grain overlay across the entire unified sheet */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 50;
-  opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
 .popup {
-  position: relative;
-  z-index: 1;
   width: 100%;
   display: flex;
   flex-direction: column;
+  background: var(--bg);
 }
 
 /* ==========================================================================
-   Top Sunlit Warm Header Band
+   Jet-Black #000000 Top Bar (46px)
    ========================================================================== */
 
-.hero-band {
+.topbar {
+  height: 46px;
+  padding: 0 16px;
+  background: var(--black);
+  color: #ffffff;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 13px 16px 12px;
-  background-color: #f8efe2;
-  background-image: linear-gradient(180deg, #f8efe2 0%, #fffefa 100%);
-  border-bottom: 1px solid var(--line);
-}
-
-.brand-bar {
-  display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
   min-width: 0;
 }
 
-.brand-funnel {
+.brand-mark {
   display: block;
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  color: var(--clay);
-  transform: translateY(0.5px);
+  width: 20px;
+  height: 20px;
 }
 
 .brand-wordmark {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 17px;
-  font-weight: 500;
-  font-variation-settings: "opsz" 24;
-  letter-spacing: -0.02em;
-  color: var(--clay-ink);
-  line-height: 1.15;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  line-height: 1;
 }
 
 .version {
   font-size: 11px;
   font-weight: 500;
-  color: var(--ink-muted);
+  color: rgba(255, 255, 255, 0.65);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.005em;
 }
 
-.track-block {
+/* ==========================================================================
+   Unified #FFFFFF Hairline Sections
+   ========================================================================== */
+
+.section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-top: 2px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--gray-150);
+}
+
+.section--track {
+  padding: 12px 16px;
+  gap: 7px;
+}
+
+.section--limit {
+  padding: 11px 16px;
+  gap: 6px;
+}
+
+.section--prefs {
+  padding: 10px 16px;
+  gap: 5px;
+}
+
+.section--boards {
+  padding: 10px 16px;
+  gap: 6px;
+  border-bottom: 0;
 }
 
 .section-head {
@@ -202,20 +183,30 @@ body::before {
 .section-title {
   margin: 0;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--ink);
   line-height: 1.25;
 }
 
-.clay-readout {
+/* ==========================================================================
+   Your Track Section
+   ========================================================================== */
+
+.track-top {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.status-badge {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid rgba(114, 98, 82, 0.13);
-  background: var(--paper-tint);
+  background: var(--gray-100);
   color: var(--ink-muted);
   font-size: 11px;
   font-weight: 600;
@@ -223,58 +214,63 @@ body::before {
   white-space: nowrap;
 }
 
-.clay-readout.is-active {
-  background: var(--clay-wash);
-  border-color: rgba(196, 104, 69, 0.24);
-  color: var(--clay-ink);
+.status-badge.is-active {
+  background: var(--gray-100);
+  color: var(--ink);
+  font-weight: 700;
 }
 
-/* Compact Multi-Track Selector */
+.status-badge.is-active::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+/* Multi-Track Pill Selector */
 .profile-switcher {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  padding-top: 1px;
 }
 
 .profile-btn {
   appearance: none;
-  height: 23px;
-  padding: 0 9px;
+  height: 24px;
+  padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid var(--line-mid);
-  background: rgba(255, 254, 250, 0.78);
+  border: 0;
+  background: var(--gray-100);
   color: var(--ink-sec);
   font: inherit;
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   cursor: pointer;
-  transition: background 130ms ease, color 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+  transition: background 120ms ease, color 120ms ease;
 }
 
 .profile-btn:hover {
-  background: var(--paper);
-  color: var(--ink);
-  border-color: var(--line-strong);
+  background: var(--gray-200);
+  color: var(--black);
 }
 
 .profile-btn.is-active {
-  background: var(--clay-soft);
-  border-color: rgba(196, 104, 69, 0.36);
-  color: var(--clay-soft-ink);
-  font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: var(--black);
+  color: #ffffff;
 }
 
 .profile-btn.is-active:hover {
-  background: #e9bca3;
-  border-color: rgba(196, 104, 69, 0.46);
-  color: var(--clay-soft-ink);
+  background: var(--black-hover);
+  color: #ffffff;
 }
 
 .profile-summary {
   margin: 0;
   font-size: 12px;
+  font-weight: 500;
   color: var(--ink-sec);
   line-height: 1.3;
   white-space: nowrap;
@@ -283,57 +279,43 @@ body::before {
   font-variant-numeric: tabular-nums;
 }
 
-/* Full-Width Tactile Beveled Warm-Espresso CTA */
+/* Full-Width Solid Black CTA */
 .cta-btn {
   appearance: none;
   width: 100%;
-  height: 32px;
+  height: 36px;
   padding: 0 14px;
   border-radius: 9px;
-  border: 1px solid rgba(35, 30, 26, 0.2);
-  background-color: var(--espresso);
-  background-image: linear-gradient(180deg, var(--espresso-top) 0%, var(--espresso-bottom) 100%);
-  color: var(--espresso-ink);
+  border: 0;
+  background: var(--black);
+  color: #ffffff;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 2px 6px rgba(45, 34, 22, 0.16);
-  transition: background-color 130ms ease, transform 110ms ease, box-shadow 130ms ease;
+  transition: background 120ms ease, transform 90ms ease;
 }
 
 .cta-btn:hover {
-  background-color: var(--espresso-hover-bottom);
-  background-image: linear-gradient(180deg, var(--espresso-hover-top) 0%, var(--espresso-hover-bottom) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 3px 9px rgba(45, 34, 22, 0.22);
+  background: var(--black-hover);
 }
 
 .cta-btn:active {
-  transform: translateY(0.5px);
-  box-shadow:
-    inset 0 1px 2px rgba(20, 15, 10, 0.26),
-    0 1px 2px rgba(45, 34, 22, 0.12);
+  background: var(--black);
+  transform: scale(0.99);
 }
 
-/* Recessed Warm-Parchment 3-Column Stat Tray */
+/* Recessed #F3F3F3 3-Column Stat Tray */
 .metric-tray {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  background: var(--tray);
-  border: 1px solid rgba(114, 98, 82, 0.14);
+  background: var(--gray-100);
   border-radius: 9px;
   overflow: hidden;
-  box-shadow:
-    inset 0 1px 2px rgba(45, 34, 22, 0.055),
-    0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .metric-btn {
@@ -349,55 +331,52 @@ body::before {
   color: var(--ink);
   font: inherit;
   cursor: pointer;
-  transition: background 130ms ease, color 130ms ease;
+  transition: background 120ms ease;
 }
 
 .metric-btn + .metric-btn {
-  border-left: 1px solid rgba(114, 98, 82, 0.14);
+  border-left: 1px solid var(--gray-divider);
 }
 
 .metric-btn:hover {
-  background: rgba(255, 254, 250, 0.62);
+  background: var(--gray-200);
 }
 
 .metric-btn:active {
-  background: rgba(235, 228, 215, 0.72);
+  background: #dedede;
 }
 
 .metric-val {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
-  transition: color 130ms ease;
-}
-
-.metric-btn:hover .metric-val {
-  color: var(--clay-ink);
 }
 
 .metric-label {
   font-size: 10.5px;
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.2;
   color: var(--ink-muted);
 }
 
 /* ==========================================================================
-   Flush Hairline-Separated Warm-Paper Sections
+   Experience Cap Controls
    ========================================================================== */
 
-.paper-section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 11px 16px;
-  background: transparent;
-  border-bottom: 1px solid var(--hairline);
+.limit-readout {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* Experience Cap Controls */
+.limit-readout.is-active {
+  color: var(--green-ink);
+}
+
 .limit-controls {
   display: flex;
   align-items: center;
@@ -409,19 +388,21 @@ body::before {
   align-items: center;
   width: 72px;
   height: 30px;
-  padding: 0 6px 0 9px;
+  padding: 0 6px 0 10px;
   border-radius: 8px;
-  border: 1px solid var(--line-strong);
-  background: var(--paper-warm);
-  box-shadow: inset 0 1px 2px rgba(45, 34, 22, 0.045);
+  border: 1.5px solid transparent;
+  background: var(--gray-100);
   flex-shrink: 0;
-  transition: border-color 130ms ease, background 130ms ease, box-shadow 130ms ease;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.input-box:hover {
+  background: #ececec;
 }
 
 .input-box:focus-within {
-  border-color: var(--clay);
-  background: var(--paper);
-  box-shadow: 0 0 0 3px rgba(196, 104, 69, 0.13);
+  border-color: var(--black);
+  background: var(--bg);
 }
 
 .input-box input {
@@ -433,7 +414,7 @@ body::before {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   width: 100%;
   min-width: 0;
@@ -457,6 +438,7 @@ body::before {
   background: transparent;
   color: var(--ink-muted);
   font-size: 14px;
+  font-weight: 600;
   line-height: 1;
   padding: 0 2px;
   cursor: pointer;
@@ -464,10 +446,10 @@ body::before {
 }
 
 .clear-btn:hover {
-  color: var(--ink);
+  color: var(--black);
 }
 
-/* Recessed Warm Segmented Bar with Elevated Ivory Thumb */
+/* Recessed #F3F3F3 Segmented Bar with Solid #000000 Active Thumb */
 .segmented {
   flex: 1 1 auto;
   display: grid;
@@ -476,9 +458,7 @@ body::before {
   height: 30px;
   padding: 3px;
   border-radius: 8px;
-  border: 1px solid rgba(114, 98, 82, 0.13);
-  background: var(--recessed);
-  box-shadow: inset 0 1px 2px rgba(45, 34, 22, 0.05);
+  background: var(--gray-100);
 }
 
 .seg-btn {
@@ -489,28 +469,33 @@ body::before {
   color: var(--ink-sec);
   font-family: var(--font-sans);
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   padding: 0;
   cursor: pointer;
-  transition: background 130ms ease, color 130ms ease, box-shadow 130ms ease;
+  transition: background 120ms ease, color 120ms ease;
 }
 
 .seg-btn:hover {
-  background: rgba(255, 254, 250, 0.52);
-  color: var(--ink);
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--black);
 }
 
 .seg-btn.is-active {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--black);
+  color: #ffffff;
   font-weight: 600;
-  box-shadow:
-    0 1px 2px rgba(45, 34, 22, 0.12),
-    0 0 0 0.5px rgba(114, 98, 82, 0.1);
 }
 
-/* Preferences & Warm Terracotta Switches */
+.seg-btn.is-active:hover {
+  background: var(--black-hover);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Preferences & Uber Black Switches
+   ========================================================================== */
+
 .pref-list {
   display: flex;
   flex-direction: column;
@@ -521,7 +506,7 @@ body::before {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 3px 0;
+  padding: 2px 0;
   cursor: pointer;
   user-select: none;
 }
@@ -535,16 +520,9 @@ body::before {
 }
 
 .toggle-row + .toggle-row {
-  border-top: 1px solid rgba(114, 98, 82, 0.09);
-  margin-top: 4px;
+  border-top: 1px solid var(--gray-150);
+  margin-top: 5px;
   padding-top: 6px;
-}
-
-.toggle-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
 }
 
 .toggle-label {
@@ -554,13 +532,7 @@ body::before {
   line-height: 1.25;
 }
 
-.toggle-help {
-  font-size: 11px;
-  color: var(--ink-muted);
-  line-height: 1.25;
-}
-
-.warm-switch {
+.uber-switch {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
@@ -568,38 +540,38 @@ body::before {
   height: 20px;
   margin: 0;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: #e5dfd5;
-  box-shadow: inset 0 1px 2px rgba(45, 34, 22, 0.08);
+  border: 0;
+  background: var(--switch-off);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 160ms ease, border-color 160ms ease;
+  transition: background 150ms ease;
 }
 
-.warm-switch::after {
+.uber-switch::after {
   content: "";
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
-  background: var(--paper);
-  box-shadow: 0 1px 3px rgba(45, 34, 22, 0.22);
-  transition: transform 160ms ease;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 150ms ease;
 }
 
-.warm-switch:checked {
-  background: var(--clay);
-  border-color: var(--clay);
-  box-shadow: inset 0 1px 2px rgba(91, 38, 19, 0.18);
+.uber-switch:checked {
+  background: var(--black);
 }
 
-.warm-switch:checked::after {
+.uber-switch:checked::after {
   transform: translateX(16px);
 }
 
-/* Explore Companies 3x2 Warm Grid */
+/* ==========================================================================
+   Explore Companies 3×2 Grid
+   ========================================================================== */
+
 .board-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -613,57 +585,60 @@ body::before {
   height: 26px;
   padding: 0 9px;
   border-radius: 8px;
-  border: 1px solid rgba(114, 98, 82, 0.13);
-  background: var(--paper-warm);
+  background: var(--gray-100);
   color: var(--ink);
   text-decoration: none;
   font-size: 11.5px;
-  font-weight: 500;
-  transition: background 130ms ease, border-color 130ms ease, color 130ms ease;
+  font-weight: 600;
+  transition: background 120ms ease, color 120ms ease;
 }
 
 .board-link:hover {
-  background: var(--clay-wash);
-  border-color: rgba(196, 104, 69, 0.28);
-  color: var(--clay-ink);
+  background: var(--gray-200);
+  color: var(--black);
 }
 
 .board-arrow {
   font-size: 10.5px;
   color: var(--ink-muted);
-  transition: color 130ms ease, transform 130ms ease;
+  transition: color 120ms ease, transform 120ms ease;
 }
 
 .board-link:hover .board-arrow {
-  color: var(--clay-ink);
+  color: var(--black);
   transform: translate(1px, -1px);
 }
 
-/* Focus Accessibility */
+/* ==========================================================================
+   Focus Accessibility
+   ========================================================================== */
+
 .profile-btn:focus-visible,
 .cta-btn:focus-visible,
 .seg-btn:focus-visible,
 .clear-btn:focus-visible,
-.warm-switch:focus-visible,
+.uber-switch:focus-visible,
 .board-link:focus-visible {
-  outline: 2px solid var(--clay);
+  outline: 2px solid var(--black);
   outline-offset: 2px;
 }
 
 .metric-btn:focus-visible {
-  outline: 2px solid var(--clay);
+  outline: 2px solid var(--black);
   outline-offset: -2px;
 }
 
 /* ==========================================================================
-   Quiet Warm-Tinted Footer Band
+   Footer Band
    ========================================================================== */
 
 .footer {
-  background: var(--footer-bg);
+  background: var(--gray-50);
   padding: 8px 16px;
+  border-top: 1px solid var(--gray-150);
   text-align: center;
-  font-size: 11.5px;
+  font-size: 11px;
+  font-weight: 500;
   line-height: 1.3;
-  color: var(--ink-footer);
+  color: var(--ink-muted);
 }
