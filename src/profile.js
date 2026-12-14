@@ -20,7 +20,6 @@ import {
 import { MAX_PDF_BYTES, MAX_PDF_PAGES, extractTextFromPdf } from './core/pdf.mjs';
 
 const STUDIO_TAB_KEY = 'ashbyFilterStudioTab';
-const STUDIO_THEME_KEY = 'ashbyFilterStudioTheme';
 const CANONICAL_BY_KEY = new Map(SKILL_CATALOG.map(s => [s.name.toLowerCase(), s.name]));
 
 const KNOWN_BOARDS = {
@@ -36,6 +35,18 @@ const KNOWN_BOARDS = {
   langchain: 'LangChain',
 };
 
+const BADGE_TONES = ['clay', 'sage', 'slate', 'amber', 'plum'];
+const KNOWN_BADGE_TONES = {
+  openai: 'clay',
+  ramp: 'slate',
+  modal: 'sage',
+  perplexity: 'plum',
+  linear: 'slate',
+  notion: 'amber',
+};
+
+const VALID_VIEWS = new Set(['matches', 'saved', 'profiles', 'trends', 'privacy']);
+
 function formatBoardName(slug) {
   const s = String(slug || '').trim();
   if (!s) return '';
@@ -44,22 +55,36 @@ function formatBoardName(slug) {
   return s.replace(/(^|[-_.\s]+)([a-z])/g, (_, sep, ch) => (sep ? ' ' : '') + ch.toUpperCase());
 }
 
-const VIEW_META = {
-  matches: { title: 'Matches' },
-  saved: { title: 'Tracked' },
-  profiles: { title: 'Profiles' },
-  trends: { title: 'Trends' },
-  privacy: { title: 'Privacy' },
-};
+function companyBadgeInfo(boardName) {
+  const letter = formatBoardName(boardName).slice(0, 1).toUpperCase() || 'A';
+  const key = String(boardName || '').trim().toLowerCase();
+  if (KNOWN_BADGE_TONES[key]) {
+    return { letter, tone: KNOWN_BADGE_TONES[key] };
+  }
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return { letter, tone: BADGE_TONES[hash % BADGE_TONES.length] };
+}
 
-const TRIAGE_BUCKET_LABEL = {
-  saved: 'Saved',
-  applied: 'Applied',
-  dismissed: 'Dismissed',
-};
+function fitPhrase(score, jdCount) {
+  const n = Number(score) || 0;
+  const total = Number(jdCount) || 0;
+  const strong = n >= 4 || (n >= 3 && total >= 4 && n / total >= 0.5);
+  if (strong) {
+    return { text: `Great fit · ${n} skills`, strong: true };
+  }
+  if (n >= 3) {
+    return { text: `Strong overlap · ${n} skills`, strong: false };
+  }
+  if (n >= 1) {
+    return { text: `Good match · ${n} ${n === 1 ? 'skill' : 'skills'}`, strong: false };
+  }
+  return { text: '', strong: false };
+}
 
 const state = {
-  theme: 'dark',
   profilesState: normalizeProfilesState(null),
   triage: {},
   trends: null,
@@ -74,7 +99,6 @@ const state = {
   selectedTriageKey: null,
   visibleMatches: [],
   visibleTriageEntries: [],
-  openMatchesCount: 0,
   trendsDomain: 'matching',
   trendsGapsOnly: false,
   importExpandedOverride: null,
@@ -85,20 +109,17 @@ const state = {
 };
 
 const el = {
-  viewTitle: document.getElementById('viewTitle'),
-  topbarTelemetry: document.getElementById('topbarTelemetry'),
-  topbarSearchWrap: document.getElementById('topbarSearchWrap'),
-  topbarYoeWrap: document.getElementById('topbarYoeWrap'),
-  topbarYoeLabel: document.getElementById('topbarYoeLabel'),
+  // Top navigation & footer
+  brandHomeLink: document.getElementById('brandHomeLink'),
   headerProfileSelect: document.getElementById('headerProfileSelect'),
   syncBadge: document.getElementById('syncBadge'),
-  themeToggleBtn: document.getElementById('themeToggleBtn'),
   sidebarSummary: document.getElementById('sidebarSummary'),
   navMatchesCount: document.getElementById('navMatchesCount'),
   navSavedCount: document.getElementById('navSavedCount'),
   navProfilesCount: document.getElementById('navProfilesCount'),
 
-  // Matches view
+  // View 1: For You (matches)
+  topbarYoeLabel: document.getElementById('topbarYoeLabel'),
   matchesBoardPills: document.getElementById('matchesBoardPills'),
   matchesSearchInput: document.getElementById('matchesSearchInput'),
   matchesRespectYoe: document.getElementById('matchesRespectYoe'),
@@ -110,7 +131,7 @@ const el = {
   crossBoardList: document.getElementById('crossBoardList'),
   matchesInspectorEmpty: document.getElementById('matchesInspectorEmpty'),
   matchesInspectorContent: document.getElementById('matchesInspectorContent'),
-  inspCrumb: document.getElementById('inspCrumb'),
+  inspCompanyBadge: document.getElementById('inspCompanyBadge'),
   inspOpenLink: document.getElementById('inspOpenLink'),
   inspTitle: document.getElementById('inspTitle'),
   inspMeta: document.getElementById('inspMeta'),
@@ -120,12 +141,18 @@ const el = {
   inspMatchedChips: document.getElementById('inspMatchedChips'),
   inspMissingSection: document.getElementById('inspMissingSection'),
   inspMissingChips: document.getElementById('inspMissingChips'),
+  inspFacts: document.getElementById('inspFacts'),
+  inspTeamRow: document.getElementById('inspTeamRow'),
+  inspTeamVal: document.getElementById('inspTeamVal'),
+  inspLocRow: document.getElementById('inspLocRow'),
+  inspLocVal: document.getElementById('inspLocVal'),
   inspNotesInput: document.getElementById('inspNotesInput'),
   inspSaveBtn: document.getElementById('inspSaveBtn'),
   inspAppliedBtn: document.getElementById('inspAppliedBtn'),
   inspDismissBtn: document.getElementById('inspDismissBtn'),
 
-  // Saved & Applied view
+  // View 2: Shortlist (saved)
+  shortlistSubtitle: document.getElementById('shortlistSubtitle'),
   countTabSaved: document.getElementById('countTabSaved'),
   countTabApplied: document.getElementById('countTabApplied'),
   countTabDismissed: document.getElementById('countTabDismissed'),
@@ -138,7 +165,7 @@ const el = {
   triageList: document.getElementById('triageList'),
   triageInspectorEmpty: document.getElementById('triageInspectorEmpty'),
   triageInspectorContent: document.getElementById('triageInspectorContent'),
-  triageInspCrumb: document.getElementById('triageInspCrumb'),
+  triageInspCompanyBadge: document.getElementById('triageInspCompanyBadge'),
   triageInspOpenLink: document.getElementById('triageInspOpenLink'),
   triageInspTitle: document.getElementById('triageInspTitle'),
   triageInspMeta: document.getElementById('triageInspMeta'),
@@ -151,7 +178,7 @@ const el = {
   triageInspNotesInput: document.getElementById('triageInspNotesInput'),
   triageInspFooter: document.getElementById('triageInspFooter'),
 
-  // Profiles view
+  // View 3: Resume & tracks (profiles)
   profileTabs: document.getElementById('profileTabs'),
   newProfileBtn: document.getElementById('newProfileBtn'),
   profileNameInput: document.getElementById('profileNameInput'),
@@ -219,13 +246,14 @@ const el = {
   snapSavedCount: document.getElementById('snapSavedCount'),
   snapTrendsCount: document.getElementById('snapTrendsCount'),
 
-  // Trends view
+  // View 4: Insights (trends)
   trendsGapsOnly: document.getElementById('trendsGapsOnly'),
   trendsMeta: document.getElementById('trendsMeta'),
   trendsEmpty: document.getElementById('trendsEmpty'),
+  trendSheet: document.getElementById('trendSheet'),
   trendList: document.getElementById('trendList'),
 
-  // Privacy view
+  // View 5: Privacy
   storageTotalLabel: document.getElementById('storageTotalLabel'),
   bytesProfiles: document.getElementById('bytesProfiles'),
   bytesTriage: document.getElementById('bytesTriage'),
@@ -272,22 +300,10 @@ function safeExternalUrl(url) {
   return '#';
 }
 
-function applyTheme(theme) {
-  const next = theme === 'light' ? 'light' : 'dark';
-  state.theme = next;
-  document.documentElement.setAttribute('data-theme', next);
-  if (el.themeToggleBtn) {
-    el.themeToggleBtn.setAttribute('aria-pressed', String(next === 'light'));
-    el.themeToggleBtn.title = next === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode';
-  }
-}
-
 function flashSavedBadge(text = 'Saved') {
   el.syncBadge.textContent = text;
-  el.syncBadge.classList.add('is-saved');
   clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(() => {
-    el.syncBadge.classList.remove('is-saved');
     el.syncBadge.textContent = '';
   }, 2000);
 }
@@ -328,36 +344,11 @@ function computeStorageFootprint() {
   };
 }
 
-function updateTopbarTelemetry() {
-  if (state.activeView === 'privacy') {
-    const { total } = computeStorageFootprint();
-    el.topbarTelemetry.textContent = `Local storage · ${formatBytes(total)} · 0 external calls`;
-    return;
-  }
-
-  if (state.activeView === 'trends' && Array.isArray(state.trends?.topTerms) && state.trends.topTerms.length > 0) {
-    const boardsCount = state.trends.boardCount || 1;
-    const jobsAnalyzed = state.trends.totalJobsAnalyzed || 0;
-    el.topbarTelemetry.textContent = `${jobsAnalyzed} role${jobsAnalyzed === 1 ? '' : 's'} · ${boardsCount} board${boardsCount === 1 ? '' : 's'}`;
-    return;
-  }
-
-  const triageEntries = Object.values(state.triage);
-  const savedCnt = triageEntries.filter(e => e.status === 'saved').length;
-  const appliedCnt = triageEntries.filter(e => e.status === 'applied').length;
-  el.topbarTelemetry.textContent = `${state.openMatchesCount} open · ${savedCnt} saved · ${appliedCnt} applied`;
-}
-
 function setView(viewName) {
-  if (!VIEW_META[viewName]) viewName = 'profiles';
+  if (!VALID_VIEWS.has(viewName)) viewName = 'profiles';
   state.activeView = viewName;
-  el.viewTitle.textContent = VIEW_META[viewName].title;
 
-  const isMatches = viewName === 'matches';
-  el.topbarSearchWrap.classList.toggle('is-hidden', !isMatches);
-  el.topbarYoeWrap.classList.toggle('is-hidden', !isMatches);
-
-  document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+  document.querySelectorAll('.top-tab[data-view], #navPrivacy[data-view]').forEach(btn => {
     const active = btn.dataset.view === viewName;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
@@ -365,7 +356,6 @@ function setView(viewName) {
   document.querySelectorAll('.view-pane').forEach(pane => {
     pane.classList.toggle('is-hidden', pane.id !== `view-${viewName}`);
   });
-  updateTopbarTelemetry();
 }
 
 async function persistProfiles(nextState, badgeText = 'Saved') {
@@ -460,21 +450,67 @@ function setRoleTriageStatus(meta, nextStatus) {
       : nextStatus === 'applied'
         ? 'Applied'
         : nextStatus === 'dismissed'
-          ? 'Dismissed'
+          ? 'Passed'
           : 'Restored';
   void persistTriage(nextMap, label);
 }
 
+function saveMatchNote(key, rawValue) {
+  if (!key) return;
+  const noteText = String(rawValue ?? '').trim().slice(0, 280);
+  const prev = state.triage[key];
+  if (!prev && !noteText) return;
+  if (prev && (prev.note || '') === noteText) return;
+  const now = new Date().toISOString();
+  const nextMap = { ...state.triage };
+  if (prev) {
+    nextMap[key] = {
+      ...prev,
+      status: prev.status ?? null,
+      viewedAt: prev.viewedAt || (prev.status ? null : now),
+      note: noteText,
+      updatedAt: now,
+    };
+  } else {
+    const row = state.visibleMatches.find(r => r.triageKey === key);
+    if (!row) return;
+    nextMap[key] = {
+      status: null,
+      viewedAt: now,
+      savedAt: null,
+      appliedAt: null,
+      dismissedAt: null,
+      updatedAt: now,
+      note: noteText,
+      meta: buildMatchMetaPayload(row),
+    };
+  }
+  void persistTriage(nextMap, 'Note saved');
+}
+
+function saveTriageNote(key, rawValue) {
+  if (!key || !state.triage[key]) return;
+  const noteText = String(rawValue ?? '').trim().slice(0, 280);
+  if ((state.triage[key].note || '') === noteText) return;
+  const nextMap = { ...state.triage };
+  nextMap[key] = {
+    ...nextMap[key],
+    note: noteText,
+    updatedAt: new Date().toISOString(),
+  };
+  void persistTriage(nextMap, 'Note saved');
+}
+
 function formatRoleYoe(exp) {
   if (!exp || exp.kind === 'unspecified') return '';
-  if (exp.kind === 'review') return 'Review YOE';
+  if (exp.kind === 'review') return 'Experience varies';
   let range = exp.upperBoundOnly && exp.maximum !== null ? `≤${exp.maximum}` : String(exp.minimum ?? '');
   if (!exp.upperBoundOnly && exp.maximum !== null) {
     range += `–${exp.maximum}${exp.openEnded ? '+' : ''}`;
   } else if (!exp.upperBoundOnly && exp.openEnded) {
     range += '+';
   }
-  return exp.kind === 'preferred' ? `${range} YOE pref.` : `${range} YOE`;
+  return exp.kind === 'preferred' ? `${range} yrs pref.` : `${range} yrs`;
 }
 
 function computeCrossBoardMatches() {
@@ -482,9 +518,8 @@ function computeCrossBoardMatches() {
   const skillSet = new Set(profile.skills.map(s => s.toLowerCase()));
   const projectSet = new Set(profile.projectTags.map(p => p.toLowerCase()));
   const hasTags = skillSet.size + projectSet.size > 0;
-  const boardsObj = state.boardIndex?.boards && typeof state.boardIndex.boards === 'object'
-    ? state.boardIndex.boards
-    : {};
+  const boardsObj =
+    state.boardIndex?.boards && typeof state.boardIndex.boards === 'object' ? state.boardIndex.boards : {};
 
   const rows = [];
   for (const boardEntry of Object.values(boardsObj)) {
@@ -600,52 +635,6 @@ function buildMatchMetaPayload(row) {
   };
 }
 
-function buildMatchCell(score, jdKeywordCount) {
-  const cell = document.createElement('span');
-  cell.className = 'cell-match';
-
-  if (!score || score <= 0) {
-    const scoreText = document.createElement('span');
-    scoreText.className = 'score-text';
-    const dash = document.createElement('span');
-    dash.className = 'score-denom';
-    dash.textContent = '—';
-    scoreText.appendChild(dash);
-    cell.appendChild(scoreText);
-    return cell;
-  }
-
-  const scoreText = document.createElement('span');
-  scoreText.className = 'score-text';
-  const numSpan = document.createElement('span');
-  numSpan.className = 'score-num';
-  numSpan.textContent = String(score);
-  scoreText.appendChild(numSpan);
-  if (jdKeywordCount > 0) {
-    const denomSpan = document.createElement('span');
-    denomSpan.className = 'score-denom';
-    denomSpan.textContent = `/${jdKeywordCount}`;
-    scoreText.appendChild(denomSpan);
-  }
-
-  const denom = jdKeywordCount > 0 ? jdKeywordCount : Math.max(score, 8);
-  const filled = Math.min(8, Math.max(1, Math.round((score / denom) * 8)));
-  const strong =
-    score >= 4 || (score >= 3 && jdKeywordCount >= 4 && score / jdKeywordCount >= 0.5);
-
-  const meter = document.createElement('span');
-  meter.className = strong ? 'signal-meter is-strong' : 'signal-meter';
-  meter.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 8; i++) {
-    const bar = document.createElement('span');
-    bar.className = i < filled ? 'signal-bar is-on' : 'signal-bar';
-    meter.appendChild(bar);
-  }
-
-  cell.append(scoreText, meter);
-  return cell;
-}
-
 function buildChip(label, variantClass, onRemove) {
   const chip = document.createElement('span');
   chip.className = variantClass ? `chip ${variantClass}` : 'chip';
@@ -669,22 +658,14 @@ function renderMatchedTagChips(container, matchedSkills, matchedProjects) {
   container.replaceChildren();
   for (const skill of matchedSkills) {
     const tag = document.createElement('span');
-    tag.className = 'ptag';
-    const dot = document.createElement('span');
-    dot.className = 'ptag-dot';
-    const label = document.createElement('span');
-    label.textContent = skill;
-    tag.append(dot, label);
+    tag.className = 'soft-tag';
+    tag.textContent = skill;
     container.appendChild(tag);
   }
   for (const proj of matchedProjects) {
     const tag = document.createElement('span');
-    tag.className = 'ptag ptag--project';
-    const dot = document.createElement('span');
-    dot.className = 'ptag-dot';
-    const label = document.createElement('span');
-    label.textContent = proj;
-    tag.append(dot, label);
+    tag.className = 'soft-tag soft-tag--project';
+    tag.textContent = proj;
     container.appendChild(tag);
   }
 }
@@ -692,20 +673,85 @@ function renderMatchedTagChips(container, matchedSkills, matchedProjects) {
 function buildMissingTagButton(kw, otherOwners) {
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.className = 'ptag ptag--missing';
+  btn.className = 'soft-tag soft-tag--missing';
   const label = document.createElement('span');
   label.textContent = `+ ${kw}`;
   btn.appendChild(label);
   const ownerName = otherOwners.get(String(kw).toLowerCase());
   if (ownerName) {
     const hint = document.createElement('span');
-    hint.className = 'ptag-hint';
+    hint.className = 'tag-sibling';
     hint.textContent = `· ${ownerName}`;
     btn.appendChild(hint);
-    btn.title = `Already in ${ownerName} — click to also add to ${activeProfile().name}`;
+    btn.title = `Already in ${ownerName} — tap to also add to ${activeProfile().name}`;
   }
   btn.addEventListener('click', () => addSavedTag('skills', kw));
   return btn;
+}
+
+function buildRoleCard({ triageKey, board, title, subText, score, jdKeywordCount, isSelected, saved, rightText, onClick }) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = isSelected ? 'role-item is-selected' : 'role-item';
+  card.setAttribute('role', 'option');
+  card.setAttribute('aria-selected', String(isSelected));
+  card.dataset.triageKey = triageKey;
+
+  const badgeInfo = companyBadgeInfo(board);
+
+  const top = document.createElement('div');
+  top.className = 'role-item-top';
+
+  const badge = document.createElement('div');
+  badge.className = `company-badge company-badge--${badgeInfo.tone}`;
+  badge.setAttribute('aria-hidden', 'true');
+  badge.textContent = badgeInfo.letter;
+
+  const copy = document.createElement('div');
+  copy.className = 'role-item-copy';
+
+  const titleEl = document.createElement('div');
+  titleEl.className = 'role-item-title';
+  titleEl.textContent = title;
+
+  const subEl = document.createElement('div');
+  subEl.className = 'role-item-sub';
+  subEl.textContent = subText;
+
+  copy.append(titleEl, subEl);
+  top.append(badge, copy);
+
+  const bottom = document.createElement('div');
+  bottom.className = 'role-item-bottom';
+
+  const fit = fitPhrase(score, jdKeywordCount);
+  if (fit.text) {
+    const fitEl = document.createElement('span');
+    fitEl.className = fit.strong ? 'fit-tag' : 'fit-tag fit-tag--soft';
+    fitEl.textContent = fit.text;
+    bottom.appendChild(fitEl);
+  } else {
+    bottom.appendChild(document.createElement('span'));
+  }
+
+  const right = document.createElement('div');
+  right.className = 'role-item-right';
+  if (saved) {
+    const savedEl = document.createElement('span');
+    savedEl.className = 'saved-marker';
+    savedEl.textContent = 'Saved';
+    right.appendChild(savedEl);
+  }
+  if (rightText) {
+    const metaEl = document.createElement('span');
+    metaEl.textContent = rightText;
+    right.appendChild(metaEl);
+  }
+  bottom.appendChild(right);
+
+  card.append(top, bottom);
+  card.addEventListener('click', onClick);
+  return card;
 }
 
 function findCachedBoardRole(board, jobId) {
@@ -758,10 +804,11 @@ function scoreRoleKeywords(jdKeywords, profile = activeProfile()) {
 function renderHeaderAndNav(crossBoardAll) {
   const profile = activeProfile();
   const distinctCount = allProfileTagKeys(profile).size;
-  const compactCap = profile.maxYears === null ? 'Any' : `≤${profile.maxYears}y`;
+  const capLabel = profile.maxYears === null ? 'Any exp' : `Under ${profile.maxYears} yrs`;
 
-  el.sidebarSummary.textContent = `${profile.name} · ${distinctCount} · ${compactCap}`;
-  el.topbarYoeLabel.textContent = profile.maxYears === null ? 'Any YOE' : `≤ ${profile.maxYears} yrs`;
+  el.sidebarSummary.textContent = `${profile.name} · ${distinctCount} ${distinctCount === 1 ? 'skill' : 'skills'} · ${capLabel}`;
+  el.topbarYoeLabel.textContent =
+    profile.maxYears === null ? 'Any experience' : `Under ${profile.maxYears} yrs`;
   el.matchesRespectYoe.checked = state.matchesRespectYoe;
 
   // Header profile switcher
@@ -769,21 +816,18 @@ function renderHeaderAndNav(crossBoardAll) {
   for (const p of state.profilesState.profiles) {
     const opt = document.createElement('option');
     opt.value = p.id;
-    const pCap = p.maxYears === null ? 'Any' : `≤${p.maxYears}y`;
+    const pCap = p.maxYears === null ? 'Any' : `Under ${p.maxYears}y`;
     opt.textContent = `${p.name} · ${pCap}`;
     if (p.id === profile.id) opt.selected = true;
     el.headerProfileSelect.appendChild(opt);
   }
 
-  // Nav badges & topbar telemetry
-  state.openMatchesCount = crossBoardAll.length;
+  // Nav pills & shortlist counts
   const triageEntries = Object.values(state.triage);
   const savedCnt = triageEntries.filter(e => e.status === 'saved').length;
   const appliedCnt = triageEntries.filter(e => e.status === 'applied').length;
   const dismissedCnt = triageEntries.filter(e => e.status === 'dismissed').length;
   const trackedCnt = savedCnt + appliedCnt;
-
-  updateTopbarTelemetry();
 
   el.navMatchesCount.textContent = String(crossBoardAll.length);
   el.navMatchesCount.classList.toggle('is-hidden', crossBoardAll.length === 0);
@@ -792,16 +836,18 @@ function renderHeaderAndNav(crossBoardAll) {
   el.navSavedCount.classList.toggle('is-hidden', trackedCnt === 0);
 
   el.navProfilesCount.textContent = String(state.profilesState.profiles.length);
+  el.navProfilesCount.classList.toggle('is-hidden', state.profilesState.profiles.length <= 1);
 
+  el.shortlistSubtitle.textContent = `${savedCnt} saved · ${appliedCnt} applied · ${dismissedCnt} passed`;
   el.countTabSaved.textContent = String(savedCnt);
   el.countTabApplied.textContent = String(appliedCnt);
   el.countTabDismissed.textContent = String(dismissedCnt);
 
   el.metricTriage.textContent = `${savedCnt} · ${appliedCnt}`;
-  el.snapMatchesCount.textContent = `${crossBoardAll.length} role${crossBoardAll.length === 1 ? '' : 's'}`;
-  el.snapSavedCount.textContent = `${trackedCnt} tracked`;
+  el.snapMatchesCount.textContent = `${crossBoardAll.length} ${crossBoardAll.length === 1 ? 'role' : 'roles'}`;
+  el.snapSavedCount.textContent = `${trackedCnt} saved`;
   const boardCount = state.trends?.boardCount || Object.keys(state.boardIndex?.boards || {}).length;
-  el.snapTrendsCount.textContent = `${boardCount} board${boardCount === 1 ? '' : 's'}`;
+  el.snapTrendsCount.textContent = `${boardCount} ${boardCount === 1 ? 'company' : 'companies'}`;
 }
 
 function renderMatchesInspector(row) {
@@ -816,22 +862,29 @@ function renderMatchesInspector(row) {
   el.matchesInspectorContent.classList.remove('is-hidden');
 
   const boardName = formatBoardName(row.board);
-  const locSummary = getMatchLocationSummary(row);
+  const badge = companyBadgeInfo(row.board);
+  const firstLoc = (row.locations && row.locations[0]) || row.location || '';
+  const fullLocs = row.locations?.length ? row.locations.join(' · ') : row.location || '';
 
-  el.inspCrumb.textContent = `Matches / ${boardName}`;
-  el.inspOpenLink.href = safeExternalUrl(row.url);
+  el.inspCompanyBadge.textContent = badge.letter;
+  el.inspCompanyBadge.className = `company-badge company-badge--lg company-badge--${badge.tone}`;
+  el.inspMeta.textContent = [boardName, row.department, firstLoc].filter(Boolean).join(' · ');
   el.inspTitle.textContent = row.title;
-  el.inspMeta.textContent = [boardName, row.department, locSummary, row.yoeText].filter(Boolean).join(' · ');
-  el.inspYoeCopy.textContent =
-    row.evidence || (row.yoeText ? `${row.yoeText} required` : 'No explicit years minimum stated in posting.');
+  el.inspOpenLink.href = safeExternalUrl(row.url);
 
-  // Matched skills & project tags
+  el.inspYoeCopy.textContent =
+    row.evidence ||
+    (row.yoeText
+      ? `${row.yoeText} experience mentioned`
+      : 'No specific years of experience listed for this role.');
+
+  // Matched skills & focus areas
   const totalMatched = row.matchedSkills.length + row.matchedProjects.length;
   el.inspMatchedSection.classList.toggle('is-hidden', totalMatched === 0);
-  el.inspMatchedLabel.textContent = `Matched ${row.score}${row.jdKeywordCount ? `/${row.jdKeywordCount}` : ''}`;
+  el.inspMatchedLabel.textContent = `Required & matched skills (${row.score})`;
   renderMatchedTagChips(el.inspMatchedChips, row.matchedSkills, row.matchedProjects);
 
-  // Missing / Desired keywords (with sibling-profile hints)
+  // Also mentioned (missing) keywords
   const missing = Array.isArray(row.missingKeywords) ? row.missingKeywords : [];
   el.inspMissingSection.classList.toggle('is-hidden', missing.length === 0);
   el.inspMissingChips.replaceChildren();
@@ -842,6 +895,15 @@ function renderMatchesInspector(row) {
     }
   }
 
+  // Team & Locations facts
+  const hasTeam = Boolean(row.department);
+  const hasLocs = Boolean(fullLocs);
+  el.inspTeamRow.classList.toggle('is-hidden', !hasTeam);
+  el.inspTeamVal.textContent = row.department || '';
+  el.inspLocRow.classList.toggle('is-hidden', !hasLocs);
+  el.inspLocVal.textContent = fullLocs;
+  el.inspFacts.classList.toggle('is-hidden', !hasTeam && !hasLocs);
+
   // Private note
   const currentNote = state.triage[row.triageKey]?.note || '';
   if (el.inspNotesInput.dataset.triageKey !== row.triageKey || document.activeElement !== el.inspNotesInput) {
@@ -850,7 +912,7 @@ function renderMatchesInspector(row) {
   el.inspNotesInput.dataset.triageKey = row.triageKey;
 
   // Footer Save state
-  el.inspSaveBtn.className = row.saved ? 'btn btn-saved' : 'btn btn-secondary';
+  el.inspSaveBtn.classList.toggle('is-saved', Boolean(row.saved));
   el.inspSaveBtn.textContent = row.saved ? '★ Saved' : 'Save';
 }
 
@@ -858,7 +920,7 @@ function selectMatchRow(triageKey, scrollIntoView = false) {
   clearTimeout(state.matchNoteTimer);
   state.selectedMatchKey = triageKey;
   let targetBtn = null;
-  el.crossBoardList.querySelectorAll('.table-row').forEach(btn => {
+  el.crossBoardList.querySelectorAll('.role-item').forEach(btn => {
     const isSel = btn.dataset.triageKey === triageKey;
     btn.classList.toggle('is-selected', isSel);
     btn.setAttribute('aria-selected', String(isSel));
@@ -885,7 +947,7 @@ function renderCrossBoardView(allRows) {
   el.matchesBoardPills.replaceChildren();
   const allBtn = document.createElement('button');
   allBtn.type = 'button';
-  allBtn.className = state.matchesBoardFilter === 'all' ? 'board-tab is-active' : 'board-tab';
+  allBtn.className = state.matchesBoardFilter === 'all' ? 'company-chip is-active' : 'company-chip';
   allBtn.textContent = 'All';
   allBtn.addEventListener('click', () => {
     state.matchesBoardFilter = 'all';
@@ -896,7 +958,7 @@ function renderCrossBoardView(allRows) {
   for (const b of boardList) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = state.matchesBoardFilter === b.boardKey ? 'board-tab is-active' : 'board-tab';
+    btn.className = state.matchesBoardFilter === b.boardKey ? 'company-chip is-active' : 'company-chip';
     btn.textContent = formatBoardName(b.board);
     btn.addEventListener('click', () => {
       state.matchesBoardFilter = b.boardKey;
@@ -917,8 +979,8 @@ function renderCrossBoardView(allRows) {
 
   const profile = activeProfile();
   el.matchesSummaryText.textContent = boardList.length
-    ? `${filtered.length} role${filtered.length === 1 ? '' : 's'} · ${boardList.length} board${boardList.length === 1 ? '' : 's'} · ${profile.name}`
-    : 'Visit Ashby boards to index matching roles locally.';
+    ? `— ${filtered.length} across ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}`
+    : 'Browse any Ashby board to fill this list';
 
   el.crossBoardList.replaceChildren();
   if (!filtered.length) {
@@ -926,15 +988,16 @@ function renderCrossBoardView(allRows) {
     el.matchesTableWrap.classList.add('is-hidden');
     el.matchesEmptyCard.classList.remove('is-hidden');
     if (boardList.length && allProfileTagKeys(profile).size === 0) {
-      el.matchesEmptyTitle.textContent = 'Add tags to your active profile to score visited boards';
-      el.matchesEmptyCopy.textContent = `Switch to Profiles to import a resume or add skills for "${profile.name}".`;
+      el.matchesEmptyTitle.textContent = 'Add skills to highlight your best fits';
+      el.matchesEmptyCopy.textContent = `Head to Resume to drop in a resume or pick a few skills for "${profile.name}".`;
     } else if (boardList.length) {
-      el.matchesEmptyTitle.textContent = 'No open matches under current filters';
-      el.matchesEmptyCopy.textContent = 'Try clearing the search box, toggling the YOE cap off, or switching profiles.';
-    } else {
-      el.matchesEmptyTitle.textContent = 'No cross-board matches yet';
+      el.matchesEmptyTitle.textContent = 'No roles match these filters';
       el.matchesEmptyCopy.textContent =
-        'Browse any public Ashby board and AshbyFilter will automatically rank your highest-matching open roles here.';
+        'Try clearing your search, turning off the experience cap, or switching tracks in the top bar.';
+    } else {
+      el.matchesEmptyTitle.textContent = 'No roles collected yet';
+      el.matchesEmptyCopy.textContent =
+        "Open any company's Ashby careers page and AshbyFilter will gently gather and rank the best fits for you here — completely privately.";
     }
     renderMatchesInspector(null);
     return;
@@ -952,49 +1015,23 @@ function renderCrossBoardView(allRows) {
     const isSelected = row.triageKey === state.selectedMatchKey;
     if (isSelected) selectedRow = row;
 
-    const tr = document.createElement('button');
-    tr.type = 'button';
-    tr.className = isSelected ? 'table-row is-selected' : 'table-row';
-    tr.setAttribute('role', 'option');
-    tr.setAttribute('aria-selected', String(isSelected));
-    tr.dataset.triageKey = row.triageKey;
+    const locShort = (row.locations && row.locations[0]) || row.location || '';
+    const subText = [formatBoardName(row.board), locShort, row.yoeText].filter(Boolean).join(' · ');
+    const rightText = row.cloneCount > 1 ? `${row.cloneCount} locations` : row.department || '';
 
-    const compCell = document.createElement('span');
-    compCell.className = 'cell-company';
-    compCell.textContent = formatBoardName(row.board);
-
-    const roleCell = document.createElement('span');
-    roleCell.className = 'cell-role';
-    if (row.saved) {
-      const dot = document.createElement('span');
-      dot.className = 'cell-saved-dot';
-      dot.setAttribute('title', 'Saved');
-      roleCell.appendChild(dot);
-    }
-    const titleSpan = document.createElement('span');
-    titleSpan.className = 'cell-role-title';
-    titleSpan.textContent = row.title;
-    roleCell.appendChild(titleSpan);
-    if (row.cloneCount > 1) {
-      const clones = document.createElement('span');
-      clones.className = 'cell-clones';
-      clones.textContent = `· ${row.cloneCount}`;
-      roleCell.appendChild(clones);
-    }
-
-    const locCell = document.createElement('span');
-    locCell.className = 'cell-location';
-    locCell.textContent = (row.locations && row.locations[0]) || row.location || '—';
-
-    const yoeCell = document.createElement('span');
-    yoeCell.className = row.overLimit ? 'cell-yoe is-warn' : 'cell-yoe';
-    yoeCell.textContent = row.yoeText || '—';
-
-    const matchCell = buildMatchCell(row.score, row.jdKeywordCount);
-
-    tr.append(compCell, roleCell, locCell, yoeCell, matchCell);
-    tr.addEventListener('click', () => selectMatchRow(row.triageKey, false));
-    el.crossBoardList.appendChild(tr);
+    const card = buildRoleCard({
+      triageKey: row.triageKey,
+      board: row.board,
+      title: row.title,
+      subText,
+      score: row.score,
+      jdKeywordCount: row.jdKeywordCount,
+      isSelected,
+      saved: row.saved,
+      rightText,
+      onClick: () => selectMatchRow(row.triageKey, false),
+    });
+    el.crossBoardList.appendChild(card);
   }
 
   renderMatchesInspector(selectedRow || filtered[0]);
@@ -1012,10 +1049,10 @@ function renderTriageInspector(pair) {
     el.triageInspectorEmpty.classList.remove('is-hidden');
     el.triageInspectorContent.classList.add('is-hidden');
     el.triageInspNotesInput.dataset.triageKey = '';
-    el.triageInspMatchedSection?.classList.add('is-hidden');
-    el.triageInspMatchedChips?.replaceChildren();
-    el.triageInspMissingSection?.classList.add('is-hidden');
-    el.triageInspMissingChips?.replaceChildren();
+    el.triageInspMatchedSection.classList.add('is-hidden');
+    el.triageInspMatchedChips.replaceChildren();
+    el.triageInspMissingSection.classList.add('is-hidden');
+    el.triageInspMissingChips.replaceChildren();
     el.triageInspFooter.replaceChildren();
     return;
   }
@@ -1025,51 +1062,44 @@ function renderTriageInspector(pair) {
   el.triageInspectorContent.classList.remove('is-hidden');
 
   const boardName = formatBoardName(entry.meta.board);
-  const bucketLabel = TRIAGE_BUCKET_LABEL[entry.status] || 'Saved';
+  const badge = companyBadgeInfo(entry.meta.board);
   const dateStamp = (entry.appliedAt || entry.savedAt || entry.dismissedAt || entry.updatedAt || '').slice(0, 10);
 
-  el.triageInspCrumb.textContent = `${bucketLabel} / ${boardName}`;
-  el.triageInspOpenLink.href = safeExternalUrl(entry.meta.url);
-  el.triageInspTitle.textContent = entry.meta.title || 'Ashby role';
+  el.triageInspCompanyBadge.textContent = badge.letter;
+  el.triageInspCompanyBadge.className = `company-badge company-badge--lg company-badge--${badge.tone}`;
   el.triageInspMeta.textContent = [boardName, entry.meta.department, entry.meta.location, entry.meta.yoeText]
     .filter(Boolean)
     .join(' · ');
+  el.triageInspTitle.textContent = entry.meta.title || 'Ashby role';
+  el.triageInspOpenLink.href = safeExternalUrl(entry.meta.url);
 
   const cachedRole = findCachedBoardRole(entry.meta.board, entry.meta.jobId);
   const scored = cachedRole ? scoreRoleKeywords(cachedRole.jdKeywords) : null;
   const displayScore = scored ? scored.score : entry.meta.matchScore;
   const displayJdCount = scored ? scored.jdKeywordCount : entry.meta.jdKeywordCount;
 
-  const scorePart =
-    displayScore > 0
-      ? displayJdCount
-        ? `${displayScore}/${displayJdCount} JD keywords matched`
-        : `${displayScore} matched`
-      : 'No keyword score recorded';
+  const fit = fitPhrase(displayScore, displayJdCount);
+  const fitPart = fit.text || 'Saved from Ashby board';
   const datePart = dateStamp ? `Updated ${dateStamp}` : '';
-  el.triageInspScoreCopy.textContent = [scorePart, entry.meta.yoeText, datePart].filter(Boolean).join(' · ');
+  el.triageInspScoreCopy.textContent = [fitPart, entry.meta.yoeText, datePart].filter(Boolean).join(' · ');
 
-  // Hydrate optional matched/missing keyword sections from cached board index
-  if (el.triageInspMatchedSection && el.triageInspMatchedLabel && el.triageInspMatchedChips) {
-    const totalMatched = scored ? scored.matchedSkills.length + scored.matchedProjects.length : 0;
-    el.triageInspMatchedSection.classList.toggle('is-hidden', totalMatched === 0);
-    if (totalMatched > 0) {
-      el.triageInspMatchedLabel.textContent = `Matched ${scored.score}${scored.jdKeywordCount ? `/${scored.jdKeywordCount}` : ''}`;
-      renderMatchedTagChips(el.triageInspMatchedChips, scored.matchedSkills, scored.matchedProjects);
-    } else {
-      el.triageInspMatchedChips.replaceChildren();
-    }
+  // Hydrate matched/missing keyword sections from cached board index
+  const totalMatched = scored ? scored.matchedSkills.length + scored.matchedProjects.length : 0;
+  el.triageInspMatchedSection.classList.toggle('is-hidden', totalMatched === 0);
+  if (totalMatched > 0) {
+    el.triageInspMatchedLabel.textContent = `Required & matched skills (${scored.score})`;
+    renderMatchedTagChips(el.triageInspMatchedChips, scored.matchedSkills, scored.matchedProjects);
+  } else {
+    el.triageInspMatchedChips.replaceChildren();
   }
 
-  if (el.triageInspMissingSection && el.triageInspMissingChips) {
-    const missing = scored ? scored.missingKeywords : [];
-    el.triageInspMissingSection.classList.toggle('is-hidden', missing.length === 0);
-    el.triageInspMissingChips.replaceChildren();
-    if (missing.length > 0) {
-      const otherOwners = buildOtherProfileOwnersMap();
-      for (const kw of missing) {
-        el.triageInspMissingChips.appendChild(buildMissingTagButton(kw, otherOwners));
-      }
+  const missing = scored ? scored.missingKeywords : [];
+  el.triageInspMissingSection.classList.toggle('is-hidden', missing.length === 0);
+  el.triageInspMissingChips.replaceChildren();
+  if (missing.length > 0) {
+    const otherOwners = buildOtherProfileOwnersMap();
+    for (const kw of missing) {
+      el.triageInspMissingChips.appendChild(buildMissingTagButton(kw, otherOwners));
     }
   }
 
@@ -1083,9 +1113,11 @@ function renderTriageInspector(pair) {
   if (entry.status !== 'saved') {
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
-    saveBtn.className = 'btn btn-secondary';
-    saveBtn.textContent = 'Save';
+    saveBtn.className = 'tactile-btn tactile-btn--butter';
+    saveBtn.textContent = 'Move to Saved';
     saveBtn.addEventListener('click', () => {
+      clearTimeout(state.triageNoteTimer);
+      saveTriageNote(key, el.triageInspNotesInput.value);
       advanceSelectedTriageKey(key);
       setRoleTriageStatus(entry.meta, 'saved');
     });
@@ -1095,9 +1127,11 @@ function renderTriageInspector(pair) {
   if (entry.status !== 'applied') {
     const appliedBtn = document.createElement('button');
     appliedBtn.type = 'button';
-    appliedBtn.className = 'btn btn-primary';
+    appliedBtn.className = 'tactile-btn tactile-btn--espresso';
     appliedBtn.textContent = 'Mark Applied';
     appliedBtn.addEventListener('click', () => {
+      clearTimeout(state.triageNoteTimer);
+      saveTriageNote(key, el.triageInspNotesInput.value);
       advanceSelectedTriageKey(key);
       setRoleTriageStatus(entry.meta, 'applied');
     });
@@ -1106,9 +1140,11 @@ function renderTriageInspector(pair) {
 
   const removeBtn = document.createElement('button');
   removeBtn.type = 'button';
-  removeBtn.className = 'btn btn-ghost';
+  removeBtn.className = 'tactile-btn tactile-btn--cream';
   removeBtn.textContent = entry.status === 'dismissed' ? 'Restore' : 'Remove';
   removeBtn.addEventListener('click', () => {
+    clearTimeout(state.triageNoteTimer);
+    saveTriageNote(key, el.triageInspNotesInput.value);
     advanceSelectedTriageKey(key);
     setRoleTriageStatus(entry.meta, null);
   });
@@ -1119,7 +1155,7 @@ function selectTriageRow(key, scrollIntoView = false) {
   clearTimeout(state.triageNoteTimer);
   state.selectedTriageKey = key;
   let targetBtn = null;
-  el.triageList.querySelectorAll('.table-row').forEach(btn => {
+  el.triageList.querySelectorAll('.role-item').forEach(btn => {
     const isSel = btn.dataset.triageKey === key;
     btn.classList.toggle('is-selected', isSel);
     btn.setAttribute('aria-selected', String(isSel));
@@ -1133,8 +1169,10 @@ function selectTriageRow(key, scrollIntoView = false) {
 }
 
 function renderTriageView() {
-  document.querySelectorAll('[data-triage-tab]').forEach(btn => {
-    btn.classList.toggle('is-active', btn.dataset.triageTab === state.triageTab);
+  document.querySelectorAll('.company-chip[data-triage-tab]').forEach(btn => {
+    const active = btn.dataset.triageTab === state.triageTab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
   });
 
   const entries = Object.entries(state.triage)
@@ -1149,9 +1187,18 @@ function renderTriageView() {
     el.triageTableWrap.classList.add('is-hidden');
     el.triageEmptyCard.classList.remove('is-hidden');
     const copyMap = {
-      saved: ['No saved roles yet', 'Use Save, Applied, or Dismiss on any Ashby board row, detail page, or Matches row. Everything stays local.'],
-      applied: ['No applied roles tracked yet', 'Mark roles Applied from any Ashby job page or Matches inspector to track every application.'],
-      dismissed: ['No dismissed roles', 'Roles you dismiss from boards or Matches appear here so you can always restore them.'],
+      saved: [
+        'Your shortlist is empty',
+        'Save roles from For You or any Ashby board to keep a calm personal queue with private notes.',
+      ],
+      applied: [
+        'No applied roles yet',
+        'Mark roles Applied from For You or any Ashby posting to keep track of every application here.',
+      ],
+      dismissed: [
+        'No passed roles',
+        'Roles you pass on appear here so you can always revisit or restore them later.',
+      ],
     };
     const [title, copy] = copyMap[state.triageTab] || copyMap.saved;
     el.triageEmptyTitle.textContent = title;
@@ -1174,38 +1221,32 @@ function renderTriageView() {
     if (isSelected) selectedPair = pair;
 
     const dateStamp = (entry.appliedAt || entry.savedAt || entry.dismissedAt || entry.updatedAt || '').slice(0, 10);
+    const cachedRole = findCachedBoardRole(entry.meta.board, entry.meta.jobId);
+    const scored = cachedRole ? scoreRoleKeywords(cachedRole.jdKeywords) : null;
+    const displayScore = scored ? scored.score : entry.meta.matchScore;
+    const displayJdCount = scored ? scored.jdKeywordCount : entry.meta.jdKeywordCount;
 
-    const tr = document.createElement('button');
-    tr.type = 'button';
-    tr.className = isSelected ? 'table-row is-selected' : 'table-row';
-    tr.setAttribute('role', 'option');
-    tr.setAttribute('aria-selected', String(isSelected));
-    tr.dataset.triageKey = key;
+    const subText = [
+      formatBoardName(entry.meta.board),
+      entry.meta.location || entry.meta.department,
+      entry.meta.yoeText,
+    ]
+      .filter(Boolean)
+      .join(' · ');
 
-    const compCell = document.createElement('span');
-    compCell.className = 'cell-company';
-    compCell.textContent = formatBoardName(entry.meta.board);
-
-    const roleCell = document.createElement('span');
-    roleCell.className = 'cell-role';
-    const titleSpan = document.createElement('span');
-    titleSpan.className = 'cell-role-title';
-    titleSpan.textContent = entry.meta.title || 'Ashby role';
-    roleCell.appendChild(titleSpan);
-
-    const locCell = document.createElement('span');
-    locCell.className = 'cell-location';
-    locCell.textContent = entry.meta.location || entry.meta.department || '—';
-
-    const dateCell = document.createElement('span');
-    dateCell.className = 'cell-yoe';
-    dateCell.textContent = dateStamp || '—';
-
-    const matchCell = buildMatchCell(entry.meta.matchScore, entry.meta.jdKeywordCount);
-
-    tr.append(compCell, roleCell, locCell, dateCell, matchCell);
-    tr.addEventListener('click', () => selectTriageRow(key, false));
-    el.triageList.appendChild(tr);
+    const card = buildRoleCard({
+      triageKey: key,
+      board: entry.meta.board,
+      title: entry.meta.title || 'Ashby role',
+      subText,
+      score: displayScore,
+      jdKeywordCount: displayJdCount,
+      isSelected,
+      saved: false,
+      rightText: dateStamp || '',
+      onClick: () => selectTriageRow(key, false),
+    });
+    el.triageList.appendChild(card);
   }
 
   renderTriageInspector(selectedPair || entries[0]);
@@ -1217,18 +1258,18 @@ function renderProfilesView() {
   const distinctKeys = allProfileTagKeys(profile);
   const totalDistinct = distinctKeys.size;
 
-  // Profile Tabs (using .board-tab + .tab-count)
+  // Track Tabs (.company-chip + .chip-num)
   el.profileTabs.replaceChildren();
   for (const p of allProfiles) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = p.id === profile.id ? 'board-tab is-active' : 'board-tab';
+    btn.className = p.id === profile.id ? 'company-chip is-active' : 'company-chip';
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', String(p.id === profile.id));
     const nameSpan = document.createElement('span');
     nameSpan.textContent = p.name;
     const cntSpan = document.createElement('span');
-    cntSpan.className = 'tab-count';
+    cntSpan.className = 'chip-num';
     cntSpan.textContent = String(allProfileTagKeys(p).size);
     btn.append(nameSpan, cntSpan);
     btn.addEventListener('click', () => {
@@ -1236,7 +1277,7 @@ function renderProfilesView() {
       state.importExpandedOverride = null;
       state.draft = null;
       clearNotice();
-      void persistProfiles({ ...state.profilesState, activeProfileId: p.id }, `Switched to ${p.name}`);
+      void persistProfiles({ ...state.profilesState, activeProfileId: p.id }, 'Switched track');
     });
     el.profileTabs.appendChild(btn);
   }
@@ -1246,7 +1287,7 @@ function renderProfilesView() {
   el.deleteProfileBtn.classList.toggle('is-hidden', allProfiles.length <= 1);
   el.profileNameInput.value = profile.name;
 
-  // Auto-collapse resume import once profile already has tags (unless user clicked Re-import or a draft is open)
+  // Auto-collapse resume import once track already has skills (unless toggled or a draft is open)
   const shouldShowImport =
     state.importExpandedOverride !== null
       ? state.importExpandedOverride
@@ -1254,21 +1295,21 @@ function renderProfilesView() {
   el.importCollapsibleBody.classList.toggle('is-hidden', !shouldShowImport);
   el.importMethodTabs.classList.toggle('is-hidden', !shouldShowImport);
   el.toggleImportBtn.classList.toggle('is-hidden', totalDistinct === 0 && !state.draft);
-  el.toggleImportBtn.textContent = shouldShowImport ? 'Hide import' : 'Re-import';
+  el.toggleImportBtn.textContent = shouldShowImport ? 'Hide import' : 'Re-import resume';
 
-  // Limit
+  // Experience cap
   const limit = profile.maxYears;
-  el.limitReadout.textContent = limit === null ? 'Any' : `≤ ${limit} yrs`;
-  el.metricYears.textContent = limit === null ? 'Any' : `≤ ${limit} yrs`;
+  el.limitReadout.textContent = limit === null ? 'Any' : `Under ${limit} yrs`;
+  el.metricYears.textContent = limit === null ? 'Any' : `Under ${limit} yrs`;
   el.customYearsInput.value = limit === null ? '' : String(limit);
-  document.querySelectorAll('.seg-btn[data-limit-preset]').forEach(btn => {
+  document.querySelectorAll('.warm-seg-btn[data-limit-preset]').forEach(btn => {
     const raw = btn.getAttribute('data-limit-preset');
     const active = raw === 'any' ? limit === null : Number(raw) === limit;
     btn.classList.toggle('is-active', active);
   });
 
-  // Tags
-  el.totalTagsBadge.textContent = `${totalDistinct} tag${totalDistinct === 1 ? '' : 's'}`;
+  // Skills & focus areas
+  el.totalTagsBadge.textContent = `${totalDistinct} ${totalDistinct === 1 ? 'skill' : 'skills'}`;
   el.savedSkillsCount.textContent = String(profile.skills.length);
   el.savedProjectsCount.textContent = String(profile.projectTags.length);
   el.emptySkillsCopy.classList.toggle('is-hidden', profile.skills.length > 0);
@@ -1300,7 +1341,7 @@ function renderProfilesView() {
     );
   });
 
-  // Un-added-only Quick Add
+  // Un-added-only Quick Picks
   const unaddedQuick = CURATED_QUICK_SKILLS.filter(q => !distinctKeys.has(q.toLowerCase()));
   el.quickAddWrap.classList.toggle('is-hidden', unaddedQuick.length === 0);
   el.quickAddList.replaceChildren();
@@ -1313,14 +1354,15 @@ function renderProfilesView() {
     el.quickAddList.appendChild(btn);
   }
 
-  // Spotlight & Readiness
+  // Hero summary & Getting started checklist
   el.spotlightProfileName.textContent = profile.name;
   el.spotlightTagCount.textContent = String(totalDistinct);
   el.metricSkills.textContent = String(profile.skills.length);
   el.metricProjects.textContent = String(profile.projectTags.length);
-  el.spotlightStatus.textContent = totalDistinct > 0
-    ? `Scoring & Best Match are live for "${profile.name}" across Ashby boards.`
-    : 'Add skills or import a resume to score Ashby postings.';
+  el.spotlightStatus.textContent =
+    totalDistinct > 0
+      ? `Highlighting your best matches for "${profile.name}" across every Ashby board you visit.`
+      : 'Add your skills or drop in a resume to start highlighting your best matches.';
 
   const hasSkills = profile.skills.length > 0;
   const hasProjects = profile.projectTags.length > 0;
@@ -1328,7 +1370,7 @@ function renderProfilesView() {
   const doneCount = [hasSkills, hasProjects, hasLimit].filter(Boolean).length;
 
   el.readinessCard.classList.toggle('is-hidden', doneCount === 3);
-  el.readinessRatio.textContent = `${doneCount} / 3`;
+  el.readinessRatio.textContent = `${doneCount} of 3`;
   el.readinessTrack.setAttribute('aria-valuenow', String(doneCount));
   el.readinessFill.style.width = `${Math.round((doneCount / 3) * 100)}%`;
   el.checkSkills.classList.toggle('is-done', hasSkills);
@@ -1346,7 +1388,7 @@ function renderDraft() {
   }
   el.draftPanel.classList.remove('is-hidden');
   const total = draft.skills.length + draft.projectTags.length;
-  el.draftSubtitle.textContent = `${total} keyword${total === 1 ? '' : 's'} detected from ${draft.sourceLabel}`;
+  el.draftSubtitle.textContent = `${total} ${total === 1 ? 'skill' : 'skills'} detected from ${draft.sourceLabel}`;
   el.draftSkillsCount.textContent = String(draft.skills.length);
   el.draftProjectsCount.textContent = String(draft.projectTags.length);
 
@@ -1373,7 +1415,7 @@ function renderDraft() {
   if (draft.suggestedYears !== null) {
     el.draftYearsRow.classList.remove('is-hidden');
     el.applySuggestedYearsCheck.checked = draft.applySuggestedYears;
-    el.draftYearsLabel.textContent = `Detected ~${draft.suggestedYears} yr${draft.suggestedYears === 1 ? '' : 's'} in Experience section — apply as this profile's cap`;
+    el.draftYearsLabel.textContent = `Detected ~${draft.suggestedYears} yr${draft.suggestedYears === 1 ? '' : 's'} in your experience — apply as this track's cap`;
   } else {
     el.draftYearsRow.classList.add('is-hidden');
   }
@@ -1384,7 +1426,7 @@ function renderTrendsView() {
   const inferredDomain = inferProfileDomain(profile);
   const effectiveDomain = state.trendsDomain === 'matching' ? inferredDomain : state.trendsDomain;
 
-  document.querySelectorAll('#trendsDomainTabs .board-tab[data-domain]').forEach(btn => {
+  document.querySelectorAll('#trendsDomainTabs .company-chip[data-domain]').forEach(btn => {
     const dom = btn.dataset.domain;
     btn.classList.toggle('is-active', dom === state.trendsDomain);
     if (dom === 'matching') {
@@ -1404,14 +1446,15 @@ function renderTrendsView() {
   });
 
   el.trendsEmpty.classList.toggle('is-hidden', filtered.length > 0);
+  el.trendSheet.classList.toggle('is-hidden', filtered.length === 0);
   el.trendList.replaceChildren();
 
   if (rawTerms.length) {
     const boardsCount = trends.boardCount || 1;
     const jobsAnalyzed = trends.totalJobsAnalyzed || 0;
-    el.trendsMeta.textContent = `${jobsAnalyzed} role${jobsAnalyzed === 1 ? '' : 's'} · ${boardsCount} board${boardsCount === 1 ? '' : 's'}`;
+    el.trendsMeta.textContent = `— ${jobsAnalyzed} ${jobsAnalyzed === 1 ? 'role' : 'roles'} across ${boardsCount} ${boardsCount === 1 ? 'company' : 'companies'}`;
   } else {
-    el.trendsMeta.textContent = 'Local cache';
+    el.trendsMeta.textContent = "Aggregated privately from companies you've browsed";
   }
 
   if (!filtered.length) return;
@@ -1442,7 +1485,7 @@ function renderTrendsView() {
 
     const cnt = document.createElement('span');
     cnt.className = 'trend-count';
-    cnt.textContent = `${term.count} roles`;
+    cnt.textContent = `${term.count} ${term.count === 1 ? 'role' : 'roles'}`;
 
     top.append(name, cnt);
 
@@ -1499,7 +1542,7 @@ function addSavedTag(kind, rawValue) {
   if (!clean) return false;
   const existing = allProfileTagKeys();
   if (existing.has(clean.toLowerCase())) {
-    flashSavedBadge(`"${clean}" already active`);
+    flashSavedBadge(`"${clean}" already added`);
     return false;
   }
   void updateActiveProfile(curr => ({
@@ -1535,9 +1578,12 @@ function startDraftFromText(rawText, sourceLabel, metaNote = '') {
   };
   const total = extracted.skills.length + extracted.projectTags.length;
   if (total === 0) {
-    showNotice('warn', `No matching engineering keywords detected in ${sourceLabel}${metaNote}. You can still add custom tags below.`);
+    showNotice('warn', `No matching skills detected in ${sourceLabel}${metaNote}. You can still add custom skills below.`);
   } else {
-    showNotice('ok', `Extracted ${extracted.skills.length} skills & ${extracted.projectTags.length} project tags from ${sourceLabel}${metaNote}.`);
+    showNotice(
+      'ok',
+      `Extracted ${extracted.skills.length} skills & ${extracted.projectTags.length} focus areas from ${sourceLabel}${metaNote}.`,
+    );
   }
   renderDraft();
 }
@@ -1604,7 +1650,7 @@ async function applyDraftToProfile() {
     }),
     'Saved',
   );
-  showNotice('ok', 'Profile saved locally and temporary resume text discarded from memory.');
+  showNotice('ok', 'Track saved locally and temporary resume text discarded from memory.');
 }
 
 function downloadBlob(filename, mimeType, content) {
@@ -1627,17 +1673,16 @@ function advanceSelectedMatchKey(currentKey) {
 }
 
 function wireEvents() {
-  // Theme toggle
-  el.themeToggleBtn.addEventListener('click', () => {
-    const next = state.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    void chrome.storage.local.set({ [STUDIO_THEME_KEY]: next });
+  // Top navigation & brand link
+  el.brandHomeLink.addEventListener('click', e => {
+    e.preventDefault();
+    setView('matches');
   });
 
-  // Navigation
-  document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+  document.querySelectorAll('.top-tab[data-view], #navPrivacy[data-view]').forEach(btn => {
     btn.addEventListener('click', () => setView(btn.dataset.view));
   });
+
   document.querySelectorAll('[data-jump-view]').forEach(btn => {
     btn.addEventListener('click', () => setView(btn.dataset.jumpView));
   });
@@ -1648,10 +1693,10 @@ function wireEvents() {
     if (!target) return;
     state.importExpandedOverride = null;
     state.draft = null;
-    void persistProfiles({ ...state.profilesState, activeProfileId: id }, `Switched to ${target.name}`);
+    void persistProfiles({ ...state.profilesState, activeProfileId: id }, 'Switched track');
   });
 
-  // Cross-board filters
+  // For You filters
   el.matchesSearchInput.addEventListener('input', () => {
     state.matchesSearch = el.matchesSearchInput.value;
     renderCrossBoardView(computeCrossBoardMatches());
@@ -1661,40 +1706,7 @@ function wireEvents() {
     renderAll();
   });
 
-  // Matches Inspector actions & note auto-save (never mutates status so Save button never races)
-  function saveMatchNote(key, rawValue) {
-    if (!key) return;
-    const noteText = String(rawValue ?? '').trim().slice(0, 280);
-    const prev = state.triage[key];
-    if (!prev && !noteText) return;
-    if (prev && (prev.note || '') === noteText) return;
-    const now = new Date().toISOString();
-    const nextMap = { ...state.triage };
-    if (prev) {
-      nextMap[key] = {
-        ...prev,
-        status: prev.status ?? null,
-        viewedAt: prev.viewedAt || (prev.status ? null : now),
-        note: noteText,
-        updatedAt: now,
-      };
-    } else {
-      const row = state.visibleMatches.find(r => r.triageKey === key);
-      if (!row) return;
-      nextMap[key] = {
-        status: null,
-        viewedAt: now,
-        savedAt: null,
-        appliedAt: null,
-        dismissedAt: null,
-        updatedAt: now,
-        note: noteText,
-        meta: buildMatchMetaPayload(row),
-      };
-    }
-    void persistTriage(nextMap, 'Note saved');
-  }
-
+  // Role Sheet notes & actions (race-free debounced save; never flips status to saved on blur)
   el.inspNotesInput.addEventListener('input', () => {
     const key = el.inspNotesInput.dataset.triageKey || state.selectedMatchKey;
     const val = el.inspNotesInput.value;
@@ -1734,8 +1746,8 @@ function wireEvents() {
     setRoleTriageStatus(buildMatchMetaPayload(row), 'dismissed');
   });
 
-  // Saved & Applied tabs, inspector notes & exports
-  document.querySelectorAll('[data-triage-tab]').forEach(btn => {
+  // Shortlist bucket tabs, notes & exports
+  document.querySelectorAll('.company-chip[data-triage-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       clearTimeout(state.triageNoteTimer);
       state.triageTab = btn.dataset.triageTab;
@@ -1743,19 +1755,6 @@ function wireEvents() {
       renderTriageView();
     });
   });
-
-  function saveTriageNote(key, rawValue) {
-    if (!key || !state.triage[key]) return;
-    const noteText = String(rawValue ?? '').trim().slice(0, 280);
-    if ((state.triage[key].note || '') === noteText) return;
-    const nextMap = { ...state.triage };
-    nextMap[key] = {
-      ...nextMap[key],
-      note: noteText,
-      updatedAt: new Date().toISOString(),
-    };
-    void persistTriage(nextMap, 'Note saved');
-  }
 
   el.triageInspNotesInput.addEventListener('input', () => {
     const key = el.triageInspNotesInput.dataset.triageKey || state.selectedTriageKey;
@@ -1781,7 +1780,7 @@ function wireEvents() {
     flashSavedBadge('Exported JSON');
   });
 
-  // Multi-profile controls
+  // Multi-track controls
   el.newProfileBtn.addEventListener('click', () => {
     if (state.profilesState.profiles.length >= MAX_PROFILES) return;
     const idx = state.profilesState.profiles.length + 1;
@@ -1799,7 +1798,7 @@ function wireEvents() {
         activeProfileId: newEntry.id,
         profiles: [...state.profilesState.profiles, newEntry],
       },
-      `Created "${name}"`,
+      'Track created',
     );
   });
 
@@ -1829,7 +1828,7 @@ function wireEvents() {
         activeProfileId: copy.id,
         profiles: [...state.profilesState.profiles, copy],
       },
-      `Duplicated "${curr.name}"`,
+      'Track duplicated',
     );
   });
 
@@ -1845,7 +1844,7 @@ function wireEvents() {
         activeProfileId: remaining[0].id,
         profiles: remaining,
       },
-      `Deleted "${curr.name}"`,
+      'Track deleted',
     );
   });
 
@@ -1929,7 +1928,7 @@ function wireEvents() {
   });
 
   // Experience limit controls
-  document.querySelectorAll('.seg-btn[data-limit-preset]').forEach(btn => {
+  document.querySelectorAll('.warm-seg-btn[data-limit-preset]').forEach(btn => {
     btn.addEventListener('click', () => {
       const raw = btn.getAttribute('data-limit-preset');
       const next = raw === 'any' ? null : clampMaxYears(Number(raw));
@@ -1942,7 +1941,7 @@ function wireEvents() {
     void updateActiveProfile(curr => ({ ...curr, maxYears: next }), 'Saved');
   });
 
-  // Tag manual add
+  // Manual skills & focus areas add
   el.addSkillBtn.addEventListener('click', () => {
     if (addSavedTag('skills', el.addSkillInput.value)) el.addSkillInput.value = '';
   });
@@ -1962,8 +1961,8 @@ function wireEvents() {
     }
   });
 
-  // Trends filters
-  document.querySelectorAll('#trendsDomainTabs .board-tab[data-domain]').forEach(btn => {
+  // Insights filters
+  document.querySelectorAll('#trendsDomainTabs .company-chip[data-domain]').forEach(btn => {
     btn.addEventListener('click', () => {
       state.trendsDomain = btn.dataset.domain;
       renderTrendsView();
@@ -1988,14 +1987,14 @@ function wireEvents() {
   el.resetBtn.addEventListener('click', () => {
     if (!state.confirmReset) {
       state.confirmReset = true;
-      el.resetBtn.textContent = 'Confirm Delete All';
+      el.resetBtn.textContent = 'Confirm delete all';
       el.cancelResetBtn.classList.remove('is-hidden');
       el.resetConfirmCopy.classList.remove('is-hidden');
       return;
     }
 
     state.confirmReset = false;
-    el.resetBtn.textContent = 'Delete All Data & Reset';
+    el.resetBtn.textContent = 'Delete all local data';
     el.cancelResetBtn.classList.add('is-hidden');
     el.resetConfirmCopy.classList.add('is-hidden');
 
@@ -2028,7 +2027,7 @@ function wireEvents() {
 
   el.cancelResetBtn.addEventListener('click', () => {
     state.confirmReset = false;
-    el.resetBtn.textContent = 'Delete All Data & Reset';
+    el.resetBtn.textContent = 'Delete all local data';
     el.cancelResetBtn.classList.add('is-hidden');
     el.resetConfirmCopy.classList.add('is-hidden');
   });
@@ -2082,9 +2081,6 @@ function wireEvents() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     let dirty = false;
-    if (Object.hasOwn(changes, STUDIO_THEME_KEY)) {
-      applyTheme(changes[STUDIO_THEME_KEY].newValue);
-    }
     if (Object.hasOwn(changes, STORAGE_KEYS.profiles)) {
       state.profilesState = normalizeProfilesState(changes[STORAGE_KEYS.profiles].newValue);
       dirty = true;
@@ -2103,7 +2099,7 @@ function wireEvents() {
     }
     if (Object.hasOwn(changes, STUDIO_TAB_KEY)) {
       const req = changes[STUDIO_TAB_KEY].newValue;
-      if (req?.tab && VIEW_META[req.tab]) {
+      if (req?.tab && VALID_VIEWS.has(req.tab)) {
         setView(req.tab);
       }
     }
@@ -2120,12 +2116,9 @@ async function init() {
     STORAGE_KEYS.trends,
     STORAGE_KEYS.boardIndex,
     STUDIO_TAB_KEY,
-    STUDIO_THEME_KEY,
   ]);
 
-  applyTheme(stored?.[STUDIO_THEME_KEY] === 'light' ? 'light' : 'dark');
   el.syncBadge.textContent = '';
-  el.syncBadge.classList.remove('is-saved');
 
   state.profilesState = normalizeProfilesState(
     stored?.[STORAGE_KEYS.profiles],
@@ -2142,10 +2135,12 @@ async function init() {
   const hasTags = allProfileTagKeys().size > 0;
   const hasBoardIndex = Object.keys(state.boardIndex?.boards || {}).length > 0;
 
-  if (requestedTab?.tab && VIEW_META[requestedTab.tab] && Date.now() - (requestedTab.at || 0) < 10_000) {
+  if (requestedTab?.tab && VALID_VIEWS.has(requestedTab.tab) && Date.now() - (requestedTab.at || 0) < 10_000) {
     setView(requestedTab.tab);
     void chrome.storage.local.remove(STUDIO_TAB_KEY);
-  } else if (VIEW_META[hashTab]) {
+  } else if (hashTab === 'for-you') {
+    setView('matches');
+  } else if (VALID_VIEWS.has(hashTab)) {
     setView(hashTab);
   } else if (hasTags && hasBoardIndex) {
     setView('matches');

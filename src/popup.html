@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,23 +10,22 @@
   <main class="popup">
     <header class="header">
       <div class="brand">
-        <svg class="brand-mark" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="17" height="17" rx="4" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M5.5 6.75H14.5M7 10H13M8.75 13.25H11.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <svg class="brand-funnel" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4.2 5.2C3.75 4.65 4.14 3.85 4.85 3.85H19.15C19.86 3.85 20.25 4.65 19.8 5.2L14.4 11.75C14.14 12.06 14 12.45 14 12.86V18.35C14 18.88 13.52 19.28 13 19.16L10.75 18.62C10.31 18.51 10 18.12 10 17.67V12.86C10 12.45 9.86 12.06 9.6 11.75L4.2 5.2Z" fill="currentColor"/>
         </svg>
-        <h1 class="title">AshbyFilter</h1>
+        <h1 class="brand-wordmark">AshbyFilter</h1>
       </div>
       <span class="version">v0.4.0</span>
     </header>
 
-    <section class="section" aria-labelledby="profile-heading">
-      <div class="section-head">
-        <span id="profile-heading" class="eyebrow">Active Profile</span>
-        <span id="profile-status-pill" class="meta-status">Not set</span>
+    <section class="paper-card" aria-labelledby="profile-heading">
+      <div class="card-head">
+        <h2 id="profile-heading" class="card-title">Your track</h2>
+        <span id="profile-status-pill" class="clay-readout">Not set</span>
       </div>
-      <div id="profile-switcher" class="profile-switcher is-hidden" role="group" aria-label="Switch active profile"></div>
+      <div id="profile-switcher" class="profile-switcher is-hidden" role="group" aria-label="Switch active track"></div>
       <p id="profile-summary" class="profile-summary">
-        Import a resume or select skills locally to score roles.
+        Add a resume or pick skills locally to score roles.
       </p>
       <button id="open-studio" class="cta-btn" type="button">Open Workspace →</button>
       <div class="metric-strip" role="group" aria-label="Workspace shortcuts">
@@ -45,15 +44,15 @@
       </div>
     </section>
 
-    <section class="section" aria-labelledby="limit-heading">
-      <div class="section-head">
-        <label id="limit-heading" class="eyebrow" for="max-years">Experience Limit</label>
-        <span id="limit-status" class="limit-readout" role="status">Any</span>
+    <section class="paper-card" aria-labelledby="limit-heading">
+      <div class="card-head">
+        <label id="limit-heading" class="card-title" for="max-years">Experience cap</label>
+        <span id="limit-status" class="clay-readout" role="status">Any</span>
       </div>
       <div class="limit-controls">
         <div class="input-box">
           <input id="max-years" type="number" min="0" max="99" step="1" placeholder="Any" aria-describedby="limit-status">
-          <button id="clear-limit" class="clear-btn" type="button" aria-label="Clear max years limit" hidden>×</button>
+          <button id="clear-limit" class="clear-btn" type="button" aria-label="Clear experience cap" hidden>×</button>
         </div>
         <div class="segmented" role="group" aria-label="Quick experience presets">
           <button class="seg-btn" type="button" data-limit="">Any</button>
@@ -65,31 +64,31 @@
       </div>
     </section>
 
-    <section class="section" aria-labelledby="prefs-heading">
-      <div class="section-head">
-        <h2 id="prefs-heading" class="eyebrow">Display Preferences</h2>
+    <section class="paper-card" aria-labelledby="prefs-heading">
+      <div class="card-head">
+        <h2 id="prefs-heading" class="card-title">Preferences</h2>
       </div>
       <div class="pref-list">
         <label class="toggle-row">
           <span class="toggle-copy">
-            <span class="toggle-label">Hide roles with no YOE listed</span>
-            <span class="toggle-help">Hides postings without stated years</span>
+            <span class="toggle-label">Hide roles without years listed</span>
+            <span class="toggle-help">Skip postings with no stated experience</span>
           </span>
-          <input id="hide-unlisted" class="precision-switch" type="checkbox">
+          <input id="hide-unlisted" class="warm-switch" type="checkbox">
         </label>
         <label class="toggle-row">
           <span class="toggle-copy">
-            <span class="toggle-label">Show summary &amp; match card</span>
-            <span class="toggle-help">Displays YOE evidence, gaps &amp; triage bar</span>
+            <span class="toggle-label">Show match card on job pages</span>
+            <span class="toggle-help">Display skill overlap, years &amp; quick actions</span>
           </span>
-          <input id="show-detail" class="precision-switch" type="checkbox" checked>
+          <input id="show-detail" class="warm-switch" type="checkbox" checked>
         </label>
       </div>
     </section>
 
-    <section class="section" aria-labelledby="boards-heading">
-      <div class="section-head">
-        <h2 id="boards-heading" class="eyebrow">Quick Boards</h2>
+    <section class="paper-card" aria-labelledby="boards-heading">
+      <div class="card-head">
+        <h2 id="boards-heading" class="card-title">Explore companies</h2>
       </div>
       <div class="board-grid">
         <a class="board-link" href="https://jobs.ashbyhq.com/ashby" target="_blank" rel="noopener noreferrer">
@@ -114,7 +113,7 @@
     </section>
 
     <footer class="footer">
-      Local storage only · Zero external calls
+      Private to this browser · Zero external uploads
     </footer>
   </main>
   <script src="popup.js"></script>

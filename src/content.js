@@ -233,7 +233,7 @@
     if (showUndo && nextStatus === 'dismissed') {
       const cleanT = meta.title ? (meta.title.length > 32 ? meta.title.slice(0, 32).trim() + '…' : meta.title) : '';
       const titleLabel = cleanT ? `"${cleanT}"` : 'role';
-      showToast('Dismissed ' + titleLabel, () => {
+      showToast('Passed on ' + titleLabel, () => {
         sendTriageUpdate(jobId, prevStatus, meta);
       });
     }
@@ -253,18 +253,18 @@
   function badgeInfo(job) {
     if (!job) {
       return {
-        text: 'YOE unavailable',
+        text: 'Exp unavailable',
         variant: 'unlisted',
-        verdict: 'Could not match this posting to the board feed',
+        verdict: 'Could not match this role to the board feed',
         details: [],
         aboveLimit: false,
       };
     }
     if (job.kind === 'unspecified') {
       return {
-        text: 'No YOE listed',
+        text: 'No years listed',
         variant: 'unlisted',
-        verdict: 'No YOE requirement listed · Kept visible',
+        verdict: 'No years requirement listed · Kept visible',
         details: [],
         aboveLimit: false,
       };
@@ -273,9 +273,9 @@
       const reason = job.reviewReason || 'Complex wording';
       const evidence = job.evidenceList?.length ? job.evidenceList : (job.evidence ? [job.evidence] : []);
       return {
-        text: 'Review YOE',
+        text: 'Review yrs',
         variant: 'review',
-        verdict: 'Needs manual review (' + reason + ') · Kept visible',
+        verdict: 'Worth a quick look (' + reason + ') · Kept visible',
         details: evidence.length ? evidence : ['Multiple levels or alternative qualifications detected.'],
         aboveLimit: false,
       };
@@ -286,7 +286,7 @@
 
     if (job.kind === 'preferred') {
       return {
-        text: range + ' YOE pref.',
+        text: range + ' yrs pref.',
         variant: 'preferred',
         verdict: 'Preferred: ' + range + ' years · Kept visible',
         details: evidence,
@@ -296,9 +296,9 @@
 
     if (job.upperBoundOnly) {
       return {
-        text: range + ' YOE',
+        text: range + ' yrs',
         variant: 'match',
-        verdict: 'Early-career role (' + range + ' years) · Fits any limit',
+        verdict: 'Early-career role (' + range + ' years) · Fits any cap',
         details: evidence,
         aboveLimit: false,
       };
@@ -310,18 +310,18 @@
     if (limit !== null) {
       if (aboveLimit) {
         variant = 'over';
-        verdict += ' · Exceeds your ≤' + limit + ' yr limit';
+        verdict += ' · Above your ' + limit + '-yr cap';
       } else if (job.filterable) {
         variant = 'match';
-        verdict += ' · Fits your ≤' + limit + ' yr limit';
+        verdict += ' · Fits your ' + limit + '-yr cap';
       } else {
-        verdict += ' · Kept visible (not stated as strict minimum)';
+        verdict += ' · Kept visible (not stated as a strict minimum)';
       }
     } else if (!job.filterable) {
-      verdict += ' · Kept visible (not stated as strict minimum)';
+      verdict += ' · Kept visible (not stated as a strict minimum)';
     }
     return {
-      text: range + ' YOE',
+      text: range + ' yrs',
       variant,
       verdict,
       details: evidence,
@@ -344,11 +344,11 @@
       tier = 'low';
     }
 
-    const text = jdCount > 0 ? score + '/' + jdCount + ' JD' : score + ' match';
+    const text = score === 1 ? '1 skill' : score + ' skills';
     const profileLabel = profileSummary?.name ? ' · ' + profileSummary.name : '';
     const verdict = jdCount > 0
-      ? jdMatched + ' of ' + jdCount + ' JD terms matched' + profileLabel
-      : score + ' skill' + (score === 1 ? '' : 's') + ' matched' + profileLabel;
+      ? jdMatched + ' of ' + jdCount + ' skills match' + profileLabel
+      : (score === 1 ? '1 skill matches' : score + ' skills match') + profileLabel;
 
     return { text, tier, verdict, match };
   }
@@ -387,7 +387,7 @@
       if (panel) {
         const panelRect = panel.getBoundingClientRect();
         minLeft = Math.max(8, panelRect.left);
-        maxRight = Math.min(window.innerWidth - pad, panelRect.right);
+        maxRight = Math.min(window.innerWidth - pad, panelRect.right - 14);
       }
     }
 
@@ -428,7 +428,7 @@
     const { matchedSkills, matchedProjects, missingKeywords } = mInfo.match;
     if (matchedSkills.length) {
       const sec = element('div', 'ashbyfilter-pop-section');
-      sec.append(element('span', 'ashbyfilter-pop-label', 'Matched skills'));
+      sec.append(element('span', 'ashbyfilter-pop-label', 'Matches your track'));
       const chips = element('div', 'ashbyfilter-pop-chips');
       for (const s of matchedSkills.slice(0, 8)) {
         chips.append(element('span', 'ashbyfilter-pop-chip ashbyfilter-pop-chip--skill', s));
@@ -450,7 +450,7 @@
 
     if (missingKeywords.length) {
       const sec = element('div', 'ashbyfilter-pop-section');
-      sec.append(element('span', 'ashbyfilter-pop-label', 'In JD · not on profile'));
+      sec.append(element('span', 'ashbyfilter-pop-label', 'Also in this role'));
       const chips = element('div', 'ashbyfilter-pop-chips');
       for (const missing of missingKeywords.slice(0, 4)) {
         chips.append(element('span', 'ashbyfilter-pop-chip ashbyfilter-pop-chip--missing', missing));
@@ -460,7 +460,7 @@
     }
 
     if (missingKeywords.length) {
-      p.body.append(element('p', 'ashbyfilter-pop-hint', 'Open this role to 1-click add missing keywords.'));
+      p.body.append(element('p', 'ashbyfilter-pop-hint', 'Open this role to add skills in one tap.'));
     }
 
     p.root.hidden = false;
@@ -497,7 +497,7 @@
     openDropdownKind = 'yoe';
     dd.root.replaceChildren();
 
-    dd.root.append(element('div', 'ashbyfilter-dd-title', 'Max required years'));
+    dd.root.append(element('div', 'ashbyfilter-dd-title', 'Experience cap'));
 
     const inputRow = element('div', 'ashbyfilter-dd-input-row');
     const box = element('div', 'ashbyfilter-dd-input-box');
@@ -513,7 +513,7 @@
     const clearBtn = element('button', 'ashbyfilter-clear-btn', '×');
     clearBtn.type = 'button';
     clearBtn.hidden = limit === null;
-    clearBtn.setAttribute('aria-label', 'Clear max years limit');
+    clearBtn.setAttribute('aria-label', 'Clear experience cap');
 
     box.append(input, clearBtn);
 
@@ -566,7 +566,7 @@
     dd.root.append(inputRow, element('div', 'ashbyfilter-dd-divider'));
 
     const toggleLabel = element('label', 'ashbyfilter-dd-toggle');
-    const toggleText = element('span', '', 'Hide roles with no YOE listed');
+    const toggleText = element('span', '', 'Hide roles without years listed');
     const toggleCheck = element('input');
     toggleCheck.type = 'checkbox';
     toggleCheck.checked = hideUnlisted;
@@ -593,7 +593,7 @@
     openDropdownKind = 'profile';
     dd.root.replaceChildren();
 
-    dd.root.append(element('div', 'ashbyfilter-dd-title', 'Switch active profile'));
+    dd.root.append(element('div', 'ashbyfilter-dd-title', 'Switch your track'));
     const list = element('div', 'ashbyfilter-dd-list');
 
     for (const prof of profilesSummary.profiles) {
@@ -602,8 +602,9 @@
       const isCurrent = prof.id === profilesSummary.activeProfileId;
       btn.classList.toggle('is-active', isCurrent);
       const nameSpan = element('span', '', (isCurrent ? '● ' : '') + prof.name);
-      const yoeNote = prof.maxYears === null ? 'Any' : '≤' + prof.maxYears + 'y';
-      const meta = element('span', 'ashbyfilter-dd-meta', prof.totalTags + ' tags · ' + yoeNote);
+      const yoeNote = prof.maxYears === null ? 'Any exp' : 'Under ' + prof.maxYears + ' yrs';
+      const skillsLabel = prof.totalTags === 1 ? '1 skill' : prof.totalTags + ' skills';
+      const meta = element('span', 'ashbyfilter-dd-meta', skillsLabel + ' · ' + yoeNote);
       btn.append(nameSpan, meta);
       btn.addEventListener('click', event => {
         if (!event.isTrusted) return;
@@ -623,7 +624,7 @@
     }
 
     dd.root.append(list, element('div', 'ashbyfilter-dd-divider'));
-    const manageBtn = element('button', 'ashbyfilter-dd-footer-btn', 'Manage profiles & resume →');
+    const manageBtn = element('button', 'ashbyfilter-dd-footer-btn', 'Manage tracks & resume →');
     manageBtn.type = 'button';
     manageBtn.addEventListener('click', event => {
       if (!event.isTrusted) return;
@@ -646,13 +647,13 @@
     openDropdownKind = 'triage';
     dd.root.replaceChildren();
 
-    dd.root.append(element('div', 'ashbyfilter-dd-title', 'Filter by triage state'));
+    dd.root.append(element('div', 'ashbyfilter-dd-title', 'Show roles'));
     const list = element('div', 'ashbyfilter-dd-list');
     const options = [
-      { key: 'active', label: 'All active roles', meta: 'Hides dismissed' },
+      { key: 'active', label: 'All active roles', meta: 'Hides passed' },
       { key: 'saved', label: '★ Saved', meta: String(boardCounts.saved) },
       { key: 'applied', label: '✓ Applied', meta: String(boardCounts.applied) },
-      { key: 'dismissed', label: 'Dismissed', meta: String(boardCounts.dismissed) },
+      { key: 'dismissed', label: 'Passed', meta: String(boardCounts.dismissed) },
     ];
     for (const opt of options) {
       const btn = element('button', 'ashbyfilter-dd-item');
@@ -670,7 +671,7 @@
     }
 
     dd.root.append(list, element('div', 'ashbyfilter-dd-divider'));
-    const studioBtn = element('button', 'ashbyfilter-dd-footer-btn', 'Open Saved & Applied queue →');
+    const studioBtn = element('button', 'ashbyfilter-dd-footer-btn', 'Open your shortlist →');
     studioBtn.type = 'button';
     studioBtn.addEventListener('click', event => {
       if (!event.isTrusted) return;
@@ -756,7 +757,7 @@
     clearSearchBtn.hidden = true;
     searchWrap.append(searchInput, clearSearchBtn);
 
-    const yoeBtn = element('button', 'ashbyfilter-pill-btn', 'YOE: Any ▾');
+    const yoeBtn = element('button', 'ashbyfilter-pill-btn', 'Any exp ▾');
     yoeBtn.type = 'button';
     yoeBtn.setAttribute('aria-haspopup', 'dialog');
     yoeBtn.addEventListener('click', event => {
@@ -810,7 +811,7 @@
     const shortlist = element('div', 'ashbyfilter-shortlist');
     shortlist.hidden = true;
     const shortlistHead = element('div', 'ashbyfilter-shortlist-head');
-    const shortlistTitle = element('span', 'ashbyfilter-shortlist-eyebrow', 'Top Matches');
+    const shortlistTitle = element('span', 'ashbyfilter-shortlist-eyebrow', 'Roles for you');
     const shortlistToggle = element('button', 'ashbyfilter-shortlist-toggle', 'Collapse');
     shortlistToggle.type = 'button';
     shortlistToggle.addEventListener('click', event => {
@@ -1107,8 +1108,8 @@
     const dismissBtn = element('button', 'ashbyfilter-row-act-btn');
     dismissBtn.type = 'button';
     dismissBtn.dataset.triage = 'dismissed';
-    dismissBtn.title = 'Dismiss role';
-    dismissBtn.setAttribute('aria-label', 'Dismiss role');
+    dismissBtn.title = 'Pass on role';
+    dismissBtn.setAttribute('aria-label', 'Pass on role');
     dismissBtn.append(makeRowActionIcon('dismissed'));
 
     const onTriageClick = (event, targetStatus) => {
@@ -1242,7 +1243,7 @@
       } else if (annotation.triagePill.parentNode !== title) {
         title.append(annotation.triagePill);
       }
-      const pillText = triageStatus === 'saved' ? '★ Saved' : triageStatus === 'applied' ? '✓ Applied' : 'Dismissed';
+      const pillText = triageStatus === 'saved' ? '★ Saved' : triageStatus === 'applied' ? '✓ Applied' : 'Passed';
       setText(annotation.triagePill, pillText);
       annotation.triagePill.className = 'ashbyfilter-triage-pill ashbyfilter-triage-pill--' + triageStatus;
       if (annotation.viewedDot) {
@@ -1413,7 +1414,7 @@
 
     const profileRow = element('div', 'ashbyfilter-detail-profile-row');
     profileRow.hidden = true;
-    const detailProfileBtn = element('button', 'ashbyfilter-detail-profile-btn', 'Profile ▾');
+    const detailProfileBtn = element('button', 'ashbyfilter-detail-profile-btn', 'Track ▾');
     detailProfileBtn.type = 'button';
     detailProfileBtn.addEventListener('click', event => {
       if (!event.isTrusted) return;
@@ -1436,13 +1437,13 @@
 
   function detailVerdictText(job, info) {
     if (!job || job.kind === 'review') return info.verdict;
-    if (job.kind === 'unspecified') return 'No YOE listed · Kept visible';
+    if (job.kind === 'unspecified') return 'No years listed · Kept visible';
     const range = formatRange(job);
     if (job.kind === 'preferred') return 'Preferred: ' + range + ' yrs · Kept visible';
     if (job.upperBoundOnly) return 'Early-career (' + range + ' yrs) · Fits any cap';
     if (limit !== null) {
-      if (info.aboveLimit) return info.text + ' · Over ≤' + limit + 'y cap';
-      if (job.filterable) return info.text + ' · Fits ≤' + limit + 'y cap';
+      if (info.aboveLimit) return info.text + ' · Above your ' + limit + '-yr cap';
+      if (job.filterable) return info.text + ' · Fits your ' + limit + '-yr cap';
       return info.text + ' · Mentioned · Kept visible';
     }
     return job.filterable ? 'Required: ' + range + ' years' : info.text + ' · Mentioned · Kept visible';
@@ -1471,7 +1472,7 @@
 
     if (pageState === 'loading') {
       detailCard.badge.className = badgeClass + ' ' + badgeClass + '--unlisted';
-      setText(detailCard.badge, 'Checking YOE…');
+      setText(detailCard.badge, 'Checking role…');
       detailCard.matchBadge.hidden = true;
       setText(detailCard.verdict, 'Reading job requirements…');
       detailCard.body.replaceChildren();
@@ -1481,9 +1482,9 @@
     }
     if (pageState === 'error') {
       detailCard.badge.className = badgeClass + ' ' + badgeClass + '--unlisted';
-      setText(detailCard.badge, 'YOE unavailable');
+      setText(detailCard.badge, 'Exp unavailable');
       detailCard.matchBadge.hidden = true;
-      setText(detailCard.verdict, 'Could not load experience feed');
+      setText(detailCard.verdict, 'Could not load role details');
       detailCard.body.replaceChildren();
       detailCard.triageBar.hidden = true;
       syncThemeClasses();
@@ -1493,7 +1494,7 @@
     const multiProfiles = (profilesSummary?.profiles?.length ?? 0) > 1;
     detailCard.profileRow.hidden = !multiProfiles;
     if (multiProfiles && profileSummary) {
-      const capLabel = limit !== null && Number.isFinite(limit) ? ` · ≤${limit}y` : '';
+      const capLabel = limit !== null && Number.isFinite(limit) ? ` · Under ${limit} yrs` : '';
       setText(detailCard.detailProfileBtn, `${profileSummary.name}${capLabel} ▾`);
     }
 
@@ -1545,10 +1546,10 @@
       const totalCount = mInfo.match.jdKeywordCount || 0;
       const profileSuffix = profileSummary?.name ? ' · ' + profileSummary.name : '';
       const detailCoverage = totalCount > 0
-        ? matchedCount + '/' + totalCount + ' matched' + profileSuffix
-        : (mInfo.match.score || 0) + ' matched' + profileSuffix;
+        ? matchedCount + ' of ' + totalCount + ' skills match' + profileSuffix
+        : ((mInfo.match.score || 0) === 1 ? '1 skill matches' : (mInfo.match.score || 0) + ' skills match') + profileSuffix;
       eyeRow.append(
-        element('span', 'ashbyfilter-detail-eyebrow', 'Keyword Match'),
+        element('span', 'ashbyfilter-detail-eyebrow', 'Skill overlap'),
         element('span', 'ashbyfilter-detail-coverage', detailCoverage),
       );
       matchBox.append(eyeRow);
@@ -1561,7 +1562,7 @@
 
       if (mInfo.match.matchedSkills.length || mInfo.match.matchedProjects.length) {
         const grp = element('div', 'ashbyfilter-detail-group');
-        grp.append(element('span', 'ashbyfilter-detail-group-label', 'Matched from ' + (profileSummary?.name || 'profile')));
+        grp.append(element('span', 'ashbyfilter-detail-group-label', 'Matches your track'));
         const chips = element('div', 'ashbyfilter-detail-chips');
         for (const s of mInfo.match.matchedSkills) {
           chips.append(element('span', 'ashbyfilter-detail-chip ashbyfilter-detail-chip--skill', s));
@@ -1606,14 +1607,14 @@
           element(
             'span',
             'ashbyfilter-detail-group-label',
-            'Add to ' + (profileSummary?.name || 'profile') + ' if you know it',
+            'Also in this role (tap to add)',
           ),
         );
         const chips = element('div', 'ashbyfilter-detail-chips');
         for (const missing of mInfo.match.missingKeywords) {
           const btn = element('button', 'ashbyfilter-add-gap-btn', '+ ' + missing);
           btn.type = 'button';
-          btn.setAttribute('aria-label', 'Add ' + missing + ' to ' + (profileSummary?.name || 'profile'));
+          btn.setAttribute('aria-label', 'Add ' + missing + ' to ' + (profileSummary?.name || 'track'));
           btn.addEventListener('click', event => {
             if (!event.isTrusted) return;
             btn.disabled = true;
@@ -1626,7 +1627,7 @@
                     jobId: currentRoute.jobId,
                     skill: res.skill || missing,
                     profileId: res.profileId,
-                    profileName: res.profileName || profileSummary?.name || 'profile',
+                    profileName: res.profileName || profileSummary?.name || 'track',
                   };
                   clearTimeout(detailUndoTimer);
                   detailUndoTimer = setTimeout(() => {
@@ -1658,9 +1659,9 @@
         const copy = element(
           'p',
           'ashbyfilter-detail-cta-copy',
-          'Import a resume locally to score your skills and surface JD keyword gaps.',
+          'Import a resume locally to see your skill overlap and highlight gaps.',
         );
-        const btn = element('button', 'ashbyfilter-pill-btn ashbyfilter-pill-btn--primary', 'Import Resume →');
+        const btn = element('button', 'ashbyfilter-pill-btn ashbyfilter-pill-btn--primary', 'Import resume →');
         btn.type = 'button';
         btn.addEventListener('click', event => {
           if (!event.isTrusted) return;
@@ -1688,9 +1689,9 @@
         jdKeywordCount: job.match?.jdKeywordCount ?? 0,
       };
       const actions = [
-        { key: 'saved', label: currentStatus === 'saved' ? '★ Saved' : '★ Save', activeClass: 'is-saved' },
-        { key: 'applied', label: currentStatus === 'applied' ? '✓ Applied' : '✓ Applied', activeClass: 'is-applied' },
-        { key: 'dismissed', label: currentStatus === 'dismissed' ? 'Dismissed' : '× Dismiss', activeClass: 'is-dismissed' },
+        { key: 'saved', label: currentStatus === 'saved' ? '★ Saved' : 'Save', activeClass: 'is-saved' },
+        { key: 'applied', label: currentStatus === 'applied' ? '✓ Applied' : 'Mark Applied', activeClass: 'is-applied' },
+        { key: 'dismissed', label: currentStatus === 'dismissed' ? 'Passed' : 'Pass', activeClass: 'is-dismissed' },
       ];
       for (const act of actions) {
         const btn = element('button', 'ashbyfilter-triage-btn', act.label);
@@ -1754,7 +1755,7 @@
     ui.shortlist.hidden = false;
     setText(
       ui.shortlistTitle,
-      'Top Matches · ' + grouped.length + (grouped.length === 1 ? ' role' : ' roles'),
+      'Roles for you · ' + grouped.length,
     );
     setText(
       ui.shortlistToggle,
@@ -1818,8 +1819,8 @@
 
       const dismissBtn = element('button', 'ashbyfilter-shortlist-dismiss', '×');
       dismissBtn.type = 'button';
-      dismissBtn.title = 'Dismiss from Top Matches';
-      dismissBtn.setAttribute('aria-label', 'Dismiss ' + (item.title || 'role'));
+      dismissBtn.title = 'Pass on this role';
+      dismissBtn.setAttribute('aria-label', 'Pass on ' + (item.title || 'role'));
       dismissBtn.addEventListener('click', event => {
         event.preventDefault();
         event.stopPropagation();
@@ -1865,8 +1866,7 @@
 
     // Profile Switcher label
     if (hasProfile && profileSummary) {
-      const multi = (profilesSummary?.profiles?.length ?? 0) > 1;
-      setText(ui.profileBtn, profileSummary.name + ' · ' + profileSummary.totalTags + (multi ? ' ▾' : ' ▾'));
+      setText(ui.profileBtn, profileSummary.name + ' · ' + profileSummary.totalTags + ' ▾');
       ui.profileBtn.classList.remove('ashbyfilter-pill-btn--accent');
     } else {
       setText(ui.profileBtn, 'Add resume →');
@@ -1882,9 +1882,9 @@
     ui.sortBoardBtn.disabled = !ready;
     ui.sortMatchBtn.disabled = !ready || !hasProfile;
 
-    // Unified YOE button label
+    // Unified experience cap button label
     const yoeLabel =
-      (limit === null ? 'YOE: Any' : '≤ ' + limit + ' yrs') +
+      (limit === null ? 'Any exp' : 'Under ' + limit + ' yrs') +
       (hideUnlisted ? ' · Listed' : '') +
       ' ▾';
     setText(ui.yoeBtn, yoeLabel);
@@ -1896,8 +1896,8 @@
     ui.matchedBtn.classList.toggle('ashbyfilter-pill-btn--active', ready && hasProfile && matchedOnly);
     ui.matchedBtn.setAttribute('aria-pressed', String(ready && hasProfile && matchedOnly));
     ui.matchedBtn.title = hasProfile
-      ? 'Show only roles matching at least 1 skill on your active profile'
-      : 'Add resume tags in Studio to filter by skill matches';
+      ? 'Show only roles matching at least 1 skill on your active track'
+      : 'Add your skills in Studio to filter by skill matches';
 
     // Mobile filter pill count
     const activeFilterCount =
@@ -1982,7 +1982,7 @@
         : triageFilter === 'applied'
           ? '✓ Applied (' + appliedJobs.size + ') ▾'
           : triageFilter === 'dismissed'
-            ? 'Dismissed (' + dismissedJobs.size + ') ▾'
+            ? 'Passed (' + dismissedJobs.size + ') ▾'
             : (savedJobs.size ? '★ Saved · ' + savedJobs.size : 'Saved') + ' ▾';
     setText(ui.triageBtn, triageLabel);
     ui.triageBtn.classList.toggle('ashbyfilter-pill-btn--active', triageFilter !== 'active');
@@ -2009,15 +2009,15 @@
     } else {
       const parts = [visibleCount + ' of ' + total + ' visible'];
       if (hasProfile) parts.push(visibleMatchedJobs.size + ' matched');
-      if (limit !== null && visibleFitJobs.size) parts.push(visibleFitJobs.size + ' YOE fit');
-      if (dismissedJobs.size && triageFilter === 'active') parts.push(dismissedJobs.size + ' dismissed');
+      if (limit !== null && visibleFitJobs.size) parts.push(visibleFitJobs.size + ' fit cap');
+      if (dismissedJobs.size && triageFilter === 'active') parts.push(dismissedJobs.size + ' passed');
       if (showAll && hiddenCount) parts.push('showing ' + hiddenCount + ' dimmed');
       setText(ui.status, parts.join(' · '));
     }
 
     if (total > 0 && visibleCount === 0 && !showAll) {
       ui.emptyState.hidden = false;
-      setText(ui.emptyText, 'No roles match your current AshbyFilter settings.');
+      setText(ui.emptyText, 'No roles match your current filters.');
     } else {
       ui.emptyState.hidden = true;
     }

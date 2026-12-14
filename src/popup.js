@@ -8,7 +8,6 @@
     triage: 'ashbyFilterTriage',
     boardIndex: 'ashbyFilterBoardIndex',
     studioTab: 'ashbyFilterStudioTab',
-    studioTheme: 'ashbyFilterStudioTheme',
   };
   const maxYears = 99;
 
@@ -31,10 +30,6 @@
 
   let profilesState = null;
 
-  function applyTheme(raw) {
-    document.documentElement.dataset.theme = raw === 'light' ? 'light' : 'dark';
-  }
-
   function validLimit(value) {
     return Number.isInteger(value) && value >= 0 && value <= maxYears ? value : null;
   }
@@ -47,11 +42,20 @@
   }
 
   function formatLimitShort(limit) {
-    return limit === null ? 'Any' : '≤ ' + limit + ' yrs';
+    if (limit === null) return 'Any';
+    if (limit === 0) return '0 yrs';
+    if (limit === 1) return 'Under 1 yr';
+    return 'Under ' + limit + ' yrs';
   }
 
   function openStudioTab(tab) {
-    const go = () => chrome.runtime.openOptionsPage(() => {});
+    const go = () => {
+      if (typeof chrome.runtime?.openOptionsPage === 'function') {
+        chrome.runtime.openOptionsPage(() => {});
+      } else {
+        chrome.runtime.sendMessage({ type: 'ashbyfilter:open-profile', tab }).catch(() => {});
+      }
+    };
     if (tab) {
       chrome.storage.local
         .set({ [storageKeys.studioTab]: { tab, at: Date.now() } })
@@ -68,7 +72,7 @@
     const p = legacyProfile && typeof legacyProfile === 'object' ? legacyProfile : {};
     return {
       id: 'default',
-      name: 'Main Profile',
+      name: 'Main Track',
       maxYears: validLimit(legacyLimit),
       skills: Array.isArray(p.skills) ? p.skills : [],
       projectTags: Array.isArray(p.projectTags) ? p.projectTags : [],
@@ -97,12 +101,12 @@
 
   function renderProfileSummary(tags) {
     if (tags.length > 0) {
-      const preview = tags.slice(0, 4);
+      const preview = tags.slice(0, 3);
       const rest = tags.length - preview.length;
       profileSummaryEl.textContent = preview.join(' · ') + (rest > 0 ? ' +' + rest : '');
       profileSummaryEl.title = tags.join(' · ');
     } else {
-      profileSummaryEl.textContent = 'Import a resume or select skills locally to score roles.';
+      profileSummaryEl.textContent = 'Add a resume or pick skills locally to score roles.';
       profileSummaryEl.removeAttribute('title');
     }
   }
@@ -111,6 +115,7 @@
     limitInput.value = limit ?? '';
     clearBtn.hidden = limit === null;
     limitStatus.textContent = formatLimitShort(limit);
+    limitStatus.classList.toggle('is-active', limit !== null);
     for (const btn of presetButtons) {
       const val = btn.dataset.limit === '' ? null : Number(btn.dataset.limit);
       const active = val === limit;
@@ -157,7 +162,7 @@
     }
 
     if (total > 0) {
-      profileStatusPill.textContent = total + ' tag' + (total === 1 ? '' : 's');
+      profileStatusPill.textContent = total + ' skill' + (total === 1 ? '' : 's');
       profileStatusPill.classList.add('is-active');
     } else {
       profileStatusPill.textContent = 'Not set';
@@ -251,10 +256,8 @@
         storageKeys.showDetail,
         storageKeys.triage,
         storageKeys.boardIndex,
-        storageKeys.studioTheme,
       ])
       .then(values => {
-        applyTheme(values[storageKeys.studioTheme]);
         hideUnlistedInput.checked = Boolean(values[storageKeys.hideUnlisted]);
         showDetailInput.checked = values[storageKeys.showDetail] !== false;
         renderProfiles(
@@ -270,9 +273,6 @@
   hydrate();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (Object.hasOwn(changes, storageKeys.studioTheme)) {
-      applyTheme(changes[storageKeys.studioTheme]?.newValue);
-    }
     hydrate();
   });
 })();
