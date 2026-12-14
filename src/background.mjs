@@ -102,6 +102,7 @@ function scheduleBoardCachePersist(boardDisplay, boardKey, jobs) {
         openEnded: job.experience.openEnded,
         upperBoundOnly: job.experience.upperBoundOnly,
         filterable: job.experience.filterable,
+        evidence: typeof job.experience.evidence === 'string' ? job.experience.evidence.slice(0, 180) : '',
       },
       jdKeywords: job.jdKeywords.slice(0, 24).map(k => k.name),
     }));

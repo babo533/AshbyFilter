@@ -368,7 +368,9 @@
     return popover;
   }
 
-  function positionFloating(anchorEl, floatingEl) {
+  function positionFloating(anchorEl, floatingEl, { clampToPanel = false } = {}) {
+    floatingEl.style.top = '0px';
+    floatingEl.style.left = '0px';
     const rect = anchorEl.getBoundingClientRect();
     const fRect = floatingEl.getBoundingClientRect();
     const pad = 12;
@@ -377,13 +379,31 @@
       top = rect.top - fRect.height - 8;
     }
     top = Math.max(pad, Math.min(top, window.innerHeight - fRect.height - pad));
-    let left = rect.left;
-    if (left + fRect.width > window.innerWidth - pad) {
-      left = window.innerWidth - fRect.width - pad;
+
+    let minLeft = pad;
+    let maxRight = window.innerWidth - pad;
+    if (clampToPanel) {
+      const panel = anchorEl.closest('.ashbyfilter-panel');
+      if (panel) {
+        const panelRect = panel.getBoundingClientRect();
+        minLeft = Math.max(8, panelRect.left);
+        maxRight = Math.min(window.innerWidth - pad, panelRect.right);
+      }
     }
-    left = Math.max(pad, left);
+
+    const minLeftPx = Math.ceil(minLeft);
+    const maxLeftPx = Math.floor(maxRight - fRect.width);
+    let left = Math.round(rect.left);
+    if (left > maxLeftPx) {
+      left = maxLeftPx;
+    }
+    left = Math.max(minLeftPx, left);
     floatingEl.style.top = Math.round(top) + 'px';
-    floatingEl.style.left = Math.round(left) + 'px';
+    floatingEl.style.left = left + 'px';
+  }
+
+  function positionDropdown(anchorEl, dropdownEl) {
+    positionFloating(anchorEl, dropdownEl, { clampToPanel: true });
   }
 
   function showPopoverForBadge(badge, info) {
@@ -556,7 +576,7 @@
 
     dd.root.hidden = false;
     syncThemeClasses();
-    positionFloating(anchorBtn, dd.root);
+    positionDropdown(anchorBtn, dd.root);
     input.focus();
   }
 
@@ -614,7 +634,7 @@
 
     dd.root.hidden = false;
     syncThemeClasses();
-    positionFloating(anchorBtn, dd.root);
+    positionDropdown(anchorBtn, dd.root);
   }
 
   function openTriageDropdown(anchorBtn, boardCounts) {
@@ -661,7 +681,7 @@
 
     dd.root.hidden = false;
     syncThemeClasses();
-    positionFloating(anchorBtn, dd.root);
+    positionDropdown(anchorBtn, dd.root);
   }
 
   function makeControls() {
@@ -1041,22 +1061,55 @@
     });
   }
 
+  function makeRowActionIcon(kind) {
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNs, 'svg');
+    svg.setAttribute('width', '13');
+    svg.setAttribute('height', '13');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const path = document.createElementNS(svgNs, 'path');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+
+    if (kind === 'saved') {
+      path.setAttribute('d', 'M4 2.5H12C12.28 2.5 12.5 2.72 12.5 3V13.5L8 10.75L3.5 13.5V3C3.5 2.72 3.72 2.5 4 2.5Z');
+    } else if (kind === 'applied') {
+      path.setAttribute('d', 'M3.25 8.5L6.5 11.75L12.75 4.75');
+    } else {
+      path.setAttribute('d', 'M4.25 4.25L11.75 11.75M11.75 4.25L4.25 11.75');
+    }
+
+    svg.appendChild(path);
+    return svg;
+  }
+
   function buildRowActions(link, id) {
     const wrap = element('div', 'ashbyfilter-row-actions');
-    const saveBtn = element('button', 'ashbyfilter-row-act-btn', '★');
+    const saveBtn = element('button', 'ashbyfilter-row-act-btn');
     saveBtn.type = 'button';
+    saveBtn.dataset.triage = 'saved';
     saveBtn.title = 'Save role';
     saveBtn.setAttribute('aria-label', 'Save role');
+    saveBtn.append(makeRowActionIcon('saved'));
 
-    const appliedBtn = element('button', 'ashbyfilter-row-act-btn', '✓');
+    const appliedBtn = element('button', 'ashbyfilter-row-act-btn');
     appliedBtn.type = 'button';
+    appliedBtn.dataset.triage = 'applied';
     appliedBtn.title = 'Mark applied';
     appliedBtn.setAttribute('aria-label', 'Mark role as applied');
+    appliedBtn.append(makeRowActionIcon('applied'));
 
-    const dismissBtn = element('button', 'ashbyfilter-row-act-btn', '×');
+    const dismissBtn = element('button', 'ashbyfilter-row-act-btn');
     dismissBtn.type = 'button';
+    dismissBtn.dataset.triage = 'dismissed';
     dismissBtn.title = 'Dismiss role';
     dismissBtn.setAttribute('aria-label', 'Dismiss role');
+    dismissBtn.append(makeRowActionIcon('dismissed'));
 
     const onTriageClick = (event, targetStatus) => {
       event.preventDefault();
@@ -1381,6 +1434,20 @@
     return { card, badge, matchBadge, profileRow, detailProfileBtn, studioBtn, verdict, body, triageBar };
   }
 
+  function detailVerdictText(job, info) {
+    if (!job || job.kind === 'review') return info.verdict;
+    if (job.kind === 'unspecified') return 'No YOE listed · Kept visible';
+    const range = formatRange(job);
+    if (job.kind === 'preferred') return 'Preferred: ' + range + ' yrs · Kept visible';
+    if (job.upperBoundOnly) return 'Early-career (' + range + ' yrs) · Fits any cap';
+    if (limit !== null) {
+      if (info.aboveLimit) return info.text + ' · Over ≤' + limit + 'y cap';
+      if (job.filterable) return info.text + ' · Fits ≤' + limit + 'y cap';
+      return info.text + ' · Mentioned · Kept visible';
+    }
+    return job.filterable ? 'Required: ' + range + ' years' : info.text + ' · Mentioned · Kept visible';
+  }
+
   function renderJobDetail(currentRoute) {
     if (!showDetail) {
       detailCard?.card.remove();
@@ -1434,7 +1501,7 @@
     const info = badgeInfo(job);
     detailCard.badge.className = badgeClass + ' ' + badgeClass + '--' + info.variant;
     setText(detailCard.badge, info.text);
-    setText(detailCard.verdict, info.verdict);
+    setText(detailCard.verdict, detailVerdictText(job, info));
     detailCard.body.replaceChildren();
 
     // Mark job as Viewed once per visit (subtle board dot)
@@ -1472,9 +1539,17 @@
 
       const matchBox = element('div', 'ashbyfilter-detail-match');
       const eyeRow = element('div', 'ashbyfilter-detail-eyebrow-row');
+      const matchedCount = typeof mInfo.match.jdMatchedCount === 'number'
+        ? mInfo.match.jdMatchedCount
+        : (mInfo.match.score || 0);
+      const totalCount = mInfo.match.jdKeywordCount || 0;
+      const profileSuffix = profileSummary?.name ? ' · ' + profileSummary.name : '';
+      const detailCoverage = totalCount > 0
+        ? matchedCount + '/' + totalCount + ' matched' + profileSuffix
+        : (mInfo.match.score || 0) + ' matched' + profileSuffix;
       eyeRow.append(
         element('span', 'ashbyfilter-detail-eyebrow', 'Keyword Match'),
-        element('span', 'ashbyfilter-detail-coverage', mInfo.verdict),
+        element('span', 'ashbyfilter-detail-coverage', detailCoverage),
       );
       matchBox.append(eyeRow);
 
@@ -1679,7 +1754,7 @@
     ui.shortlist.hidden = false;
     setText(
       ui.shortlistTitle,
-      'Top Matches (' + grouped.length + ' unique · ' + eligibleMatches.length + ' open)',
+      'Top Matches · ' + grouped.length + (grouped.length === 1 ? ' role' : ' roles'),
     );
     setText(
       ui.shortlistToggle,

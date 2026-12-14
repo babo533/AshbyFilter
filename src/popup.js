@@ -8,6 +8,7 @@
     triage: 'ashbyFilterTriage',
     boardIndex: 'ashbyFilterBoardIndex',
     studioTab: 'ashbyFilterStudioTab',
+    studioTheme: 'ashbyFilterStudioTheme',
   };
   const maxYears = 99;
 
@@ -30,6 +31,10 @@
 
   let profilesState = null;
 
+  function applyTheme(raw) {
+    document.documentElement.dataset.theme = raw === 'light' ? 'light' : 'dark';
+  }
+
   function validLimit(value) {
     return Number.isInteger(value) && value >= 0 && value <= maxYears ? value : null;
   }
@@ -39,6 +44,10 @@
     const num = Number(raw);
     if (!Number.isFinite(num)) return null;
     return Math.max(0, Math.min(maxYears, Math.trunc(num)));
+  }
+
+  function formatLimitShort(limit) {
+    return limit === null ? 'Any' : '≤ ' + limit + ' yrs';
   }
 
   function openStudioTab(tab) {
@@ -66,10 +75,42 @@
     };
   }
 
+  function getDistinctTags(active) {
+    const seen = new Set();
+    const tags = [];
+    const lists = [
+      Array.isArray(active?.skills) ? active.skills : [],
+      Array.isArray(active?.projectTags) ? active.projectTags : [],
+    ];
+    for (const list of lists) {
+      for (const raw of list) {
+        const label = String(raw ?? '').trim();
+        if (!label) continue;
+        const key = label.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        tags.push(label);
+      }
+    }
+    return tags;
+  }
+
+  function renderProfileSummary(tags) {
+    if (tags.length > 0) {
+      const preview = tags.slice(0, 4);
+      const rest = tags.length - preview.length;
+      profileSummaryEl.textContent = preview.join(' · ') + (rest > 0 ? ' +' + rest : '');
+      profileSummaryEl.title = tags.join(' · ');
+    } else {
+      profileSummaryEl.textContent = 'Import a resume or select skills locally to score roles.';
+      profileSummaryEl.removeAttribute('title');
+    }
+  }
+
   function renderLimit(limit) {
     limitInput.value = limit ?? '';
     clearBtn.hidden = limit === null;
-    limitStatus.textContent = limit === null ? 'Any years' : 'Hiding > ' + limit + ' yrs';
+    limitStatus.textContent = formatLimitShort(limit);
     for (const btn of presetButtons) {
       const val = btn.dataset.limit === '' ? null : Number(btn.dataset.limit);
       const active = val === limit;
@@ -81,27 +122,28 @@
   function renderProfiles(state, legacyProfile, legacyLimit) {
     profilesState = state && Array.isArray(state.profiles) && state.profiles.length ? state : null;
     const active = getActiveProfile(profilesState, legacyProfile, legacyLimit);
-    const skills = Array.isArray(active.skills) ? active.skills : [];
-    const projects = Array.isArray(active.projectTags) ? active.projectTags : [];
-    const total = new Set([
-      ...skills.map(s => String(s).toLowerCase()),
-      ...projects.map(p => String(p).toLowerCase()),
-    ]).size;
+    const tags = getDistinctTags(active);
+    const total = tags.length;
 
     if (profilesState && profilesState.profiles.length > 1) {
       profileSwitcher.classList.remove('is-hidden');
       profileSwitcher.replaceChildren();
       for (const prof of profilesState.profiles) {
+        const isCurrent = prof.id === active.id;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = prof.id === active.id ? 'profile-pill is-active' : 'profile-pill';
+        btn.className = isCurrent ? 'profile-btn is-active' : 'profile-btn';
+        btn.setAttribute('aria-pressed', String(isCurrent));
         btn.textContent = prof.name;
         btn.addEventListener('click', () => {
           if (prof.id === active.id) return;
           const nextState = { ...profilesState, activeProfileId: prof.id };
           const payload = { [storageKeys.profiles]: nextState };
           if (prof.maxYears === null || prof.maxYears === undefined) {
-            chrome.storage.local.set(payload).then(() => chrome.storage.local.remove(storageKeys.limit)).catch(() => {});
+            chrome.storage.local
+              .set(payload)
+              .then(() => chrome.storage.local.remove(storageKeys.limit))
+              .catch(() => {});
           } else {
             payload[storageKeys.limit] = prof.maxYears;
             chrome.storage.local.set(payload).catch(() => {});
@@ -115,19 +157,15 @@
     }
 
     if (total > 0) {
-      profileStatusPill.textContent = total + ' active tag' + (total === 1 ? '' : 's');
+      profileStatusPill.textContent = total + ' tag' + (total === 1 ? '' : 's');
       profileStatusPill.classList.add('is-active');
-      profileSummaryEl.textContent =
-        active.name + ': ' + skills.length + ' skill' + (skills.length === 1 ? '' : 's') +
-        ' · ' + projects.length + ' project tag' + (projects.length === 1 ? '' : 's') + '.';
-      openStudioBtn.textContent = 'Open Resume & Match Studio →';
     } else {
       profileStatusPill.textContent = 'Not set';
       profileStatusPill.classList.remove('is-active');
-      profileSummaryEl.textContent =
-        'Import a resume or select your skills locally to match and rank Ashby postings.';
-      openStudioBtn.textContent = 'Import Resume / Build Profile →';
     }
+
+    renderProfileSummary(tags);
+    openStudioBtn.textContent = 'Open Workspace →';
 
     const activeLimit = profilesState ? validLimit(active.maxYears) : validLimit(legacyLimit);
     renderLimit(activeLimit);
@@ -137,9 +175,10 @@
     const entries = triageMap && typeof triageMap === 'object' ? Object.values(triageMap) : [];
     const saved = entries.filter(e => e?.status === 'saved').length;
     const applied = entries.filter(e => e?.status === 'applied').length;
-    const boards = boardIndex?.boards && typeof boardIndex.boards === 'object'
-      ? Object.keys(boardIndex.boards).length
-      : 0;
+    const boards =
+      boardIndex?.boards && typeof boardIndex.boards === 'object'
+        ? Object.keys(boardIndex.boards).length
+        : 0;
     countMatchesEl.textContent = String(boards);
     countSavedEl.textContent = String(saved);
     countAppliedEl.textContent = String(applied);
@@ -151,7 +190,9 @@
     const payload = {};
     if (profilesState && Array.isArray(profilesState.profiles) && profilesState.profiles.length) {
       const nextProfiles = profilesState.profiles.map(p =>
-        p.id === profilesState.activeProfileId ? { ...p, maxYears: clean, updatedAt: new Date().toISOString() } : p,
+        p.id === profilesState.activeProfileId
+          ? { ...p, maxYears: clean, updatedAt: new Date().toISOString() }
+          : p,
       );
       profilesState = { ...profilesState, profiles: nextProfiles };
       payload[storageKeys.profiles] = profilesState;
@@ -210,18 +251,28 @@
         storageKeys.showDetail,
         storageKeys.triage,
         storageKeys.boardIndex,
+        storageKeys.studioTheme,
       ])
       .then(values => {
+        applyTheme(values[storageKeys.studioTheme]);
         hideUnlistedInput.checked = Boolean(values[storageKeys.hideUnlisted]);
         showDetailInput.checked = values[storageKeys.showDetail] !== false;
-        renderProfiles(values[storageKeys.profiles], values[storageKeys.legacyProfile], values[storageKeys.limit]);
+        renderProfiles(
+          values[storageKeys.profiles],
+          values[storageKeys.legacyProfile],
+          values[storageKeys.limit],
+        );
         renderCounts(values[storageKeys.triage], values[storageKeys.boardIndex]);
       })
       .catch(() => {});
   }
 
   hydrate();
-  chrome.storage.onChanged.addListener((_, area) => {
-    if (area === 'local') hydrate();
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (Object.hasOwn(changes, storageKeys.studioTheme)) {
+      applyTheme(changes[storageKeys.studioTheme]?.newValue);
+    }
+    hydrate();
   });
 })();

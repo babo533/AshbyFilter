@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,49 +10,47 @@
   <main class="popup">
     <header class="header">
       <div class="brand">
-        <img class="logo" src="../icons/icon-32.png" alt="" width="26" height="26">
-        <div>
-          <h1 class="title">AshbyFilter</h1>
-          <p class="subtitle">v0.4.0 · jobs.ashbyhq.com</p>
-        </div>
+        <svg class="brand-mark" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="17" height="17" rx="4" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M5.5 6.75H14.5M7 10H13M8.75 13.25H11.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <h1 class="title">AshbyFilter</h1>
       </div>
-      <span class="pill">On-device</span>
+      <span class="version">v0.4.0</span>
     </header>
 
-    <section class="spotlight" aria-labelledby="profile-heading">
-      <div class="spotlight-top">
-        <span id="profile-heading" class="eyebrow eyebrow-light">Active Profile</span>
-        <span id="profile-status-pill" class="mini-status">Not set</span>
+    <section class="section" aria-labelledby="profile-heading">
+      <div class="section-head">
+        <span id="profile-heading" class="eyebrow">Active Profile</span>
+        <span id="profile-status-pill" class="meta-status">Not set</span>
       </div>
-      <div id="profile-switcher" class="profile-pills is-hidden" role="group" aria-label="Switch active profile"></div>
-      <p id="profile-summary" class="spotlight-summary">
-        Import a resume or select your skills locally to match and rank Ashby postings.
+      <div id="profile-switcher" class="profile-switcher is-hidden" role="group" aria-label="Switch active profile"></div>
+      <p id="profile-summary" class="profile-summary">
+        Import a resume or select skills locally to score roles.
       </p>
-      <div class="spotlight-actions">
-        <button id="open-studio" class="studio-btn" type="button">Open Resume &amp; Match Studio →</button>
-      </div>
-      <div class="quick-counts">
-        <button type="button" class="count-btn" id="jump-matches">
-          <span class="count-val" id="count-matches">0</span>
-          <span class="count-label">Boards</span>
+      <button id="open-studio" class="cta-btn" type="button">Open Workspace →</button>
+      <div class="metric-strip" role="group" aria-label="Workspace shortcuts">
+        <button type="button" class="metric-btn" id="jump-matches">
+          <span class="metric-val" id="count-matches">0</span>
+          <span class="metric-label">Boards</span>
         </button>
-        <button type="button" class="count-btn" id="jump-saved">
-          <span class="count-val" id="count-saved">0</span>
-          <span class="count-label">Saved</span>
+        <button type="button" class="metric-btn" id="jump-saved">
+          <span class="metric-val" id="count-saved">0</span>
+          <span class="metric-label">Saved</span>
         </button>
-        <button type="button" class="count-btn" id="jump-applied">
-          <span class="count-val" id="count-applied">0</span>
-          <span class="count-label">Applied</span>
+        <button type="button" class="metric-btn" id="jump-applied">
+          <span class="metric-val" id="count-applied">0</span>
+          <span class="metric-label">Applied</span>
         </button>
       </div>
     </section>
 
-    <section class="card" aria-labelledby="limit-heading">
-      <div class="field-head">
+    <section class="section" aria-labelledby="limit-heading">
+      <div class="section-head">
         <label id="limit-heading" class="eyebrow" for="max-years">Experience Limit</label>
-        <span id="limit-status" class="status" role="status">Any years</span>
+        <span id="limit-status" class="limit-readout" role="status">Any</span>
       </div>
-      <div class="input-row">
+      <div class="limit-controls">
         <div class="input-box">
           <input id="max-years" type="number" min="0" max="99" step="1" placeholder="Any" aria-describedby="limit-status">
           <button id="clear-limit" class="clear-btn" type="button" aria-label="Clear max years limit" hidden>×</button>
@@ -67,38 +65,56 @@
       </div>
     </section>
 
-    <section class="card" aria-labelledby="prefs-heading">
-      <h2 id="prefs-heading" class="eyebrow">Display Preferences</h2>
-      <label class="toggle-row">
-        <span>
-          <span class="toggle-label">Hide roles with no YOE listed</span>
-          <span class="toggle-help">Hides postings that do not state years of experience</span>
-        </span>
-        <input id="hide-unlisted" class="switch" type="checkbox">
-      </label>
-      <label class="toggle-row">
-        <span>
-          <span class="toggle-label">Show summary &amp; match card</span>
-          <span class="toggle-help">Displays YOE evidence, gaps &amp; triage bar on job pages</span>
-        </span>
-        <input id="show-detail" class="switch" type="checkbox" checked>
-      </label>
+    <section class="section" aria-labelledby="prefs-heading">
+      <div class="section-head">
+        <h2 id="prefs-heading" class="eyebrow">Display Preferences</h2>
+      </div>
+      <div class="pref-list">
+        <label class="toggle-row">
+          <span class="toggle-copy">
+            <span class="toggle-label">Hide roles with no YOE listed</span>
+            <span class="toggle-help">Hides postings without stated years</span>
+          </span>
+          <input id="hide-unlisted" class="precision-switch" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-copy">
+            <span class="toggle-label">Show summary &amp; match card</span>
+            <span class="toggle-help">Displays YOE evidence, gaps &amp; triage bar</span>
+          </span>
+          <input id="show-detail" class="precision-switch" type="checkbox" checked>
+        </label>
+      </div>
     </section>
 
-    <section class="card" aria-labelledby="boards-heading">
-      <h2 id="boards-heading" class="eyebrow">Public Ashby Boards</h2>
-      <div class="board-links">
-        <a href="https://jobs.ashbyhq.com/ashby" target="_blank" rel="noopener noreferrer">Ashby</a>
-        <a href="https://jobs.ashbyhq.com/linear" target="_blank" rel="noopener noreferrer">Linear</a>
-        <a href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">Ramp</a>
-        <a href="https://jobs.ashbyhq.com/notion" target="_blank" rel="noopener noreferrer">Notion</a>
-        <a href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">OpenAI</a>
-        <a href="https://jobs.ashbyhq.com/modal" target="_blank" rel="noopener noreferrer">Modal</a>
+    <section class="section" aria-labelledby="boards-heading">
+      <div class="section-head">
+        <h2 id="boards-heading" class="eyebrow">Quick Boards</h2>
+      </div>
+      <div class="board-grid">
+        <a class="board-link" href="https://jobs.ashbyhq.com/ashby" target="_blank" rel="noopener noreferrer">
+          <span>Ashby</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/linear" target="_blank" rel="noopener noreferrer">
+          <span>Linear</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">
+          <span>Ramp</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/notion" target="_blank" rel="noopener noreferrer">
+          <span>Notion</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">
+          <span>OpenAI</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/modal" target="_blank" rel="noopener noreferrer">
+          <span>Modal</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
       </div>
     </section>
 
     <footer class="footer">
-      Stored locally in your browser. Zero tracking, zero external servers.
+      Local storage only · Zero external calls
     </footer>
   </main>
   <script src="popup.js"></script>

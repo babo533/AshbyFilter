@@ -1,185 +1,341 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AshbyFilter Studio — Local Job Search Workspace</title>
+  <title>AshbyFilter — Local Job Search Workspace</title>
   <link rel="stylesheet" href="profile.css">
 </head>
 <body>
-  <div class="studio-shell">
-    <aside class="sidebar" aria-label="Studio workspace navigation">
-      <div class="sidebar-top">
-        <div class="brand-lockup">
-          <img class="brand-icon" src="../icons/icon-32.png" width="28" height="28" alt="">
-          <div class="brand-copy">
-            <span class="brand-name">AshbyFilter</span>
-            <span class="brand-version">Studio · v0.4.0</span>
-          </div>
+  <div class="workspace-shell">
+    <!-- LEFT NAVIGATION RAIL -->
+    <aside class="rail" aria-label="Workspace navigation">
+      <div class="rail-top">
+        <div class="brand-row">
+          <svg class="brand-mark" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="17" height="17" rx="4" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M5.5 6.75H14.5M7 10H13M8.75 13.25H11.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span class="brand-name">AshbyFilter</span>
+        </div>
+
+        <div class="rail-profile-wrap">
+          <label for="headerProfileSelect" class="sr-only">Active profile</label>
+          <select id="headerProfileSelect" class="rail-profile-select" aria-label="Switch active profile"></select>
         </div>
 
         <nav class="nav-list" role="tablist" aria-label="Workspace views">
           <button type="button" class="nav-item" role="tab" data-view="matches" id="navMatches" aria-selected="false">
             <span class="nav-left">
-              <span class="nav-dot" aria-hidden="true"></span>
-              <span>Cross-Board Matches</span>
+              <svg class="nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.5 5.25L8 2.25L13.5 5.25L8 8.25L2.5 5.25Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+                <path d="M2.5 8.25L8 11.25L13.5 8.25" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2.5 11.25L8 14.25L13.5 11.25" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Matches</span>
             </span>
-            <span class="nav-badge is-hidden" id="navMatchesCount">0</span>
+            <span class="nav-count is-hidden" id="navMatchesCount">0</span>
           </button>
+
           <button type="button" class="nav-item" role="tab" data-view="saved" id="navSaved" aria-selected="false">
             <span class="nav-left">
-              <span class="nav-dot" aria-hidden="true"></span>
-              <span>Saved &amp; Applied</span>
+              <svg class="nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4 2.5H12C12.28 2.5 12.5 2.72 12.5 3V13.5L8 10.75L3.5 13.5V3C3.5 2.72 3.72 2.5 4 2.5Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+              </svg>
+              <span>Tracked</span>
             </span>
-            <span class="nav-badge is-hidden" id="navSavedCount">0</span>
+            <span class="nav-count is-hidden" id="navSavedCount">0</span>
           </button>
+
           <button type="button" class="nav-item is-active" role="tab" data-view="profiles" id="navProfiles" aria-selected="true">
             <span class="nav-left">
-              <span class="nav-dot" aria-hidden="true"></span>
-              <span>Profiles &amp; Resume</span>
+              <svg class="nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="6.25" cy="5.5" r="2.25" stroke="currentColor" stroke-width="1.35"/>
+                <path d="M2.25 13C2.5 10.75 4.1 9.5 6.25 9.5C8.4 9.5 10 10.75 10.25 13" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                <path d="M11 4.25C12.2 4.5 13 5.45 13 6.65M11.5 9.6C12.8 9.95 13.75 11.05 14 12.75" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+              </svg>
+              <span>Profiles</span>
             </span>
-            <span class="nav-badge" id="navProfilesCount">1</span>
+            <span class="nav-count" id="navProfilesCount">1</span>
           </button>
+
           <button type="button" class="nav-item" role="tab" data-view="trends" id="navTrends" aria-selected="false">
             <span class="nav-left">
-              <span class="nav-dot" aria-hidden="true"></span>
-              <span>Market Trends</span>
+              <svg class="nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.5 11.75L6 8.25L8.75 10.75L13.5 4.75" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M10.5 4.75H13.5V7.75" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Trends</span>
             </span>
           </button>
+
           <button type="button" class="nav-item" role="tab" data-view="privacy" id="navPrivacy" aria-selected="false">
             <span class="nav-left">
-              <span class="nav-dot" aria-hidden="true"></span>
-              <span>Privacy &amp; Data</span>
+              <svg class="nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 2L13 4V7.75C13 11 10.9 13.15 8 14C5.1 13.15 3 11 3 7.75V4L8 2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+              </svg>
+              <span>Privacy</span>
             </span>
           </button>
         </nav>
       </div>
 
-      <div class="sidebar-footer">
-        <div class="local-pill">
-          <span class="status-led" aria-hidden="true"></span>
-          <span>100% On-Device</span>
+      <div class="rail-footer">
+        <div class="rail-footer-line">
+          <svg class="lock-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.35"/>
+            <path d="M5.5 7V5C5.5 3.62 6.62 2.5 8 2.5C9.38 2.5 10.5 3.62 10.5 5V7" stroke="currentColor" stroke-width="1.35"/>
+          </svg>
+          <span>Local · v0.4.0</span>
         </div>
-        <p class="sidebar-summary" id="sidebarSummary">Main Profile · 0 tags</p>
+        <p class="rail-summary" id="sidebarSummary">Main Profile · 0 tags</p>
       </div>
     </aside>
 
-    <main class="studio-main">
-      <header class="page-header">
-        <div class="header-copy">
-          <h1 class="display-title" id="viewTitle">Profiles &amp; Resume</h1>
-          <p class="header-subtitle" id="viewSubtitle">
-            Deterministic keyword extraction on this device. Zero servers, zero AI rewrites, zero external requests.
-          </p>
+    <!-- MAIN CONTENT CANVAS -->
+    <main class="workspace-main">
+      <!-- TOP FLUSH COMMAND HEADER -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="topbar-title" id="viewTitle">Profiles</h1>
+          <span class="topbar-sep" aria-hidden="true">/</span>
+          <span class="topbar-telemetry" id="topbarTelemetry">0 open · 0 saved · 0 applied</span>
         </div>
-        <div class="header-meta">
-          <div class="header-profile-select">
-            <label for="headerProfileSelect" class="sr-only">Active profile</label>
-            <select id="headerProfileSelect" class="select-pill" aria-label="Switch active profile"></select>
+        <div class="topbar-right">
+          <div class="topbar-search-wrap" id="topbarSearchWrap">
+            <svg class="search-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7.25" cy="7.25" r="4.75" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M11 11L13.75 13.75" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <input type="text" id="matchesSearchInput" class="topbar-search" placeholder="Filter roles…" aria-label="Filter roles">
+            <kbd class="kbd-hint" aria-hidden="true">/</kbd>
           </div>
-          <span class="sync-badge" id="syncBadge">Ready · Local Storage</span>
+          <label class="switch-inline" id="topbarYoeWrap" title="Hide roles requiring more years than your active profile cap">
+            <input type="checkbox" id="matchesRespectYoe" class="precision-switch" checked>
+            <span id="topbarYoeLabel">YOE cap</span>
+          </label>
+          <span class="sync-status" id="syncBadge"></span>
+          <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Switch color theme" title="Toggle Light / Dark mode">
+            <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.35"/>
+              <path d="M8 1.75V3.25M8 12.75V14.25M1.75 8H3.25M12.75 8H14.25M3.58 3.58L4.64 4.64M11.36 11.36L12.42 12.42M12.42 3.58L11.36 4.64M4.64 11.36L3.58 12.42" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            </svg>
+            <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M13.2 9.9A5.5 5.5 0 0 1 6.1 2.8a5.5 5.5 0 1 0 7.1 7.1Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+            </svg>
+          </button>
         </div>
       </header>
 
-      <!-- VIEW 1: CROSS-BOARD MATCHES -->
-      <section class="view-pane is-hidden" id="view-matches" role="tabpanel" aria-labelledby="navMatches">
-        <div class="card toolbar-card">
-          <div class="toolbar-row">
-            <div class="board-filter-pills" id="matchesBoardPills" role="group" aria-label="Filter by visited board"></div>
-            <div class="toolbar-controls">
-              <input type="text" id="matchesSearchInput" class="text-input compact-input" placeholder="Search role, team, skill…">
-              <label class="toggle-chip-label">
-                <input type="checkbox" id="matchesRespectYoe" checked>
-                <span>Respect YOE cap</span>
-              </label>
+      <!-- VIEW 1: CROSS-BOARD MATCHES (3-PANE PRECISION TABLE + DOCKED INSPECTOR) -->
+      <section class="view-pane view-pane--split is-hidden" id="view-matches" role="tabpanel" aria-labelledby="navMatches">
+        <div class="subbar">
+          <div class="board-tabs" id="matchesBoardPills" role="group" aria-label="Filter by visited board"></div>
+          <span class="subbar-meta" id="matchesSummaryText">Visit Ashby boards to index matching roles locally.</span>
+        </div>
+
+        <div class="split-body" id="matchesSplitBody">
+          <!-- Left: Dense Full-Bleed Table -->
+          <div class="table-pane">
+            <div class="empty-state is-hidden" id="matchesEmptyCard">
+              <p class="empty-title" id="matchesEmptyTitle">No cross-board matches yet</p>
+              <p class="empty-copy" id="matchesEmptyCopy">
+                Browse any public Ashby board and AshbyFilter will automatically rank your highest-matching open roles here.
+              </p>
+              <div class="empty-links">
+                <a class="btn btn-secondary" href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">OpenAI ↗</a>
+                <a class="btn btn-secondary" href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">Ramp ↗</a>
+                <a class="btn btn-secondary" href="https://jobs.ashbyhq.com/perplexity" target="_blank" rel="noopener noreferrer">Perplexity ↗</a>
+                <a class="btn btn-secondary" href="https://jobs.ashbyhq.com/modal" target="_blank" rel="noopener noreferrer">Modal ↗</a>
+              </div>
+            </div>
+
+            <div class="data-table-wrap" id="matchesTableWrap">
+              <div class="data-table-head" role="row">
+                <span class="col-company">Company</span>
+                <span class="col-role">Role</span>
+                <span class="col-location">Location</span>
+                <span class="col-yoe">YOE</span>
+                <span class="col-match">Match</span>
+              </div>
+              <div class="data-table-body" id="crossBoardList" role="listbox" aria-label="Matching open roles"></div>
             </div>
           </div>
-          <div class="matches-summary-bar">
-            <span id="matchesSummaryText" class="summary-meta">Visit Ashby boards to index matching roles here.</span>
-          </div>
-        </div>
 
-        <div class="card empty-view-card is-hidden" id="matchesEmptyCard">
-          <p class="empty-view-title" id="matchesEmptyTitle">No cross-board matches yet</p>
-          <p class="empty-view-copy" id="matchesEmptyCopy">
-            Browse any public Ashby board (like OpenAI, Ramp, Perplexity, or Modal) and AshbyFilter will automatically rank your top un-triaged roles here across every company.
-          </p>
-          <div class="board-launch-row">
-            <a class="btn btn-secondary" href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">OpenAI ↗</a>
-            <a class="btn btn-secondary" href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">Ramp ↗</a>
-            <a class="btn btn-secondary" href="https://jobs.ashbyhq.com/perplexity" target="_blank" rel="noopener noreferrer">Perplexity ↗</a>
-            <a class="btn btn-secondary" href="https://jobs.ashbyhq.com/modal" target="_blank" rel="noopener noreferrer">Modal ↗</a>
-          </div>
-        </div>
+          <!-- Right: Docked Role Inspector -->
+          <aside class="inspector-pane" id="matchesInspector" aria-label="Selected role details">
+            <div class="inspector-empty" id="matchesInspectorEmpty">
+              Select any role to inspect keyword coverage, YOE requirements, and private notes.
+            </div>
+            <div class="inspector-content is-hidden" id="matchesInspectorContent">
+              <div class="inspector-scroll">
+                <div class="inspector-crumb-row">
+                  <span class="inspector-crumb" id="inspCrumb">Matches / —</span>
+                  <a class="inspector-ext-link" id="inspOpenLink" href="#" target="_blank" rel="noopener noreferrer">Open posting ↗</a>
+                </div>
+                <h2 class="inspector-title" id="inspTitle">—</h2>
+                <p class="inspector-meta" id="inspMeta">—</p>
 
-        <div class="role-list" id="crossBoardList"></div>
+                <div class="inspector-box" id="inspYoeBox">
+                  <div class="inspector-box-label">YOE Requirement</div>
+                  <p class="inspector-box-copy" id="inspYoeCopy">—</p>
+                </div>
+
+                <div class="inspector-section" id="inspMatchedSection">
+                  <div class="inspector-section-head">
+                    <span class="inspector-section-label" id="inspMatchedLabel">Matched</span>
+                  </div>
+                  <div class="tag-grid" id="inspMatchedChips"></div>
+                </div>
+
+                <div class="inspector-section" id="inspMissingSection">
+                  <div class="inspector-section-head">
+                    <span class="inspector-section-label">Missing / Desired</span>
+                    <span class="inspector-section-hint">Click to add</span>
+                  </div>
+                  <div class="tag-grid" id="inspMissingChips"></div>
+                </div>
+
+                <div class="inspector-section">
+                  <label class="inspector-section-label" for="inspNotesInput">Notes</label>
+                  <textarea id="inspNotesInput" class="inspector-notes" rows="3" maxlength="280" placeholder="Add private notes, referral name, or interview status…"></textarea>
+                </div>
+              </div>
+
+              <div class="inspector-footer">
+                <button type="button" class="btn btn-secondary" id="inspSaveBtn">Save</button>
+                <button type="button" class="btn btn-primary" id="inspAppliedBtn">Mark Applied</button>
+                <button type="button" class="btn btn-ghost" id="inspDismissBtn">Dismiss</button>
+              </div>
+            </div>
+          </aside>
+        </div>
       </section>
 
-      <!-- VIEW 2: SAVED & APPLIED -->
-      <section class="view-pane is-hidden" id="view-saved" role="tabpanel" aria-labelledby="navSaved">
-        <div class="card toolbar-card">
-          <div class="toolbar-row">
-            <div class="segmented" role="tablist" aria-label="Triage bucket">
-              <button type="button" class="segmented-btn is-active" data-triage-tab="saved">Saved (<span id="countTabSaved">0</span>)</button>
-              <button type="button" class="segmented-btn" data-triage-tab="applied">Applied (<span id="countTabApplied">0</span>)</button>
-              <button type="button" class="segmented-btn" data-triage-tab="dismissed">Dismissed (<span id="countTabDismissed">0</span>)</button>
-            </div>
-            <div class="toolbar-controls">
-              <button type="button" class="btn btn-secondary" id="exportCsvBtn">Export CSV</button>
-              <button type="button" class="btn btn-ghost" id="exportJsonBtn">Export JSON</button>
-            </div>
+      <!-- VIEW 2: SAVED & APPLIED (3-PANE PRECISION TABLE + DOCKED INSPECTOR) -->
+      <section class="view-pane view-pane--split is-hidden" id="view-saved" role="tabpanel" aria-labelledby="navSaved">
+        <div class="subbar">
+          <div class="board-tabs" role="tablist" aria-label="Triage bucket">
+            <button type="button" class="board-tab is-active" data-triage-tab="saved">Saved <span class="tab-count" id="countTabSaved">0</span></button>
+            <button type="button" class="board-tab" data-triage-tab="applied">Applied <span class="tab-count" id="countTabApplied">0</span></button>
+            <button type="button" class="board-tab" data-triage-tab="dismissed">Dismissed <span class="tab-count" id="countTabDismissed">0</span></button>
+          </div>
+          <div class="subbar-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">Export CSV</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="exportJsonBtn">Export JSON</button>
           </div>
         </div>
 
-        <div class="card empty-view-card is-hidden" id="triageEmptyCard">
-          <p class="empty-view-title" id="triageEmptyTitle">No saved roles yet</p>
-          <p class="empty-view-copy" id="triageEmptyCopy">
-            Hover any job row on an Ashby board or use the detail-page card to Save, mark Applied, or Dismiss roles. Everything stays private on this device.
-          </p>
-        </div>
+        <div class="split-body">
+          <div class="table-pane">
+            <div class="empty-state is-hidden" id="triageEmptyCard">
+              <p class="empty-title" id="triageEmptyTitle">No saved roles yet</p>
+              <p class="empty-copy" id="triageEmptyCopy">
+                Use Save, Applied, or Dismiss on any Ashby board row, detail page, or Matches row. Everything stays local.
+              </p>
+            </div>
 
-        <div class="role-list" id="triageList"></div>
+            <div class="data-table-wrap" id="triageTableWrap">
+              <div class="data-table-head data-table-head--triage" role="row">
+                <span class="col-company">Company</span>
+                <span class="col-role">Role</span>
+                <span class="col-location">Location</span>
+                <span class="col-yoe">Updated</span>
+                <span class="col-match">Match</span>
+              </div>
+              <div class="data-table-body" id="triageList" role="listbox" aria-label="Tracked roles"></div>
+            </div>
+          </div>
+
+          <aside class="inspector-pane" id="triageInspector" aria-label="Tracked role details">
+            <div class="inspector-empty" id="triageInspectorEmpty">
+              Select any tracked role to view notes, open the posting, or update status.
+            </div>
+            <div class="inspector-content is-hidden" id="triageInspectorContent">
+              <div class="inspector-scroll">
+                <div class="inspector-crumb-row">
+                  <span class="inspector-crumb" id="triageInspCrumb">Saved / —</span>
+                  <a class="inspector-ext-link" id="triageInspOpenLink" href="#" target="_blank" rel="noopener noreferrer">Open posting ↗</a>
+                </div>
+                <h2 class="inspector-title" id="triageInspTitle">—</h2>
+                <p class="inspector-meta" id="triageInspMeta">—</p>
+
+                <div class="inspector-box" id="triageInspScoreBox">
+                  <div class="inspector-box-label">Snapshot</div>
+                  <p class="inspector-box-copy" id="triageInspScoreCopy">—</p>
+                </div>
+
+                <div class="inspector-section is-hidden" id="triageInspMatchedSection">
+                  <div class="inspector-section-head">
+                    <span class="inspector-section-label" id="triageInspMatchedLabel">Matched</span>
+                  </div>
+                  <div class="tag-grid" id="triageInspMatchedChips"></div>
+                </div>
+
+                <div class="inspector-section is-hidden" id="triageInspMissingSection">
+                  <div class="inspector-section-head">
+                    <span class="inspector-section-label">Missing / Desired</span>
+                    <span class="inspector-section-hint">Click to add</span>
+                  </div>
+                  <div class="tag-grid" id="triageInspMissingChips"></div>
+                </div>
+
+                <div class="inspector-section">
+                  <label class="inspector-section-label" for="triageInspNotesInput">Private Notes</label>
+                  <textarea id="triageInspNotesInput" class="inspector-notes" rows="4" maxlength="280" placeholder="Add private notes (referral, recruiter screen date, comp band)…"></textarea>
+                </div>
+              </div>
+
+              <div class="inspector-footer" id="triageInspFooter"></div>
+            </div>
+          </aside>
+        </div>
       </section>
 
       <!-- VIEW 3: PROFILES & RESUME -->
-      <section class="view-pane" id="view-profiles" role="tabpanel" aria-labelledby="navProfiles">
-        <!-- Profile Switcher Strip -->
-        <div class="card profile-bar-card">
-          <div class="profile-bar-top">
-            <div class="profile-tabs" id="profileTabs" role="tablist" aria-label="Skill profiles"></div>
-            <div class="profile-bar-actions">
-              <button type="button" class="btn btn-secondary" id="newProfileBtn">+ New Profile</button>
-            </div>
-          </div>
-          <div class="profile-meta-row">
-            <div class="profile-rename-wrap">
-              <label for="profileNameInput" class="eyebrow">Profile Name</label>
-              <input type="text" id="profileNameInput" class="text-input compact-input" maxlength="32" placeholder="e.g., Backend / Infra">
-              <button type="button" class="btn btn-ghost" id="saveProfileNameBtn">Rename</button>
-            </div>
-            <div class="profile-secondary-actions">
-              <button type="button" class="btn btn-ghost" id="duplicateProfileBtn">Duplicate</button>
-              <button type="button" class="btn btn-danger is-hidden" id="deleteProfileBtn">Delete Profile</button>
-            </div>
+      <section class="view-pane view-pane--scroll is-hidden" id="view-profiles" role="tabpanel" aria-labelledby="navProfiles">
+        <div class="subbar subbar--profiles">
+          <div class="board-tabs" id="profileTabs" role="tablist" aria-label="Skill profiles"></div>
+          <div class="subbar-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="newProfileBtn">+ New Profile</button>
           </div>
         </div>
 
-        <div class="dashboard-grid">
-          <div class="main-column">
-            <!-- Card 1: Resume Import (auto-collapsible when active profile already has tags) -->
-            <section class="card" id="section-import" aria-labelledby="importHeading">
-              <div class="card-header">
+        <div class="profiles-layout">
+          <div class="profiles-main">
+            <!-- Profile Identity Strip -->
+            <section class="panel-section">
+              <div class="section-head">
                 <div>
-                  <div class="eyebrow" id="importHeading">Resume Import</div>
-                  <p class="card-lead" id="importLeadCopy">
-                    Extract canonical engineering skills &amp; project tags into this profile, review every chip, then discard raw text.
+                  <h2 class="section-title">Profile Settings</h2>
+                  <p class="section-sub">Keep up to 5 independent local skill tracks with per-profile YOE limits.</p>
+                </div>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="duplicateProfileBtn">Duplicate</button>
+                  <button type="button" class="btn btn-danger btn-sm is-hidden" id="deleteProfileBtn">Delete</button>
+                </div>
+              </div>
+              <div class="inline-form-row">
+                <label for="profileNameInput" class="field-label">Name</label>
+                <input type="text" id="profileNameInput" class="text-input compact-input" maxlength="32" placeholder="e.g., Backend / Infra">
+                <button type="button" class="btn btn-secondary btn-sm" id="saveProfileNameBtn">Rename</button>
+              </div>
+            </section>
+
+            <!-- Resume Import -->
+            <section class="panel-section" id="section-import" aria-labelledby="importHeading">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title" id="importHeading">Resume Import</h2>
+                  <p class="section-sub" id="importLeadCopy">
+                    Extract canonical skills &amp; project tags locally in memory, review every tag, then discard raw text.
                   </p>
                 </div>
-                <div class="card-header-right">
-                  <button type="button" class="btn btn-ghost is-hidden" id="toggleImportBtn">Re-import resume</button>
-                  <div class="segmented" id="importMethodTabs" role="tablist" aria-label="Import method">
-                    <button type="button" class="segmented-btn is-active" id="tabUploadBtn" role="tab" aria-selected="true">Upload PDF / TXT</button>
-                    <button type="button" class="segmented-btn" id="tabPasteBtn" role="tab" aria-selected="false">Paste text</button>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn-secondary btn-sm is-hidden" id="toggleImportBtn">Re-import</button>
+                  <div class="seg-group" id="importMethodTabs" role="tablist" aria-label="Import method">
+                    <button type="button" class="seg-btn is-active" id="tabUploadBtn" role="tab" aria-selected="true">PDF / TXT</button>
+                    <button type="button" class="seg-btn" id="tabPasteBtn" role="tab" aria-selected="false">Paste</button>
                   </div>
                 </div>
               </div>
@@ -188,9 +344,8 @@
                 <div id="uploadPane" class="import-pane">
                   <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop a PDF or TXT resume file, or press Enter to choose a file">
                     <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain" class="sr-only">
-                    <div class="dropzone-mark" aria-hidden="true">PDF / TXT</div>
-                    <p class="dropzone-title">Drop your resume here, or <span class="dropzone-link">choose a file</span></p>
-                    <p class="dropzone-meta">Max 5 MB · Max 10 pages · Parsed locally in memory</p>
+                    <p class="dropzone-title">Drop a PDF or TXT resume, or <span class="dropzone-link">browse files</span></p>
+                    <p class="dropzone-meta">Max 5 MB · 10 pages · Parsed strictly on-device</p>
                   </div>
                 </div>
 
@@ -199,49 +354,49 @@
                   <textarea
                     id="pasteTextarea"
                     class="paste-area"
-                    rows="7"
-                    placeholder="Paste your resume text (Experience, Skills, Projects) here. Raw text stays in memory and is discarded immediately when you apply..."
+                    rows="6"
+                    placeholder="Paste resume Experience, Skills, and Projects text here. Raw text stays in memory only and is discarded on apply…"
                   ></textarea>
-                  <div class="paste-actions">
-                    <button type="button" class="btn btn-primary" id="extractPasteBtn">Extract Keywords</button>
-                    <button type="button" class="btn btn-ghost" id="clearPasteBtn">Clear Text</button>
+                  <div class="inline-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="extractPasteBtn">Extract Keywords</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="clearPasteBtn">Clear</button>
                   </div>
                 </div>
               </div>
 
               <div class="notice-banner is-hidden" id="importNotice" role="status" aria-live="polite"></div>
 
-              <!-- Review Draft Panel -->
+              <!-- Draft Review -->
               <div class="draft-panel is-hidden" id="draftPanel">
-                <div class="draft-header">
+                <div class="section-head">
                   <div>
-                    <span class="eyebrow">Review Extracted Draft</span>
-                    <p class="draft-subtitle" id="draftSubtitle"></p>
+                    <h3 class="section-title">Review Extracted Draft</h3>
+                    <p class="section-sub" id="draftSubtitle"></p>
                   </div>
-                  <span class="privacy-chip">Raw text discarded on apply</span>
+                  <span class="mono-meta">Raw text discarded on save</span>
                 </div>
 
-                <div class="draft-group">
+                <div class="tag-block">
                   <div class="group-bar">
                     <span class="group-label">Skills &amp; Tools</span>
                     <span class="group-count" id="draftSkillsCount">0</span>
                   </div>
-                  <div class="chip-list" id="draftSkillsList" role="list"></div>
+                  <div class="tag-grid" id="draftSkillsList" role="list"></div>
                   <div class="inline-add-row">
-                    <input type="text" class="text-input" id="draftSkillInput" maxlength="48" placeholder="Add a skill to draft (e.g., Rust)">
-                    <button type="button" class="btn btn-secondary" id="draftAddSkillBtn">+ Add</button>
+                    <input type="text" class="text-input" id="draftSkillInput" maxlength="48" placeholder="Add skill to draft (e.g., Rust)">
+                    <button type="button" class="btn btn-secondary btn-sm" id="draftAddSkillBtn">+ Add</button>
                   </div>
                 </div>
 
-                <div class="draft-group">
+                <div class="tag-block">
                   <div class="group-bar">
                     <span class="group-label">Project &amp; Domain Tags</span>
                     <span class="group-count" id="draftProjectsCount">0</span>
                   </div>
-                  <div class="chip-list" id="draftProjectsList" role="list"></div>
+                  <div class="tag-grid" id="draftProjectsList" role="list"></div>
                   <div class="inline-add-row">
-                    <input type="text" class="text-input" id="draftProjectInput" maxlength="48" placeholder="Add a project tag to draft (e.g., Distributed Systems)">
-                    <button type="button" class="btn btn-secondary" id="draftAddProjectBtn">+ Add</button>
+                    <input type="text" class="text-input" id="draftProjectInput" maxlength="48" placeholder="Add project tag (e.g., Distributed Systems)">
+                    <button type="button" class="btn btn-secondary btn-sm" id="draftAddProjectBtn">+ Add</button>
                   </div>
                 </div>
 
@@ -252,162 +407,147 @@
                   </label>
                 </div>
 
-                <div class="draft-footer">
-                  <button type="button" class="btn btn-primary" id="applyDraftBtn">Save to Active Profile</button>
-                  <button type="button" class="btn btn-ghost" id="discardDraftBtn">Discard Draft</button>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="applyDraftBtn">Save to Active Profile</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="discardDraftBtn">Discard</button>
                 </div>
               </div>
             </section>
 
-            <!-- Card 2: Per-Profile Experience Limit -->
-            <section class="card" id="section-limit" aria-labelledby="limitHeading">
-              <div class="card-header">
+            <!-- Per-Profile Experience Limit -->
+            <section class="panel-section" id="section-limit" aria-labelledby="limitHeading">
+              <div class="section-head">
                 <div>
-                  <div class="eyebrow" id="limitHeading">Experience Limit (Per Profile)</div>
-                  <p class="card-lead">Automatically hide or dim roles requiring more years than this profile's cap.</p>
+                  <h2 class="section-title" id="limitHeading">Experience Limit</h2>
+                  <p class="section-sub">Per-profile YOE cap automatically hides roles requiring more years.</p>
                 </div>
-                <span class="limit-readout" id="limitReadout">Any</span>
+                <span class="mono-readout" id="limitReadout">Any</span>
               </div>
 
               <div class="limit-controls">
-                <div class="segmented segmented-wide" role="group" aria-label="Experience limit presets">
-                  <button type="button" class="segmented-btn" data-limit-preset="any">Any</button>
-                  <button type="button" class="segmented-btn" data-limit-preset="0">0+ Entry</button>
-                  <button type="button" class="segmented-btn" data-limit-preset="2">2 yrs</button>
-                  <button type="button" class="segmented-btn" data-limit-preset="5">5 yrs</button>
-                  <button type="button" class="segmented-btn" data-limit-preset="8">8 yrs</button>
+                <div class="seg-group" role="group" aria-label="Experience limit presets">
+                  <button type="button" class="seg-btn" data-limit-preset="any">Any</button>
+                  <button type="button" class="seg-btn" data-limit-preset="0">0y</button>
+                  <button type="button" class="seg-btn" data-limit-preset="2">2y</button>
+                  <button type="button" class="seg-btn" data-limit-preset="5">5y</button>
+                  <button type="button" class="seg-btn" data-limit-preset="8">8y</button>
                 </div>
 
                 <div class="custom-limit-box">
-                  <label class="custom-limit-label" for="customYearsInput">Custom max</label>
+                  <label class="field-label" for="customYearsInput">Custom</label>
                   <input type="number" id="customYearsInput" class="number-input" min="0" max="99" step="1" inputmode="numeric" placeholder="—">
-                  <span class="unit-label">yrs</span>
+                  <span class="mono-meta">yrs</span>
                 </div>
               </div>
             </section>
 
-            <!-- Card 3: Skills & Project Tags -->
-            <section class="card" id="section-tags" aria-labelledby="tagsHeading">
-              <div class="card-header">
+            <!-- Skills & Project Tags -->
+            <section class="panel-section" id="section-tags" aria-labelledby="tagsHeading">
+              <div class="section-head">
                 <div>
-                  <div class="eyebrow" id="tagsHeading">Active Profile Tags</div>
-                  <p class="card-lead">Skills and project tags stay automatically deduplicated so every chip counts once.</p>
+                  <h2 class="section-title" id="tagsHeading">Active Profile Tags</h2>
+                  <p class="section-sub">Skills and project tags stay automatically deduplicated so every term scores once.</p>
                 </div>
-                <span class="total-badge" id="totalTagsBadge">0 active tags</span>
+                <span class="mono-readout" id="totalTagsBadge">0 tags</span>
               </div>
 
-              <div class="tag-section">
+              <div class="tag-block">
                 <div class="group-bar">
                   <span class="group-label">Technical Skills &amp; Tools</span>
                   <span class="group-count" id="savedSkillsCount">0</span>
                 </div>
-                <div class="chip-list" id="savedSkillsList" role="list"></div>
-                <p class="empty-copy is-hidden" id="emptySkillsCopy">No skills saved in this profile yet. Import a resume above or add tags manually below.</p>
+                <div class="tag-grid" id="savedSkillsList" role="list"></div>
+                <p class="empty-inline is-hidden" id="emptySkillsCopy">No skills saved yet. Import a resume or add tags below.</p>
                 <div class="inline-add-row">
                   <input type="text" class="text-input" id="addSkillInput" maxlength="48" placeholder="Add skill (e.g., TypeScript, PyTorch, Kubernetes)">
-                  <button type="button" class="btn btn-secondary" id="addSkillBtn">+ Add Skill</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="addSkillBtn">+ Add Skill</button>
                 </div>
 
                 <div class="quick-add-wrap" id="quickAddWrap">
-                  <span class="quick-add-label">Quick add:</span>
+                  <span class="quick-add-label">Quick add</span>
                   <div class="quick-add-list" id="quickAddList"></div>
                 </div>
               </div>
 
-              <div class="divider"></div>
-
-              <div class="tag-section">
+              <div class="tag-block tag-block--bordered">
                 <div class="group-bar">
                   <span class="group-label">Project &amp; Domain Tags</span>
                   <span class="group-count" id="savedProjectsCount">0</span>
                 </div>
-                <div class="chip-list" id="savedProjectsList" role="list"></div>
-                <p class="empty-copy is-hidden" id="emptyProjectsCopy">No project tags yet. Add systems, infra, or domain themes featured in your projects.</p>
+                <div class="tag-grid" id="savedProjectsList" role="list"></div>
+                <p class="empty-inline is-hidden" id="emptyProjectsCopy">No project tags yet. Add systems, infra, or domain themes.</p>
                 <div class="inline-add-row">
-                  <input type="text" class="text-input" id="addProjectInput" maxlength="48" placeholder="Add project tag (e.g., Distributed Systems, Evals, LLMs)">
-                  <button type="button" class="btn btn-secondary" id="addProjectBtn">+ Add Tag</button>
+                  <input type="text" class="text-input" id="addProjectInput" maxlength="48" placeholder="Add project tag (e.g., Distributed Systems, Evals, RAG)">
+                  <button type="button" class="btn btn-secondary btn-sm" id="addProjectBtn">+ Add Tag</button>
                 </div>
               </div>
             </section>
           </div>
 
-          <!-- Right Rail -->
-          <aside class="right-rail" aria-label="Profile status">
-            <section class="spotlight-card" aria-labelledby="spotlightHeading">
-              <div class="spotlight-eyebrow" id="spotlightHeading">Active Profile</div>
-              <div class="spotlight-name" id="spotlightProfileName">Main Profile</div>
-              <div class="spotlight-hero">
-                <span class="spotlight-number" id="spotlightTagCount">0</span>
-                <span class="spotlight-unit">active tags</span>
+          <!-- Right Summary Rail (Clean Hairline Inspector) -->
+          <aside class="profiles-rail" aria-label="Profile status">
+            <section class="rail-section">
+              <div class="inspector-box-label">Active Track</div>
+              <div class="rail-profile-name" id="spotlightProfileName">Main Profile</div>
+              <div class="rail-hero">
+                <span class="rail-hero-num" id="spotlightTagCount">0</span>
+                <span class="rail-hero-unit">active tags</span>
               </div>
-              <p class="spotlight-status" id="spotlightStatus">Add skills or import a resume to unlock Best Match scoring on every Ashby board.</p>
+              <p class="rail-status-copy" id="spotlightStatus">Add skills or import a resume to score Ashby postings.</p>
 
-              <div class="spotlight-metrics">
-                <div class="metric-row">
-                  <span class="metric-key">Technical skills</span>
-                  <span class="metric-val" id="metricSkills">0</span>
+              <div class="kv-list">
+                <div class="kv-row">
+                  <span class="kv-key">Technical skills</span>
+                  <span class="kv-val" id="metricSkills">0</span>
                 </div>
-                <div class="metric-row">
-                  <span class="metric-key">Project &amp; domain tags</span>
-                  <span class="metric-val" id="metricProjects">0</span>
+                <div class="kv-row">
+                  <span class="kv-key">Project tags</span>
+                  <span class="kv-val" id="metricProjects">0</span>
                 </div>
-                <div class="metric-row">
-                  <span class="metric-key">Experience cap</span>
-                  <span class="metric-val" id="metricYears">Any</span>
+                <div class="kv-row">
+                  <span class="kv-key">Experience cap</span>
+                  <span class="kv-val" id="metricYears">Any</span>
                 </div>
-                <div class="metric-row">
-                  <span class="metric-key">Saved · Applied</span>
-                  <span class="metric-val" id="metricTriage">0 · 0</span>
+                <div class="kv-row">
+                  <span class="kv-key">Saved · Applied</span>
+                  <span class="kv-val" id="metricTriage">0 · 0</span>
                 </div>
-                <div class="metric-row">
-                  <span class="metric-key">External resume calls</span>
-                  <span class="metric-val metric-val-good">0 bytes</span>
+                <div class="kv-row">
+                  <span class="kv-key">External uploads</span>
+                  <span class="kv-val kv-val--ok">0 B</span>
                 </div>
               </div>
             </section>
 
-            <!-- Profile Readiness Card (auto-hides once 3 of 3 complete) -->
-            <section class="card rail-card" id="readinessCard" aria-labelledby="readinessHeading">
-              <div class="rail-card-header">
-                <span class="eyebrow" id="readinessHeading">Setup Checklist</span>
-                <span class="rail-arrow" id="readinessRatio">0 of 3</span>
+            <section class="rail-section" id="readinessCard" aria-labelledby="readinessHeading">
+              <div class="group-bar">
+                <span class="inspector-box-label" id="readinessHeading">Setup</span>
+                <span class="mono-meta" id="readinessRatio">0 / 3</span>
               </div>
-              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="readinessTrack">
-                <div class="progress-fill" id="readinessFill"></div>
+              <div class="mini-progress" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="readinessTrack">
+                <div class="mini-progress-fill" id="readinessFill"></div>
               </div>
               <ul class="checklist" id="readinessChecklist">
-                <li class="check-item" id="checkSkills">
-                  <span class="check-dot" aria-hidden="true"></span>
-                  <span class="check-text">Add technical skills</span>
-                </li>
-                <li class="check-item" id="checkProjects">
-                  <span class="check-dot" aria-hidden="true"></span>
-                  <span class="check-text">Add project or domain tags</span>
-                </li>
-                <li class="check-item" id="checkYears">
-                  <span class="check-dot" aria-hidden="true"></span>
-                  <span class="check-text">Set experience year cap</span>
-                </li>
+                <li class="check-item" id="checkSkills"><span class="check-dot" aria-hidden="true"></span><span>Add technical skills</span></li>
+                <li class="check-item" id="checkProjects"><span class="check-dot" aria-hidden="true"></span><span>Add project tags</span></li>
+                <li class="check-item" id="checkYears"><span class="check-dot" aria-hidden="true"></span><span>Set experience cap</span></li>
               </ul>
             </section>
 
-            <!-- Quick Workspace Jump Card -->
-            <section class="card rail-card" aria-labelledby="workspaceLinksHeading">
-              <div class="rail-card-header">
-                <span class="eyebrow" id="workspaceLinksHeading">Workspace Snapshot</span>
-              </div>
-              <div class="snapshot-links">
-                <button type="button" class="snapshot-row" data-jump-view="matches">
+            <section class="rail-section" aria-labelledby="workspaceLinksHeading">
+              <div class="inspector-box-label" id="workspaceLinksHeading">Workspace</div>
+              <div class="jump-list">
+                <button type="button" class="jump-row" data-jump-view="matches">
                   <span>Cross-board matches</span>
-                  <strong id="snapMatchesCount">0 roles</strong>
+                  <span class="mono-meta" id="snapMatchesCount">0 roles</span>
                 </button>
-                <button type="button" class="snapshot-row" data-jump-view="saved">
-                  <span>Saved &amp; applied queue</span>
-                  <strong id="snapSavedCount">0 tracked</strong>
+                <button type="button" class="jump-row" data-jump-view="saved">
+                  <span>Saved &amp; applied</span>
+                  <span class="mono-meta" id="snapSavedCount">0 tracked</span>
                 </button>
-                <button type="button" class="snapshot-row" data-jump-view="trends">
-                  <span>Board keyword trends</span>
-                  <strong id="snapTrendsCount">0 boards</strong>
+                <button type="button" class="jump-row" data-jump-view="trends">
+                  <span>Keyword trends</span>
+                  <span class="mono-meta" id="snapTrendsCount">0 boards</span>
                 </button>
               </div>
             </section>
@@ -416,80 +556,79 @@
       </section>
 
       <!-- VIEW 4: MARKET TRENDS -->
-      <section class="view-pane is-hidden" id="view-trends" role="tabpanel" aria-labelledby="navTrends">
-        <div class="card toolbar-card">
-          <div class="toolbar-row">
-            <div class="segmented" id="trendsDomainTabs" role="group" aria-label="Keyword domain filter">
-              <button type="button" class="segmented-btn is-active" data-domain="matching">Matching track</button>
-              <button type="button" class="segmented-btn" data-domain="Engineering & AI">Engineering &amp; AI</button>
-              <button type="button" class="segmented-btn" data-domain="Product & Design">Product &amp; Design</button>
-              <button type="button" class="segmented-btn" data-domain="GTM & Operations">GTM &amp; Ops</button>
-              <button type="button" class="segmented-btn" data-domain="All">All</button>
-            </div>
-            <div class="toolbar-controls">
-              <label class="toggle-chip-label">
-                <input type="checkbox" id="trendsGapsOnly">
-                <span>Gaps only</span>
-              </label>
-              <span class="rail-meta" id="trendsMeta">Local cache</span>
-            </div>
+      <section class="view-pane view-pane--scroll is-hidden" id="view-trends" role="tabpanel" aria-labelledby="navTrends">
+        <div class="subbar">
+          <div class="board-tabs" id="trendsDomainTabs" role="group" aria-label="Keyword domain filter">
+            <button type="button" class="board-tab is-active" data-domain="matching">My track</button>
+            <button type="button" class="board-tab" data-domain="Engineering & AI">Engineering &amp; AI</button>
+            <button type="button" class="board-tab" data-domain="Product & Design">Product &amp; Design</button>
+            <button type="button" class="board-tab" data-domain="GTM & Operations">GTM &amp; Ops</button>
+            <button type="button" class="board-tab" data-domain="All">All</button>
+          </div>
+          <div class="subbar-actions">
+            <label class="switch-inline">
+              <input type="checkbox" id="trendsGapsOnly" class="precision-switch">
+              <span>Gaps only</span>
+            </label>
+            <span class="subbar-meta" id="trendsMeta">Local cache</span>
           </div>
         </div>
 
-        <div class="card">
-          <p class="rail-empty is-hidden" id="trendsEmpty">
-            Visit any Ashby board and top canonical keywords requested across its listings will appear here with 1-click Add buttons for your active profile.
-          </p>
+        <div class="trends-container">
+          <div class="empty-state is-hidden" id="trendsEmpty">
+            <p class="empty-title">No board trends cached yet</p>
+            <p class="empty-copy">Visit any Ashby board to aggregate canonical skill demand locally with 1-click Add.</p>
+          </div>
           <div class="trend-grid" id="trendList"></div>
         </div>
       </section>
 
       <!-- VIEW 5: PRIVACY & DATA -->
-      <section class="view-pane is-hidden" id="view-privacy" role="tabpanel" aria-labelledby="navPrivacy">
-        <div class="privacy-grid">
-          <section class="card" aria-labelledby="storageBreakdownHeading">
-            <div class="card-header">
+      <section class="view-pane view-pane--scroll is-hidden" id="view-privacy" role="tabpanel" aria-labelledby="navPrivacy">
+        <div class="privacy-layout">
+          <section class="panel-section" aria-labelledby="storageBreakdownHeading">
+            <div class="section-head">
               <div>
-                <div class="eyebrow" id="storageBreakdownHeading">Local Storage Breakdown</div>
-                <p class="card-lead">All data lives strictly in <code>chrome.storage.local</code>. Raw PDFs and pasted resumes are never stored or uploaded.</p>
+                <h2 class="section-title" id="storageBreakdownHeading">Local Storage Footprint</h2>
+                <p class="section-sub">All state stays in <code>chrome.storage.local</code>. Raw PDFs and pasted resumes are never stored or transmitted.</p>
               </div>
-              <span class="limit-readout" id="storageTotalLabel">0 B</span>
+              <span class="mono-readout" id="storageTotalLabel">0 B</span>
             </div>
 
-            <div class="footprint-rows">
-              <div class="footprint-row">
-                <span>Saved Profiles &amp; Tags</span>
-                <strong id="bytesProfiles">0 B</strong>
+            <div class="kv-list kv-list--spacious">
+              <div class="kv-row">
+                <span class="kv-key">Profiles &amp; keyword tags</span>
+                <span class="kv-val" id="bytesProfiles">0 B</span>
               </div>
-              <div class="footprint-row">
-                <span>Saved, Applied &amp; Dismissed Roles</span>
-                <strong id="bytesTriage">0 B</strong>
+              <div class="kv-row">
+                <span class="kv-key">Saved, applied &amp; dismissed roles</span>
+                <span class="kv-val" id="bytesTriage">0 B</span>
               </div>
-              <div class="footprint-row">
-                <span>Cached Cross-Board Index</span>
-                <strong id="bytesIndex">0 B</strong>
+              <div class="kv-row">
+                <span class="kv-key">Cached cross-board index</span>
+                <span class="kv-val" id="bytesIndex">0 B</span>
               </div>
-              <div class="footprint-row">
-                <span>Board Keyword Trends</span>
-                <strong id="bytesTrends">0 B</strong>
+              <div class="kv-row">
+                <span class="kv-key">Aggregated market trends</span>
+                <span class="kv-val" id="bytesTrends">0 B</span>
               </div>
             </div>
 
-            <div class="selective-actions">
-              <button type="button" class="btn btn-secondary" id="clearCacheBtn">Clear Cached Board Matches &amp; Trends</button>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="clearCacheBtn">Clear Board Cache &amp; Trends</button>
             </div>
           </section>
 
-          <section class="card" aria-labelledby="dangerResetHeading">
-            <div class="card-header">
+          <section class="panel-section" aria-labelledby="dangerResetHeading">
+            <div class="section-head">
               <div>
-                <div class="eyebrow" id="dangerResetHeading">Full Reset</div>
-                <p class="card-lead">Permanently wipe every profile, tracked job, board cache, and display preference from this browser.</p>
+                <h2 class="section-title" id="dangerResetHeading">Full Local Reset</h2>
+                <p class="section-sub">Permanently wipe every profile, tracked role, board cache, and preference from this browser.</p>
               </div>
             </div>
-            <div class="reset-actions">
-              <button type="button" class="btn btn-danger" id="resetBtn">Delete All Data &amp; Reset</button>
-              <button type="button" class="btn btn-ghost is-hidden" id="cancelResetBtn">Cancel</button>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-danger btn-sm" id="resetBtn">Delete All Data &amp; Reset</button>
+              <button type="button" class="btn btn-ghost btn-sm is-hidden" id="cancelResetBtn">Cancel</button>
             </div>
             <p class="reset-confirm-copy is-hidden" id="resetConfirmCopy">
               This clears all profiles, Saved/Applied/Dismissed roles, cached cross-board matches, and preferences. Click Confirm to proceed.

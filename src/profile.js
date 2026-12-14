@@ -20,6 +20,7 @@ import {
 import { MAX_PDF_BYTES, MAX_PDF_PAGES, extractTextFromPdf } from './core/pdf.mjs';
 
 const STUDIO_TAB_KEY = 'ashbyFilterStudioTab';
+const STUDIO_THEME_KEY = 'ashbyFilterStudioTheme';
 const CANONICAL_BY_KEY = new Map(SKILL_CATALOG.map(s => [s.name.toLowerCase(), s.name]));
 
 const KNOWN_BOARDS = {
@@ -44,29 +45,21 @@ function formatBoardName(slug) {
 }
 
 const VIEW_META = {
-  matches: {
-    title: 'Cross-Board Matches',
-    subtitle: 'Your highest-scoring open roles across every Ashby board you have browsed locally.',
-  },
-  saved: {
-    title: 'Saved & Applied',
-    subtitle: 'Track roles you want to apply to, roles you have submitted, and roles you dismissed — stored privately on this device.',
-  },
-  profiles: {
-    title: 'Profiles & Resume',
-    subtitle: 'Tailor up to 5 local skill tracks (e.g., Backend vs. Applied AI) with per-profile YOE limits. Zero servers, zero uploads.',
-  },
-  trends: {
-    title: 'Market Trends',
-    subtitle: 'Most requested canonical skills across boards you have browsed, filtered to your track so genuine gaps stand out.',
-  },
-  privacy: {
-    title: 'Privacy & Data',
-    subtitle: 'Full transparency over everything stored locally in chrome.storage.local.',
-  },
+  matches: { title: 'Matches' },
+  saved: { title: 'Tracked' },
+  profiles: { title: 'Profiles' },
+  trends: { title: 'Trends' },
+  privacy: { title: 'Privacy' },
+};
+
+const TRIAGE_BUCKET_LABEL = {
+  saved: 'Saved',
+  applied: 'Applied',
+  dismissed: 'Dismissed',
 };
 
 const state = {
+  theme: 'dark',
   profilesState: normalizeProfilesState(null),
   triage: {},
   trends: null,
@@ -77,18 +70,29 @@ const state = {
   matchesBoardFilter: 'all',
   matchesSearch: '',
   matchesRespectYoe: true,
+  selectedMatchKey: null,
+  selectedTriageKey: null,
+  visibleMatches: [],
+  visibleTriageEntries: [],
+  openMatchesCount: 0,
   trendsDomain: 'matching',
   trendsGapsOnly: false,
   importExpandedOverride: null,
   confirmReset: false,
   saveTimer: null,
+  matchNoteTimer: null,
+  triageNoteTimer: null,
 };
 
 const el = {
   viewTitle: document.getElementById('viewTitle'),
-  viewSubtitle: document.getElementById('viewSubtitle'),
+  topbarTelemetry: document.getElementById('topbarTelemetry'),
+  topbarSearchWrap: document.getElementById('topbarSearchWrap'),
+  topbarYoeWrap: document.getElementById('topbarYoeWrap'),
+  topbarYoeLabel: document.getElementById('topbarYoeLabel'),
   headerProfileSelect: document.getElementById('headerProfileSelect'),
   syncBadge: document.getElementById('syncBadge'),
+  themeToggleBtn: document.getElementById('themeToggleBtn'),
   sidebarSummary: document.getElementById('sidebarSummary'),
   navMatchesCount: document.getElementById('navMatchesCount'),
   navSavedCount: document.getElementById('navSavedCount'),
@@ -102,7 +106,24 @@ const el = {
   matchesEmptyCard: document.getElementById('matchesEmptyCard'),
   matchesEmptyTitle: document.getElementById('matchesEmptyTitle'),
   matchesEmptyCopy: document.getElementById('matchesEmptyCopy'),
+  matchesTableWrap: document.getElementById('matchesTableWrap'),
   crossBoardList: document.getElementById('crossBoardList'),
+  matchesInspectorEmpty: document.getElementById('matchesInspectorEmpty'),
+  matchesInspectorContent: document.getElementById('matchesInspectorContent'),
+  inspCrumb: document.getElementById('inspCrumb'),
+  inspOpenLink: document.getElementById('inspOpenLink'),
+  inspTitle: document.getElementById('inspTitle'),
+  inspMeta: document.getElementById('inspMeta'),
+  inspYoeCopy: document.getElementById('inspYoeCopy'),
+  inspMatchedSection: document.getElementById('inspMatchedSection'),
+  inspMatchedLabel: document.getElementById('inspMatchedLabel'),
+  inspMatchedChips: document.getElementById('inspMatchedChips'),
+  inspMissingSection: document.getElementById('inspMissingSection'),
+  inspMissingChips: document.getElementById('inspMissingChips'),
+  inspNotesInput: document.getElementById('inspNotesInput'),
+  inspSaveBtn: document.getElementById('inspSaveBtn'),
+  inspAppliedBtn: document.getElementById('inspAppliedBtn'),
+  inspDismissBtn: document.getElementById('inspDismissBtn'),
 
   // Saved & Applied view
   countTabSaved: document.getElementById('countTabSaved'),
@@ -113,7 +134,22 @@ const el = {
   triageEmptyCard: document.getElementById('triageEmptyCard'),
   triageEmptyTitle: document.getElementById('triageEmptyTitle'),
   triageEmptyCopy: document.getElementById('triageEmptyCopy'),
+  triageTableWrap: document.getElementById('triageTableWrap'),
   triageList: document.getElementById('triageList'),
+  triageInspectorEmpty: document.getElementById('triageInspectorEmpty'),
+  triageInspectorContent: document.getElementById('triageInspectorContent'),
+  triageInspCrumb: document.getElementById('triageInspCrumb'),
+  triageInspOpenLink: document.getElementById('triageInspOpenLink'),
+  triageInspTitle: document.getElementById('triageInspTitle'),
+  triageInspMeta: document.getElementById('triageInspMeta'),
+  triageInspScoreCopy: document.getElementById('triageInspScoreCopy'),
+  triageInspMatchedSection: document.getElementById('triageInspMatchedSection'),
+  triageInspMatchedLabel: document.getElementById('triageInspMatchedLabel'),
+  triageInspMatchedChips: document.getElementById('triageInspMatchedChips'),
+  triageInspMissingSection: document.getElementById('triageInspMissingSection'),
+  triageInspMissingChips: document.getElementById('triageInspMissingChips'),
+  triageInspNotesInput: document.getElementById('triageInspNotesInput'),
+  triageInspFooter: document.getElementById('triageInspFooter'),
 
   // Profiles view
   profileTabs: document.getElementById('profileTabs'),
@@ -212,6 +248,18 @@ function allProfileTagKeys(profile = activeProfile()) {
   return keys;
 }
 
+function buildOtherProfileOwnersMap(profile = activeProfile()) {
+  const otherOwners = new Map();
+  for (const p of state.profilesState.profiles) {
+    if (p.id === profile.id) continue;
+    for (const tag of [...p.skills, ...p.projectTags]) {
+      const low = tag.toLowerCase();
+      if (!otherOwners.has(low)) otherOwners.set(low, p.name);
+    }
+  }
+  return otherOwners;
+}
+
 function sanitizeCustomTag(raw) {
   if (typeof raw !== 'string') return '';
   const cleaned = raw.trim().replace(/\s+/g, ' ').slice(0, 48);
@@ -219,13 +267,28 @@ function sanitizeCustomTag(raw) {
   return CANONICAL_BY_KEY.get(cleaned.toLowerCase()) ?? cleaned;
 }
 
-function flashSavedBadge(text = 'Saved locally') {
+function safeExternalUrl(url) {
+  if (typeof url === 'string' && /^https:\/\//i.test(url)) return url;
+  return '#';
+}
+
+function applyTheme(theme) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  state.theme = next;
+  document.documentElement.setAttribute('data-theme', next);
+  if (el.themeToggleBtn) {
+    el.themeToggleBtn.setAttribute('aria-pressed', String(next === 'light'));
+    el.themeToggleBtn.title = next === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode';
+  }
+}
+
+function flashSavedBadge(text = 'Saved') {
   el.syncBadge.textContent = text;
   el.syncBadge.classList.add('is-saved');
   clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(() => {
     el.syncBadge.classList.remove('is-saved');
-    el.syncBadge.textContent = 'Ready · Local Storage';
+    el.syncBadge.textContent = '';
   }, 2000);
 }
 
@@ -250,11 +313,49 @@ function setImportMode(mode) {
   el.pastePane.classList.toggle('is-hidden', isUpload);
 }
 
+function computeStorageFootprint() {
+  const enc = new TextEncoder();
+  const bProfiles = enc.encode(JSON.stringify(state.profilesState)).length;
+  const bTriage = enc.encode(JSON.stringify(state.triage)).length;
+  const bIndex = enc.encode(JSON.stringify(state.boardIndex || {})).length;
+  const bTrends = enc.encode(JSON.stringify(state.trends || {})).length;
+  return {
+    bProfiles,
+    bTriage,
+    bIndex,
+    bTrends,
+    total: bProfiles + bTriage + bIndex + bTrends,
+  };
+}
+
+function updateTopbarTelemetry() {
+  if (state.activeView === 'privacy') {
+    const { total } = computeStorageFootprint();
+    el.topbarTelemetry.textContent = `Local storage · ${formatBytes(total)} · 0 external calls`;
+    return;
+  }
+
+  if (state.activeView === 'trends' && Array.isArray(state.trends?.topTerms) && state.trends.topTerms.length > 0) {
+    const boardsCount = state.trends.boardCount || 1;
+    const jobsAnalyzed = state.trends.totalJobsAnalyzed || 0;
+    el.topbarTelemetry.textContent = `${jobsAnalyzed} role${jobsAnalyzed === 1 ? '' : 's'} · ${boardsCount} board${boardsCount === 1 ? '' : 's'}`;
+    return;
+  }
+
+  const triageEntries = Object.values(state.triage);
+  const savedCnt = triageEntries.filter(e => e.status === 'saved').length;
+  const appliedCnt = triageEntries.filter(e => e.status === 'applied').length;
+  el.topbarTelemetry.textContent = `${state.openMatchesCount} open · ${savedCnt} saved · ${appliedCnt} applied`;
+}
+
 function setView(viewName) {
   if (!VIEW_META[viewName]) viewName = 'profiles';
   state.activeView = viewName;
   el.viewTitle.textContent = VIEW_META[viewName].title;
-  el.viewSubtitle.textContent = VIEW_META[viewName].subtitle;
+
+  const isMatches = viewName === 'matches';
+  el.topbarSearchWrap.classList.toggle('is-hidden', !isMatches);
+  el.topbarYoeWrap.classList.toggle('is-hidden', !isMatches);
 
   document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
     const active = btn.dataset.view === viewName;
@@ -264,9 +365,10 @@ function setView(viewName) {
   document.querySelectorAll('.view-pane').forEach(pane => {
     pane.classList.toggle('is-hidden', pane.id !== `view-${viewName}`);
   });
+  updateTopbarTelemetry();
 }
 
-async function persistProfiles(nextState, badgeText = 'Saved locally') {
+async function persistProfiles(nextState, badgeText = 'Saved') {
   const normalized = normalizeProfilesState(nextState);
   state.profilesState = normalized;
   const active = getActiveProfile(normalized);
@@ -293,7 +395,7 @@ async function persistProfiles(nextState, badgeText = 'Saved locally') {
   if (badgeText) flashSavedBadge(badgeText);
 }
 
-async function updateActiveProfile(updater, badgeText = 'Saved locally') {
+async function updateActiveProfile(updater, badgeText = 'Saved') {
   const current = activeProfile();
   const updated = normalizeProfileEntry(
     { ...updater(current), updatedAt: new Date().toISOString() },
@@ -319,8 +421,13 @@ function setRoleTriageStatus(meta, nextStatus) {
   const now = new Date().toISOString();
 
   if (nextStatus === null) {
-    if (prev?.viewedAt) {
-      nextMap[key] = { ...prev, status: null, updatedAt: now };
+    if (prev?.viewedAt || prev?.note) {
+      nextMap[key] = {
+        ...prev,
+        status: null,
+        viewedAt: prev.viewedAt || now,
+        updatedAt: now,
+      };
     } else {
       delete nextMap[key];
     }
@@ -349,12 +456,12 @@ function setRoleTriageStatus(meta, nextStatus) {
   }
   const label =
     nextStatus === 'saved'
-      ? 'Saved role'
+      ? 'Saved'
       : nextStatus === 'applied'
-        ? 'Marked applied'
+        ? 'Applied'
         : nextStatus === 'dismissed'
-          ? 'Role dismissed'
-          : 'Restored role';
+          ? 'Dismissed'
+          : 'Restored';
   void persistTriage(nextMap, label);
 }
 
@@ -383,8 +490,8 @@ function computeCrossBoardMatches() {
   for (const boardEntry of Object.values(boardsObj)) {
     if (!boardEntry || !Array.isArray(boardEntry.roles)) continue;
     for (const role of boardEntry.roles) {
-      const key = jobTriageKey(boardEntry.board, role.id);
-      const triaged = state.triage[key];
+      const triageKey = jobTriageKey(boardEntry.board, role.id);
+      const triaged = state.triage[triageKey];
       if (triaged?.status === 'dismissed' || triaged?.status === 'applied') continue;
 
       const overLimit = Boolean(
@@ -397,11 +504,20 @@ function computeCrossBoardMatches() {
 
       const matchedSkills = [];
       const matchedProjects = [];
+      const missingKeywords = [];
+      const seenMissing = new Set();
       const kws = Array.isArray(role.jdKeywords) ? role.jdKeywords : [];
       for (const kw of kws) {
-        const low = String(kw).toLowerCase();
-        if (skillSet.has(low)) matchedSkills.push(kw);
-        else if (projectSet.has(low)) matchedProjects.push(kw);
+        const kwStr = String(kw);
+        const low = kwStr.toLowerCase();
+        if (skillSet.has(low)) {
+          matchedSkills.push(kwStr);
+        } else if (projectSet.has(low)) {
+          matchedProjects.push(kwStr);
+        } else if (missingKeywords.length < 10 && !seenMissing.has(low)) {
+          seenMissing.add(low);
+          missingKeywords.push(kwStr);
+        }
       }
       const score = matchedSkills.length + matchedProjects.length;
       if (hasTags && score === 0) continue;
@@ -410,16 +526,20 @@ function computeCrossBoardMatches() {
         board: boardEntry.board,
         boardKey: boardEntry.boardKey || boardEntry.board.toLowerCase(),
         id: role.id,
+        triageKey,
         title: role.title || 'View role',
         location: role.location || '',
         department: role.department || '',
         url: role.url,
         yoeText: formatRoleYoe(role.experience),
+        yoeMinimum: role.experience?.minimum ?? null,
+        evidence: role.experience?.evidence || '',
         overLimit,
         score,
         jdKeywordCount: kws.length,
         matchedSkills,
         matchedProjects,
+        missingKeywords,
         saved: triaged?.status === 'saved',
       });
     }
@@ -459,6 +579,73 @@ function computeCrossBoardMatches() {
   return deduped;
 }
 
+function getMatchLocationSummary(row) {
+  return row.cloneCount > 1 && row.locations?.length
+    ? row.locations.slice(0, 3).join(' · ') + (row.locations.length > 3 ? ` · +${row.locations.length - 3} more` : '')
+    : row.location;
+}
+
+function buildMatchMetaPayload(row) {
+  const locSummary = getMatchLocationSummary(row);
+  return {
+    board: row.board,
+    jobId: row.id,
+    title: row.title,
+    location: locSummary || row.location,
+    department: row.department,
+    url: row.url,
+    yoeText: row.yoeText,
+    matchScore: row.score,
+    jdKeywordCount: row.jdKeywordCount,
+  };
+}
+
+function buildMatchCell(score, jdKeywordCount) {
+  const cell = document.createElement('span');
+  cell.className = 'cell-match';
+
+  if (!score || score <= 0) {
+    const scoreText = document.createElement('span');
+    scoreText.className = 'score-text';
+    const dash = document.createElement('span');
+    dash.className = 'score-denom';
+    dash.textContent = '—';
+    scoreText.appendChild(dash);
+    cell.appendChild(scoreText);
+    return cell;
+  }
+
+  const scoreText = document.createElement('span');
+  scoreText.className = 'score-text';
+  const numSpan = document.createElement('span');
+  numSpan.className = 'score-num';
+  numSpan.textContent = String(score);
+  scoreText.appendChild(numSpan);
+  if (jdKeywordCount > 0) {
+    const denomSpan = document.createElement('span');
+    denomSpan.className = 'score-denom';
+    denomSpan.textContent = `/${jdKeywordCount}`;
+    scoreText.appendChild(denomSpan);
+  }
+
+  const denom = jdKeywordCount > 0 ? jdKeywordCount : Math.max(score, 8);
+  const filled = Math.min(8, Math.max(1, Math.round((score / denom) * 8)));
+  const strong =
+    score >= 4 || (score >= 3 && jdKeywordCount >= 4 && score / jdKeywordCount >= 0.5);
+
+  const meter = document.createElement('span');
+  meter.className = strong ? 'signal-meter is-strong' : 'signal-meter';
+  meter.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 8; i++) {
+    const bar = document.createElement('span');
+    bar.className = i < filled ? 'signal-bar is-on' : 'signal-bar';
+    meter.appendChild(bar);
+  }
+
+  cell.append(scoreText, meter);
+  return cell;
+}
+
 function buildChip(label, variantClass, onRemove) {
   const chip = document.createElement('span');
   chip.className = variantClass ? `chip ${variantClass}` : 'chip';
@@ -478,30 +665,125 @@ function buildChip(label, variantClass, onRemove) {
   return chip;
 }
 
+function renderMatchedTagChips(container, matchedSkills, matchedProjects) {
+  container.replaceChildren();
+  for (const skill of matchedSkills) {
+    const tag = document.createElement('span');
+    tag.className = 'ptag';
+    const dot = document.createElement('span');
+    dot.className = 'ptag-dot';
+    const label = document.createElement('span');
+    label.textContent = skill;
+    tag.append(dot, label);
+    container.appendChild(tag);
+  }
+  for (const proj of matchedProjects) {
+    const tag = document.createElement('span');
+    tag.className = 'ptag ptag--project';
+    const dot = document.createElement('span');
+    dot.className = 'ptag-dot';
+    const label = document.createElement('span');
+    label.textContent = proj;
+    tag.append(dot, label);
+    container.appendChild(tag);
+  }
+}
+
+function buildMissingTagButton(kw, otherOwners) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ptag ptag--missing';
+  const label = document.createElement('span');
+  label.textContent = `+ ${kw}`;
+  btn.appendChild(label);
+  const ownerName = otherOwners.get(String(kw).toLowerCase());
+  if (ownerName) {
+    const hint = document.createElement('span');
+    hint.className = 'ptag-hint';
+    hint.textContent = `· ${ownerName}`;
+    btn.appendChild(hint);
+    btn.title = `Already in ${ownerName} — click to also add to ${activeProfile().name}`;
+  }
+  btn.addEventListener('click', () => addSavedTag('skills', kw));
+  return btn;
+}
+
+function findCachedBoardRole(board, jobId) {
+  const boardsObj = state.boardIndex?.boards;
+  if (!boardsObj || typeof boardsObj !== 'object') return null;
+  const targetBoardKey = String(board || '').toLowerCase();
+  const targetJobId = String(jobId || '').toLowerCase();
+  if (!targetBoardKey || !targetJobId) return null;
+
+  const boardEntry =
+    boardsObj[targetBoardKey] ||
+    Object.values(boardsObj).find(
+      b => b && String(b.boardKey || b.board || '').toLowerCase() === targetBoardKey,
+    );
+  if (!boardEntry || !Array.isArray(boardEntry.roles)) return null;
+  return boardEntry.roles.find(r => String(r?.id || '').toLowerCase() === targetJobId) || null;
+}
+
+function scoreRoleKeywords(jdKeywords, profile = activeProfile()) {
+  const skillSet = new Set(profile.skills.map(s => s.toLowerCase()));
+  const projectSet = new Set(profile.projectTags.map(p => p.toLowerCase()));
+  const matchedSkills = [];
+  const matchedProjects = [];
+  const missingKeywords = [];
+  const seenMissing = new Set();
+  const kws = Array.isArray(jdKeywords) ? jdKeywords : [];
+
+  for (const kw of kws) {
+    const kwStr = String(kw);
+    const low = kwStr.toLowerCase();
+    if (skillSet.has(low)) {
+      matchedSkills.push(kwStr);
+    } else if (projectSet.has(low)) {
+      matchedProjects.push(kwStr);
+    } else if (missingKeywords.length < 10 && !seenMissing.has(low)) {
+      seenMissing.add(low);
+      missingKeywords.push(kwStr);
+    }
+  }
+
+  return {
+    score: matchedSkills.length + matchedProjects.length,
+    jdKeywordCount: kws.length,
+    matchedSkills,
+    matchedProjects,
+    missingKeywords,
+  };
+}
+
 function renderHeaderAndNav(crossBoardAll) {
   const profile = activeProfile();
   const distinctCount = allProfileTagKeys(profile).size;
-  const limitSummary = profile.maxYears === null ? 'Any yrs' : `≤ ${profile.maxYears} yrs`;
+  const compactCap = profile.maxYears === null ? 'Any' : `≤${profile.maxYears}y`;
 
-  el.sidebarSummary.textContent = `${profile.name} · ${distinctCount} tags · ${limitSummary}`;
+  el.sidebarSummary.textContent = `${profile.name} · ${distinctCount} · ${compactCap}`;
+  el.topbarYoeLabel.textContent = profile.maxYears === null ? 'Any YOE' : `≤ ${profile.maxYears} yrs`;
+  el.matchesRespectYoe.checked = state.matchesRespectYoe;
 
   // Header profile switcher
   el.headerProfileSelect.replaceChildren();
   for (const p of state.profilesState.profiles) {
     const opt = document.createElement('option');
     opt.value = p.id;
-    const cnt = allProfileTagKeys(p).size;
-    opt.textContent = `${p.name} (${cnt})`;
+    const pCap = p.maxYears === null ? 'Any' : `≤${p.maxYears}y`;
+    opt.textContent = `${p.name} · ${pCap}`;
     if (p.id === profile.id) opt.selected = true;
     el.headerProfileSelect.appendChild(opt);
   }
 
-  // Nav badges
+  // Nav badges & topbar telemetry
+  state.openMatchesCount = crossBoardAll.length;
   const triageEntries = Object.values(state.triage);
   const savedCnt = triageEntries.filter(e => e.status === 'saved').length;
   const appliedCnt = triageEntries.filter(e => e.status === 'applied').length;
   const dismissedCnt = triageEntries.filter(e => e.status === 'dismissed').length;
   const trackedCnt = savedCnt + appliedCnt;
+
+  updateTopbarTelemetry();
 
   el.navMatchesCount.textContent = String(crossBoardAll.length);
   el.navMatchesCount.classList.toggle('is-hidden', crossBoardAll.length === 0);
@@ -522,15 +804,89 @@ function renderHeaderAndNav(crossBoardAll) {
   el.snapTrendsCount.textContent = `${boardCount} board${boardCount === 1 ? '' : 's'}`;
 }
 
+function renderMatchesInspector(row) {
+  if (!row) {
+    el.matchesInspectorEmpty.classList.remove('is-hidden');
+    el.matchesInspectorContent.classList.add('is-hidden');
+    el.inspNotesInput.dataset.triageKey = '';
+    return;
+  }
+
+  el.matchesInspectorEmpty.classList.add('is-hidden');
+  el.matchesInspectorContent.classList.remove('is-hidden');
+
+  const boardName = formatBoardName(row.board);
+  const locSummary = getMatchLocationSummary(row);
+
+  el.inspCrumb.textContent = `Matches / ${boardName}`;
+  el.inspOpenLink.href = safeExternalUrl(row.url);
+  el.inspTitle.textContent = row.title;
+  el.inspMeta.textContent = [boardName, row.department, locSummary, row.yoeText].filter(Boolean).join(' · ');
+  el.inspYoeCopy.textContent =
+    row.evidence || (row.yoeText ? `${row.yoeText} required` : 'No explicit years minimum stated in posting.');
+
+  // Matched skills & project tags
+  const totalMatched = row.matchedSkills.length + row.matchedProjects.length;
+  el.inspMatchedSection.classList.toggle('is-hidden', totalMatched === 0);
+  el.inspMatchedLabel.textContent = `Matched ${row.score}${row.jdKeywordCount ? `/${row.jdKeywordCount}` : ''}`;
+  renderMatchedTagChips(el.inspMatchedChips, row.matchedSkills, row.matchedProjects);
+
+  // Missing / Desired keywords (with sibling-profile hints)
+  const missing = Array.isArray(row.missingKeywords) ? row.missingKeywords : [];
+  el.inspMissingSection.classList.toggle('is-hidden', missing.length === 0);
+  el.inspMissingChips.replaceChildren();
+  if (missing.length > 0) {
+    const otherOwners = buildOtherProfileOwnersMap();
+    for (const kw of missing) {
+      el.inspMissingChips.appendChild(buildMissingTagButton(kw, otherOwners));
+    }
+  }
+
+  // Private note
+  const currentNote = state.triage[row.triageKey]?.note || '';
+  if (el.inspNotesInput.dataset.triageKey !== row.triageKey || document.activeElement !== el.inspNotesInput) {
+    el.inspNotesInput.value = currentNote;
+  }
+  el.inspNotesInput.dataset.triageKey = row.triageKey;
+
+  // Footer Save state
+  el.inspSaveBtn.className = row.saved ? 'btn btn-saved' : 'btn btn-secondary';
+  el.inspSaveBtn.textContent = row.saved ? '★ Saved' : 'Save';
+}
+
+function selectMatchRow(triageKey, scrollIntoView = false) {
+  clearTimeout(state.matchNoteTimer);
+  state.selectedMatchKey = triageKey;
+  let targetBtn = null;
+  el.crossBoardList.querySelectorAll('.table-row').forEach(btn => {
+    const isSel = btn.dataset.triageKey === triageKey;
+    btn.classList.toggle('is-selected', isSel);
+    btn.setAttribute('aria-selected', String(isSel));
+    if (isSel) targetBtn = btn;
+  });
+  if (scrollIntoView && targetBtn) {
+    targetBtn.scrollIntoView({ block: 'nearest' });
+  }
+  const row = state.visibleMatches.find(r => r.triageKey === triageKey) || null;
+  renderMatchesInspector(row);
+}
+
 function renderCrossBoardView(allRows) {
   const boardsObj = state.boardIndex?.boards || {};
   const boardList = Object.values(boardsObj);
 
+  if (
+    state.matchesBoardFilter !== 'all' &&
+    !boardList.some(b => b.boardKey === state.matchesBoardFilter)
+  ) {
+    state.matchesBoardFilter = 'all';
+  }
+
   el.matchesBoardPills.replaceChildren();
   const allBtn = document.createElement('button');
   allBtn.type = 'button';
-  allBtn.className = state.matchesBoardFilter === 'all' ? 'board-pill is-active' : 'board-pill';
-  allBtn.textContent = `All boards (${boardList.length})`;
+  allBtn.className = state.matchesBoardFilter === 'all' ? 'board-tab is-active' : 'board-tab';
+  allBtn.textContent = 'All';
   allBtn.addEventListener('click', () => {
     state.matchesBoardFilter = 'all';
     renderCrossBoardView(allRows);
@@ -540,7 +896,7 @@ function renderCrossBoardView(allRows) {
   for (const b of boardList) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = state.matchesBoardFilter === b.boardKey ? 'board-pill is-active' : 'board-pill';
+    btn.className = state.matchesBoardFilter === b.boardKey ? 'board-tab is-active' : 'board-tab';
     btn.textContent = formatBoardName(b.board);
     btn.addEventListener('click', () => {
       state.matchesBoardFilter = b.boardKey;
@@ -557,156 +913,223 @@ function renderCrossBoardView(allRows) {
     return hay.includes(query);
   });
 
+  state.visibleMatches = filtered;
+
   const profile = activeProfile();
   el.matchesSummaryText.textContent = boardList.length
-    ? `Showing ${filtered.length} unique matching role${filtered.length === 1 ? '' : 's'} across ${boardList.length} visited board${boardList.length === 1 ? '' : 's'} for "${profile.name}"`
-    : 'Visit Ashby boards to index matching roles here automatically.';
+    ? `${filtered.length} role${filtered.length === 1 ? '' : 's'} · ${boardList.length} board${boardList.length === 1 ? '' : 's'} · ${profile.name}`
+    : 'Visit Ashby boards to index matching roles locally.';
 
   el.crossBoardList.replaceChildren();
   if (!filtered.length) {
+    state.selectedMatchKey = null;
+    el.matchesTableWrap.classList.add('is-hidden');
     el.matchesEmptyCard.classList.remove('is-hidden');
     if (boardList.length && allProfileTagKeys(profile).size === 0) {
       el.matchesEmptyTitle.textContent = 'Add tags to your active profile to score visited boards';
-      el.matchesEmptyCopy.textContent = `Switch to Profiles & Resume to import a resume or add skills for "${profile.name}".`;
+      el.matchesEmptyCopy.textContent = `Switch to Profiles to import a resume or add skills for "${profile.name}".`;
     } else if (boardList.length) {
       el.matchesEmptyTitle.textContent = 'No open matches under current filters';
-      el.matchesEmptyCopy.textContent = 'Try clearing the search box, unchecking "Respect YOE cap", or switching profiles.';
+      el.matchesEmptyCopy.textContent = 'Try clearing the search box, toggling the YOE cap off, or switching profiles.';
     } else {
       el.matchesEmptyTitle.textContent = 'No cross-board matches yet';
       el.matchesEmptyCopy.textContent =
-        'Browse any public Ashby board (like OpenAI, Ramp, Perplexity, or Modal) and AshbyFilter will automatically rank your top open roles here across every company.';
+        'Browse any public Ashby board and AshbyFilter will automatically rank your highest-matching open roles here.';
     }
+    renderMatchesInspector(null);
     return;
   }
 
   el.matchesEmptyCard.classList.add('is-hidden');
-  for (const row of filtered.slice(0, 40)) {
-    const card = document.createElement('article');
-    card.className = 'role-card';
+  el.matchesTableWrap.classList.remove('is-hidden');
 
-    const top = document.createElement('div');
-    top.className = 'role-card-top';
+  if (!state.selectedMatchKey || !filtered.some(r => r.triageKey === state.selectedMatchKey)) {
+    state.selectedMatchKey = filtered[0].triageKey;
+  }
 
-    const main = document.createElement('div');
-    main.className = 'role-main';
+  let selectedRow = null;
+  for (const row of filtered) {
+    const isSelected = row.triageKey === state.selectedMatchKey;
+    if (isSelected) selectedRow = row;
 
-    const compRow = document.createElement('div');
-    compRow.className = 'role-company-row';
-    const comp = document.createElement('span');
-    comp.className = 'company-tag';
-    comp.textContent = formatBoardName(row.board);
-    compRow.appendChild(comp);
-    if (row.department) {
-      const dept = document.createElement('span');
-      dept.className = 'company-tag';
-      dept.textContent = `· ${row.department}`;
-      compRow.appendChild(dept);
+    const tr = document.createElement('button');
+    tr.type = 'button';
+    tr.className = isSelected ? 'table-row is-selected' : 'table-row';
+    tr.setAttribute('role', 'option');
+    tr.setAttribute('aria-selected', String(isSelected));
+    tr.dataset.triageKey = row.triageKey;
+
+    const compCell = document.createElement('span');
+    compCell.className = 'cell-company';
+    compCell.textContent = formatBoardName(row.board);
+
+    const roleCell = document.createElement('span');
+    roleCell.className = 'cell-role';
+    if (row.saved) {
+      const dot = document.createElement('span');
+      dot.className = 'cell-saved-dot';
+      dot.setAttribute('title', 'Saved');
+      roleCell.appendChild(dot);
+    }
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'cell-role-title';
+    titleSpan.textContent = row.title;
+    roleCell.appendChild(titleSpan);
+    if (row.cloneCount > 1) {
+      const clones = document.createElement('span');
+      clones.className = 'cell-clones';
+      clones.textContent = `· ${row.cloneCount}`;
+      roleCell.appendChild(clones);
     }
 
-    const link = document.createElement('a');
-    link.className = 'role-title-link';
-    link.href = row.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = row.cloneCount > 1 ? `${row.title} · ${row.cloneCount} locations` : row.title;
+    const locCell = document.createElement('span');
+    locCell.className = 'cell-location';
+    locCell.textContent = (row.locations && row.locations[0]) || row.location || '—';
 
-    main.append(compRow, link);
-    const locSummary =
-      row.cloneCount > 1 && row.locations?.length
-        ? row.locations.slice(0, 3).join(' · ') + (row.locations.length > 3 ? ` · +${row.locations.length - 3} more` : '')
-        : row.location;
-    if (locSummary) {
-      const sub = document.createElement('p');
-      sub.className = 'role-sub';
-      sub.textContent = locSummary;
-      main.appendChild(sub);
+    const yoeCell = document.createElement('span');
+    yoeCell.className = row.overLimit ? 'cell-yoe is-warn' : 'cell-yoe';
+    yoeCell.textContent = row.yoeText || '—';
+
+    const matchCell = buildMatchCell(row.score, row.jdKeywordCount);
+
+    tr.append(compCell, roleCell, locCell, yoeCell, matchCell);
+    tr.addEventListener('click', () => selectMatchRow(row.triageKey, false));
+    el.crossBoardList.appendChild(tr);
+  }
+
+  renderMatchesInspector(selectedRow || filtered[0]);
+}
+
+function advanceSelectedTriageKey(currentKey) {
+  const idx = state.visibleTriageEntries.findIndex(([k]) => k === currentKey);
+  if (idx === -1) return;
+  const next = state.visibleTriageEntries[idx + 1] || state.visibleTriageEntries[idx - 1] || null;
+  state.selectedTriageKey = next ? next[0] : null;
+}
+
+function renderTriageInspector(pair) {
+  if (!pair) {
+    el.triageInspectorEmpty.classList.remove('is-hidden');
+    el.triageInspectorContent.classList.add('is-hidden');
+    el.triageInspNotesInput.dataset.triageKey = '';
+    el.triageInspMatchedSection?.classList.add('is-hidden');
+    el.triageInspMatchedChips?.replaceChildren();
+    el.triageInspMissingSection?.classList.add('is-hidden');
+    el.triageInspMissingChips?.replaceChildren();
+    el.triageInspFooter.replaceChildren();
+    return;
+  }
+
+  const [key, entry] = pair;
+  el.triageInspectorEmpty.classList.add('is-hidden');
+  el.triageInspectorContent.classList.remove('is-hidden');
+
+  const boardName = formatBoardName(entry.meta.board);
+  const bucketLabel = TRIAGE_BUCKET_LABEL[entry.status] || 'Saved';
+  const dateStamp = (entry.appliedAt || entry.savedAt || entry.dismissedAt || entry.updatedAt || '').slice(0, 10);
+
+  el.triageInspCrumb.textContent = `${bucketLabel} / ${boardName}`;
+  el.triageInspOpenLink.href = safeExternalUrl(entry.meta.url);
+  el.triageInspTitle.textContent = entry.meta.title || 'Ashby role';
+  el.triageInspMeta.textContent = [boardName, entry.meta.department, entry.meta.location, entry.meta.yoeText]
+    .filter(Boolean)
+    .join(' · ');
+
+  const cachedRole = findCachedBoardRole(entry.meta.board, entry.meta.jobId);
+  const scored = cachedRole ? scoreRoleKeywords(cachedRole.jdKeywords) : null;
+  const displayScore = scored ? scored.score : entry.meta.matchScore;
+  const displayJdCount = scored ? scored.jdKeywordCount : entry.meta.jdKeywordCount;
+
+  const scorePart =
+    displayScore > 0
+      ? displayJdCount
+        ? `${displayScore}/${displayJdCount} JD keywords matched`
+        : `${displayScore} matched`
+      : 'No keyword score recorded';
+  const datePart = dateStamp ? `Updated ${dateStamp}` : '';
+  el.triageInspScoreCopy.textContent = [scorePart, entry.meta.yoeText, datePart].filter(Boolean).join(' · ');
+
+  // Hydrate optional matched/missing keyword sections from cached board index
+  if (el.triageInspMatchedSection && el.triageInspMatchedLabel && el.triageInspMatchedChips) {
+    const totalMatched = scored ? scored.matchedSkills.length + scored.matchedProjects.length : 0;
+    el.triageInspMatchedSection.classList.toggle('is-hidden', totalMatched === 0);
+    if (totalMatched > 0) {
+      el.triageInspMatchedLabel.textContent = `Matched ${scored.score}${scored.jdKeywordCount ? `/${scored.jdKeywordCount}` : ''}`;
+      renderMatchedTagChips(el.triageInspMatchedChips, scored.matchedSkills, scored.matchedProjects);
+    } else {
+      el.triageInspMatchedChips.replaceChildren();
     }
+  }
 
-    const badges = document.createElement('div');
-    badges.className = 'role-badges';
-    if (row.yoeText) {
-      const yb = document.createElement('span');
-      yb.className = row.overLimit ? 'pill-badge pill-badge--warn' : 'pill-badge';
-      yb.textContent = row.yoeText;
-      badges.appendChild(yb);
+  if (el.triageInspMissingSection && el.triageInspMissingChips) {
+    const missing = scored ? scored.missingKeywords : [];
+    el.triageInspMissingSection.classList.toggle('is-hidden', missing.length === 0);
+    el.triageInspMissingChips.replaceChildren();
+    if (missing.length > 0) {
+      const otherOwners = buildOtherProfileOwnersMap();
+      for (const kw of missing) {
+        el.triageInspMissingChips.appendChild(buildMissingTagButton(kw, otherOwners));
+      }
     }
-    if (row.score > 0) {
-      const mb = document.createElement('span');
-      const strong = row.score >= 4 || (row.score >= 3 && row.jdKeywordCount >= 4 && row.score / row.jdKeywordCount >= 0.5);
-      mb.className = strong ? 'pill-badge pill-badge--ok' : 'pill-badge pill-badge--accent';
-      mb.textContent = row.jdKeywordCount ? `${row.score}/${row.jdKeywordCount} JD` : `${row.score} match`;
-      badges.appendChild(mb);
-    }
+  }
 
-    top.append(main, badges);
+  if (el.triageInspNotesInput.dataset.triageKey !== key || document.activeElement !== el.triageInspNotesInput) {
+    el.triageInspNotesInput.value = entry.note || '';
+  }
+  el.triageInspNotesInput.dataset.triageKey = key;
 
-    const bottom = document.createElement('div');
-    bottom.className = 'role-card-bottom';
+  el.triageInspFooter.replaceChildren();
 
-    const chips = document.createElement('div');
-    chips.className = 'role-matched-chips';
-    const shownSkills = row.matchedSkills.slice(0, 6);
-    const shownProjects = row.matchedProjects.slice(0, 4);
-    for (const s of shownSkills) {
-      const c = document.createElement('span');
-      c.className = 'mini-chip';
-      c.textContent = s;
-      chips.appendChild(c);
-    }
-    for (const p of shownProjects) {
-      const c = document.createElement('span');
-      c.className = 'mini-chip mini-chip--project';
-      c.textContent = p;
-      chips.appendChild(c);
-    }
-    const overflowCount =
-      (row.matchedSkills.length - shownSkills.length) +
-      (row.matchedProjects.length - shownProjects.length);
-    if (overflowCount > 0) {
-      const more = document.createElement('span');
-      more.className = 'pill-badge';
-      more.textContent = `+${overflowCount}`;
-      chips.appendChild(more);
-    }
-
-    const actions = document.createElement('div');
-    actions.className = 'role-actions';
-
-    const metaPayload = {
-      board: row.board,
-      jobId: row.id,
-      title: row.title,
-      location: locSummary || row.location,
-      department: row.department,
-      url: row.url,
-      yoeText: row.yoeText,
-      matchScore: row.score,
-      jdKeywordCount: row.jdKeywordCount,
-    };
-
+  if (entry.status !== 'saved') {
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
-    saveBtn.className = row.saved ? 'btn btn-saved btn-sm' : 'btn btn-secondary btn-sm';
-    saveBtn.textContent = row.saved ? '★ Saved' : 'Save';
-    saveBtn.addEventListener('click', () => setRoleTriageStatus(metaPayload, row.saved ? null : 'saved'));
+    saveBtn.className = 'btn btn-secondary';
+    saveBtn.textContent = 'Save';
+    saveBtn.addEventListener('click', () => {
+      advanceSelectedTriageKey(key);
+      setRoleTriageStatus(entry.meta, 'saved');
+    });
+    el.triageInspFooter.appendChild(saveBtn);
+  }
 
+  if (entry.status !== 'applied') {
     const appliedBtn = document.createElement('button');
     appliedBtn.type = 'button';
-    appliedBtn.className = 'btn btn-ghost btn-sm';
+    appliedBtn.className = 'btn btn-primary';
     appliedBtn.textContent = 'Mark Applied';
-    appliedBtn.addEventListener('click', () => setRoleTriageStatus(metaPayload, 'applied'));
-
-    const dismissBtn = document.createElement('button');
-    dismissBtn.type = 'button';
-    dismissBtn.className = 'btn btn-ghost btn-sm';
-    dismissBtn.textContent = 'Dismiss';
-    dismissBtn.addEventListener('click', () => setRoleTriageStatus(metaPayload, 'dismissed'));
-
-    actions.append(saveBtn, appliedBtn, dismissBtn);
-    bottom.append(chips, actions);
-    card.append(top, bottom);
-    el.crossBoardList.appendChild(card);
+    appliedBtn.addEventListener('click', () => {
+      advanceSelectedTriageKey(key);
+      setRoleTriageStatus(entry.meta, 'applied');
+    });
+    el.triageInspFooter.appendChild(appliedBtn);
   }
+
+  const removeBtn = document.createElement('button');
+  removeBtn.type = 'button';
+  removeBtn.className = 'btn btn-ghost';
+  removeBtn.textContent = entry.status === 'dismissed' ? 'Restore' : 'Remove';
+  removeBtn.addEventListener('click', () => {
+    advanceSelectedTriageKey(key);
+    setRoleTriageStatus(entry.meta, null);
+  });
+  el.triageInspFooter.appendChild(removeBtn);
+}
+
+function selectTriageRow(key, scrollIntoView = false) {
+  clearTimeout(state.triageNoteTimer);
+  state.selectedTriageKey = key;
+  let targetBtn = null;
+  el.triageList.querySelectorAll('.table-row').forEach(btn => {
+    const isSel = btn.dataset.triageKey === key;
+    btn.classList.toggle('is-selected', isSel);
+    btn.setAttribute('aria-selected', String(isSel));
+    if (isSel) targetBtn = btn;
+  });
+  if (scrollIntoView && targetBtn) {
+    targetBtn.scrollIntoView({ block: 'nearest' });
+  }
+  const pair = state.visibleTriageEntries.find(([k]) => k === key) || null;
+  renderTriageInspector(pair);
 }
 
 function renderTriageView() {
@@ -718,145 +1141,74 @@ function renderTriageView() {
     .filter(([, item]) => item.status === state.triageTab)
     .sort((a, b) => String(b[1].updatedAt || '').localeCompare(String(a[1].updatedAt || '')));
 
+  state.visibleTriageEntries = entries;
   el.triageList.replaceChildren();
+
   if (!entries.length) {
+    state.selectedTriageKey = null;
+    el.triageTableWrap.classList.add('is-hidden');
     el.triageEmptyCard.classList.remove('is-hidden');
     const copyMap = {
-      saved: ['No saved roles yet', 'Click Save on any Ashby board row, detail card, or Cross-Board Match to build your shortlist.'],
-      applied: ['No applied roles tracked yet', 'Mark roles Applied from any Ashby job page or board row to keep track of every application.'],
-      dismissed: ['No dismissed roles', 'Roles you dismiss from boards or Top Matches appear here so you can always restore them.'],
+      saved: ['No saved roles yet', 'Use Save, Applied, or Dismiss on any Ashby board row, detail page, or Matches row. Everything stays local.'],
+      applied: ['No applied roles tracked yet', 'Mark roles Applied from any Ashby job page or Matches inspector to track every application.'],
+      dismissed: ['No dismissed roles', 'Roles you dismiss from boards or Matches appear here so you can always restore them.'],
     };
     const [title, copy] = copyMap[state.triageTab] || copyMap.saved;
     el.triageEmptyTitle.textContent = title;
     el.triageEmptyCopy.textContent = copy;
+    renderTriageInspector(null);
     return;
   }
 
   el.triageEmptyCard.classList.add('is-hidden');
-  for (const [key, entry] of entries) {
-    const card = document.createElement('article');
-    card.className = 'role-card';
+  el.triageTableWrap.classList.remove('is-hidden');
 
-    const top = document.createElement('div');
-    top.className = 'role-card-top';
-
-    const main = document.createElement('div');
-    main.className = 'role-main';
-
-    const compRow = document.createElement('div');
-    compRow.className = 'role-company-row';
-    const comp = document.createElement('span');
-    comp.className = 'company-tag';
-    comp.textContent = entry.meta.board;
-    compRow.appendChild(comp);
-    const dateStamp = (entry.appliedAt || entry.savedAt || entry.dismissedAt || entry.updatedAt || '').slice(0, 10);
-    if (dateStamp) {
-      const dateEl = document.createElement('span');
-      dateEl.className = 'company-tag';
-      dateEl.textContent = `· ${dateStamp}`;
-      compRow.appendChild(dateEl);
-    }
-
-    const link = document.createElement('a');
-    link.className = 'role-title-link';
-    link.href = entry.meta.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = entry.meta.title || 'Ashby role';
-
-    main.append(compRow, link);
-    const subParts = [entry.meta.department, entry.meta.location].filter(Boolean);
-    if (subParts.length) {
-      const sub = document.createElement('p');
-      sub.className = 'role-sub';
-      sub.textContent = subParts.join(' · ');
-      main.appendChild(sub);
-    }
-
-    const badges = document.createElement('div');
-    badges.className = 'role-badges';
-    if (entry.meta.yoeText) {
-      const yb = document.createElement('span');
-      yb.className = 'pill-badge';
-      yb.textContent = entry.meta.yoeText;
-      badges.appendChild(yb);
-    }
-    if (entry.meta.matchScore > 0) {
-      const mb = document.createElement('span');
-      mb.className = 'pill-badge pill-badge--accent';
-      mb.textContent = entry.meta.jdKeywordCount
-        ? `${entry.meta.matchScore}/${entry.meta.jdKeywordCount} JD`
-        : `${entry.meta.matchScore} match`;
-      badges.appendChild(mb);
-    }
-    top.append(main, badges);
-
-    const noteRow = document.createElement('div');
-    noteRow.className = 'note-row';
-    const noteInput = document.createElement('input');
-    noteInput.type = 'text';
-    noteInput.className = 'note-input';
-    noteInput.maxLength = 280;
-    noteInput.value = entry.note || '';
-    noteInput.placeholder = 'Add an optional private note (e.g., referral name, recruiter screen date)…';
-    noteInput.addEventListener('change', () => {
-      const nextMap = { ...state.triage };
-      if (nextMap[key]) {
-        nextMap[key] = { ...nextMap[key], note: noteInput.value.trim().slice(0, 280), updatedAt: new Date().toISOString() };
-        void persistTriage(nextMap, 'Note saved');
-      }
-    });
-    noteRow.appendChild(noteInput);
-
-    const bottom = document.createElement('div');
-    bottom.className = 'role-card-bottom';
-
-    const openLink = document.createElement('a');
-    openLink.className = 'btn btn-ghost btn-sm';
-    openLink.href = entry.meta.url;
-    openLink.target = '_blank';
-    openLink.rel = 'noopener noreferrer';
-    openLink.textContent = 'Open posting ↗';
-
-    const actions = document.createElement('div');
-    actions.className = 'role-actions';
-
-    if (entry.status !== 'saved') {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn btn-secondary btn-sm';
-      b.textContent = 'Move to Saved';
-      b.addEventListener('click', () => setRoleTriageStatus(entry.meta, 'saved'));
-      actions.appendChild(b);
-    }
-    if (entry.status !== 'applied') {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn btn-ok btn-sm';
-      b.textContent = 'Mark Applied';
-      b.addEventListener('click', () => setRoleTriageStatus(entry.meta, 'applied'));
-      actions.appendChild(b);
-    }
-    if (entry.status === 'dismissed') {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn btn-ghost btn-sm';
-      b.textContent = 'Restore to Board';
-      b.addEventListener('click', () => setRoleTriageStatus(entry.meta, null));
-      actions.appendChild(b);
-    } else {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn btn-ghost btn-sm';
-      b.textContent = 'Remove';
-      b.addEventListener('click', () => setRoleTriageStatus(entry.meta, null));
-      actions.appendChild(b);
-    }
-
-    bottom.append(openLink, actions);
-    card.append(top, noteRow, bottom);
-    el.triageList.appendChild(card);
+  if (!state.selectedTriageKey || !entries.some(([k]) => k === state.selectedTriageKey)) {
+    state.selectedTriageKey = entries[0][0];
   }
+
+  let selectedPair = null;
+  for (const pair of entries) {
+    const [key, entry] = pair;
+    const isSelected = key === state.selectedTriageKey;
+    if (isSelected) selectedPair = pair;
+
+    const dateStamp = (entry.appliedAt || entry.savedAt || entry.dismissedAt || entry.updatedAt || '').slice(0, 10);
+
+    const tr = document.createElement('button');
+    tr.type = 'button';
+    tr.className = isSelected ? 'table-row is-selected' : 'table-row';
+    tr.setAttribute('role', 'option');
+    tr.setAttribute('aria-selected', String(isSelected));
+    tr.dataset.triageKey = key;
+
+    const compCell = document.createElement('span');
+    compCell.className = 'cell-company';
+    compCell.textContent = formatBoardName(entry.meta.board);
+
+    const roleCell = document.createElement('span');
+    roleCell.className = 'cell-role';
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'cell-role-title';
+    titleSpan.textContent = entry.meta.title || 'Ashby role';
+    roleCell.appendChild(titleSpan);
+
+    const locCell = document.createElement('span');
+    locCell.className = 'cell-location';
+    locCell.textContent = entry.meta.location || entry.meta.department || '—';
+
+    const dateCell = document.createElement('span');
+    dateCell.className = 'cell-yoe';
+    dateCell.textContent = dateStamp || '—';
+
+    const matchCell = buildMatchCell(entry.meta.matchScore, entry.meta.jdKeywordCount);
+
+    tr.append(compCell, roleCell, locCell, dateCell, matchCell);
+    tr.addEventListener('click', () => selectTriageRow(key, false));
+    el.triageList.appendChild(tr);
+  }
+
+  renderTriageInspector(selectedPair || entries[0]);
 }
 
 function renderProfilesView() {
@@ -865,18 +1217,18 @@ function renderProfilesView() {
   const distinctKeys = allProfileTagKeys(profile);
   const totalDistinct = distinctKeys.size;
 
-  // Profile Tabs
+  // Profile Tabs (using .board-tab + .tab-count)
   el.profileTabs.replaceChildren();
   for (const p of allProfiles) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = p.id === profile.id ? 'profile-tab is-active' : 'profile-tab';
+    btn.className = p.id === profile.id ? 'board-tab is-active' : 'board-tab';
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', String(p.id === profile.id));
     const nameSpan = document.createElement('span');
     nameSpan.textContent = p.name;
     const cntSpan = document.createElement('span');
-    cntSpan.className = 'profile-tab-count';
+    cntSpan.className = 'tab-count';
     cntSpan.textContent = String(allProfileTagKeys(p).size);
     btn.append(nameSpan, cntSpan);
     btn.addEventListener('click', () => {
@@ -902,21 +1254,21 @@ function renderProfilesView() {
   el.importCollapsibleBody.classList.toggle('is-hidden', !shouldShowImport);
   el.importMethodTabs.classList.toggle('is-hidden', !shouldShowImport);
   el.toggleImportBtn.classList.toggle('is-hidden', totalDistinct === 0 && !state.draft);
-  el.toggleImportBtn.textContent = shouldShowImport ? 'Hide import' : 'Re-import resume';
+  el.toggleImportBtn.textContent = shouldShowImport ? 'Hide import' : 'Re-import';
 
   // Limit
   const limit = profile.maxYears;
   el.limitReadout.textContent = limit === null ? 'Any' : `≤ ${limit} yrs`;
   el.metricYears.textContent = limit === null ? 'Any' : `≤ ${limit} yrs`;
   el.customYearsInput.value = limit === null ? '' : String(limit);
-  document.querySelectorAll('[data-limit-preset]').forEach(btn => {
+  document.querySelectorAll('.seg-btn[data-limit-preset]').forEach(btn => {
     const raw = btn.getAttribute('data-limit-preset');
     const active = raw === 'any' ? limit === null : Number(raw) === limit;
     btn.classList.toggle('is-active', active);
   });
 
   // Tags
-  el.totalTagsBadge.textContent = `${totalDistinct} active tag${totalDistinct === 1 ? '' : 's'}`;
+  el.totalTagsBadge.textContent = `${totalDistinct} tag${totalDistinct === 1 ? '' : 's'}`;
   el.savedSkillsCount.textContent = String(profile.skills.length);
   el.savedProjectsCount.textContent = String(profile.projectTags.length);
   el.emptySkillsCopy.classList.toggle('is-hidden', profile.skills.length > 0);
@@ -955,7 +1307,7 @@ function renderProfilesView() {
   for (const quick of unaddedQuick) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'quick-btn';
+    btn.className = 'quick-chip';
     btn.textContent = `+ ${quick}`;
     btn.addEventListener('click', () => addSavedTag('skills', quick));
     el.quickAddList.appendChild(btn);
@@ -968,7 +1320,7 @@ function renderProfilesView() {
   el.metricProjects.textContent = String(profile.projectTags.length);
   el.spotlightStatus.textContent = totalDistinct > 0
     ? `Scoring & Best Match are live for "${profile.name}" across Ashby boards.`
-    : 'Add skills or import a resume to unlock Best Match scoring on every Ashby board.';
+    : 'Add skills or import a resume to score Ashby postings.';
 
   const hasSkills = profile.skills.length > 0;
   const hasProjects = profile.projectTags.length > 0;
@@ -976,7 +1328,7 @@ function renderProfilesView() {
   const doneCount = [hasSkills, hasProjects, hasLimit].filter(Boolean).length;
 
   el.readinessCard.classList.toggle('is-hidden', doneCount === 3);
-  el.readinessRatio.textContent = `${doneCount} of 3`;
+  el.readinessRatio.textContent = `${doneCount} / 3`;
   el.readinessTrack.setAttribute('aria-valuenow', String(doneCount));
   el.readinessFill.style.width = `${Math.round((doneCount / 3) * 100)}%`;
   el.checkSkills.classList.toggle('is-done', hasSkills);
@@ -1032,11 +1384,11 @@ function renderTrendsView() {
   const inferredDomain = inferProfileDomain(profile);
   const effectiveDomain = state.trendsDomain === 'matching' ? inferredDomain : state.trendsDomain;
 
-  document.querySelectorAll('#trendsDomainTabs [data-domain]').forEach(btn => {
+  document.querySelectorAll('#trendsDomainTabs .board-tab[data-domain]').forEach(btn => {
     const dom = btn.dataset.domain;
     btn.classList.toggle('is-active', dom === state.trendsDomain);
     if (dom === 'matching') {
-      btn.textContent = inferredDomain === 'All' ? 'Matching track' : `My track (${inferredDomain})`;
+      btn.textContent = inferredDomain === 'All' ? 'My track' : `My track (${inferredDomain})`;
     }
   });
 
@@ -1063,14 +1415,7 @@ function renderTrendsView() {
   }
 
   if (!filtered.length) return;
-  const otherOwners = new Map();
-  for (const p of state.profilesState.profiles) {
-    if (p.id === profile.id) continue;
-    for (const tag of [...p.skills, ...p.projectTags]) {
-      const low = tag.toLowerCase();
-      if (!otherOwners.has(low)) otherOwners.set(low, p.name);
-    }
-  }
+  const otherOwners = buildOtherProfileOwnersMap(profile);
 
   const topCount = filtered[0]?.count || 1;
   for (const term of filtered.slice(0, 24)) {
@@ -1131,16 +1476,12 @@ function formatBytes(n) {
 }
 
 function renderPrivacyView() {
-  const enc = new TextEncoder();
-  const bProfiles = enc.encode(JSON.stringify(state.profilesState)).length;
-  const bTriage = enc.encode(JSON.stringify(state.triage)).length;
-  const bIndex = enc.encode(JSON.stringify(state.boardIndex || {})).length;
-  const bTrends = enc.encode(JSON.stringify(state.trends || {})).length;
+  const { bProfiles, bTriage, bIndex, bTrends, total } = computeStorageFootprint();
   el.bytesProfiles.textContent = formatBytes(bProfiles);
   el.bytesTriage.textContent = formatBytes(bTriage);
   el.bytesIndex.textContent = formatBytes(bIndex);
   el.bytesTrends.textContent = formatBytes(bTrends);
-  el.storageTotalLabel.textContent = formatBytes(bProfiles + bTriage + bIndex + bTrends);
+  el.storageTotalLabel.textContent = formatBytes(total);
 }
 
 function renderAll() {
@@ -1213,7 +1554,7 @@ async function handleFile(file) {
   const isTxt = file.type === 'text/plain' || lowerName.endsWith('.txt') || lowerName.endsWith('.md');
 
   if (!isPdf && !isTxt) {
-    showNotice('warn', 'Unsupported format. Drop a text-based PDF or .txt file, or switch to "Paste text".');
+    showNotice('warn', 'Unsupported format. Drop a text-based PDF or .txt file, or switch to "Paste".');
     return;
   }
   if (isTxt) {
@@ -1261,7 +1602,7 @@ async function applyDraftToProfile() {
       professionalYears: applyYears !== null ? applyYears : curr.professionalYears,
       maxYears: applyYears !== null ? applyYears : curr.maxYears,
     }),
-    'Profile updated · Raw text discarded',
+    'Saved',
   );
   showNotice('ok', 'Profile saved locally and temporary resume text discarded from memory.');
 }
@@ -1278,7 +1619,22 @@ function downloadBlob(filename, mimeType, content) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function advanceSelectedMatchKey(currentKey) {
+  const idx = state.visibleMatches.findIndex(r => r.triageKey === currentKey);
+  if (idx === -1) return;
+  const next = state.visibleMatches[idx + 1] || state.visibleMatches[idx - 1] || null;
+  state.selectedMatchKey = next ? next.triageKey : null;
+}
+
 function wireEvents() {
+  // Theme toggle
+  el.themeToggleBtn.addEventListener('click', () => {
+    const next = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    void chrome.storage.local.set({ [STUDIO_THEME_KEY]: next });
+  });
+
+  // Navigation
   document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
     btn.addEventListener('click', () => setView(btn.dataset.view));
   });
@@ -1305,12 +1661,113 @@ function wireEvents() {
     renderAll();
   });
 
-  // Saved & Applied tabs + exports
+  // Matches Inspector actions & note auto-save (never mutates status so Save button never races)
+  function saveMatchNote(key, rawValue) {
+    if (!key) return;
+    const noteText = String(rawValue ?? '').trim().slice(0, 280);
+    const prev = state.triage[key];
+    if (!prev && !noteText) return;
+    if (prev && (prev.note || '') === noteText) return;
+    const now = new Date().toISOString();
+    const nextMap = { ...state.triage };
+    if (prev) {
+      nextMap[key] = {
+        ...prev,
+        status: prev.status ?? null,
+        viewedAt: prev.viewedAt || (prev.status ? null : now),
+        note: noteText,
+        updatedAt: now,
+      };
+    } else {
+      const row = state.visibleMatches.find(r => r.triageKey === key);
+      if (!row) return;
+      nextMap[key] = {
+        status: null,
+        viewedAt: now,
+        savedAt: null,
+        appliedAt: null,
+        dismissedAt: null,
+        updatedAt: now,
+        note: noteText,
+        meta: buildMatchMetaPayload(row),
+      };
+    }
+    void persistTriage(nextMap, 'Note saved');
+  }
+
+  el.inspNotesInput.addEventListener('input', () => {
+    const key = el.inspNotesInput.dataset.triageKey || state.selectedMatchKey;
+    const val = el.inspNotesInput.value;
+    clearTimeout(state.matchNoteTimer);
+    state.matchNoteTimer = setTimeout(() => saveMatchNote(key, val), 350);
+  });
+
+  el.inspNotesInput.addEventListener('change', () => {
+    clearTimeout(state.matchNoteTimer);
+    const key = el.inspNotesInput.dataset.triageKey || state.selectedMatchKey;
+    saveMatchNote(key, el.inspNotesInput.value);
+  });
+
+  el.inspSaveBtn.addEventListener('click', () => {
+    clearTimeout(state.matchNoteTimer);
+    const row = state.visibleMatches.find(r => r.triageKey === state.selectedMatchKey);
+    if (!row) return;
+    saveMatchNote(row.triageKey, el.inspNotesInput.value);
+    setRoleTriageStatus(buildMatchMetaPayload(row), row.saved ? null : 'saved');
+  });
+
+  el.inspAppliedBtn.addEventListener('click', () => {
+    clearTimeout(state.matchNoteTimer);
+    const row = state.visibleMatches.find(r => r.triageKey === state.selectedMatchKey);
+    if (!row) return;
+    saveMatchNote(row.triageKey, el.inspNotesInput.value);
+    advanceSelectedMatchKey(row.triageKey);
+    setRoleTriageStatus(buildMatchMetaPayload(row), 'applied');
+  });
+
+  el.inspDismissBtn.addEventListener('click', () => {
+    clearTimeout(state.matchNoteTimer);
+    const row = state.visibleMatches.find(r => r.triageKey === state.selectedMatchKey);
+    if (!row) return;
+    saveMatchNote(row.triageKey, el.inspNotesInput.value);
+    advanceSelectedMatchKey(row.triageKey);
+    setRoleTriageStatus(buildMatchMetaPayload(row), 'dismissed');
+  });
+
+  // Saved & Applied tabs, inspector notes & exports
   document.querySelectorAll('[data-triage-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
+      clearTimeout(state.triageNoteTimer);
       state.triageTab = btn.dataset.triageTab;
+      state.selectedTriageKey = null;
       renderTriageView();
     });
+  });
+
+  function saveTriageNote(key, rawValue) {
+    if (!key || !state.triage[key]) return;
+    const noteText = String(rawValue ?? '').trim().slice(0, 280);
+    if ((state.triage[key].note || '') === noteText) return;
+    const nextMap = { ...state.triage };
+    nextMap[key] = {
+      ...nextMap[key],
+      note: noteText,
+      updatedAt: new Date().toISOString(),
+    };
+    void persistTriage(nextMap, 'Note saved');
+  }
+
+  el.triageInspNotesInput.addEventListener('input', () => {
+    const key = el.triageInspNotesInput.dataset.triageKey || state.selectedTriageKey;
+    const val = el.triageInspNotesInput.value;
+    clearTimeout(state.triageNoteTimer);
+    state.triageNoteTimer = setTimeout(() => saveTriageNote(key, val), 350);
+  });
+
+  el.triageInspNotesInput.addEventListener('change', () => {
+    clearTimeout(state.triageNoteTimer);
+    const key = el.triageInspNotesInput.dataset.triageKey || state.selectedTriageKey;
+    saveTriageNote(key, el.triageInspNotesInput.value);
   });
 
   el.exportCsvBtn.addEventListener('click', () => {
@@ -1349,7 +1806,7 @@ function wireEvents() {
   el.saveProfileNameBtn.addEventListener('click', () => {
     const nextName = el.profileNameInput.value.trim().slice(0, 32);
     if (!nextName) return;
-    void updateActiveProfile(curr => ({ ...curr, name: nextName }), `Renamed to "${nextName}"`);
+    void updateActiveProfile(curr => ({ ...curr, name: nextName }), 'Saved');
   });
   el.profileNameInput.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
@@ -1472,17 +1929,17 @@ function wireEvents() {
   });
 
   // Experience limit controls
-  document.querySelectorAll('[data-limit-preset]').forEach(btn => {
+  document.querySelectorAll('.seg-btn[data-limit-preset]').forEach(btn => {
     btn.addEventListener('click', () => {
       const raw = btn.getAttribute('data-limit-preset');
       const next = raw === 'any' ? null : clampMaxYears(Number(raw));
-      void updateActiveProfile(curr => ({ ...curr, maxYears: next }), 'Filter limit saved');
+      void updateActiveProfile(curr => ({ ...curr, maxYears: next }), 'Saved');
     });
   });
   el.customYearsInput.addEventListener('change', () => {
     const raw = el.customYearsInput.value.trim();
     const next = raw === '' ? null : clampMaxYears(Number(raw));
-    void updateActiveProfile(curr => ({ ...curr, maxYears: next }), 'Filter limit saved');
+    void updateActiveProfile(curr => ({ ...curr, maxYears: next }), 'Saved');
   });
 
   // Tag manual add
@@ -1506,7 +1963,7 @@ function wireEvents() {
   });
 
   // Trends filters
-  document.querySelectorAll('#trendsDomainTabs [data-domain]').forEach(btn => {
+  document.querySelectorAll('#trendsDomainTabs .board-tab[data-domain]').forEach(btn => {
     btn.addEventListener('click', () => {
       state.trendsDomain = btn.dataset.domain;
       renderTrendsView();
@@ -1521,10 +1978,11 @@ function wireEvents() {
   el.clearCacheBtn.addEventListener('click', () => {
     state.boardIndex = null;
     state.trends = null;
+    state.selectedMatchKey = null;
     renderAll();
     void chrome.storage.local
       .remove([STORAGE_KEYS.boardIndex, STORAGE_KEYS.trends])
-      .then(() => flashSavedBadge('Cleared board cache'));
+      .then(() => flashSavedBadge('Cache cleared'));
   });
 
   el.resetBtn.addEventListener('click', () => {
@@ -1546,6 +2004,8 @@ function wireEvents() {
     state.trends = null;
     state.boardIndex = null;
     state.draft = null;
+    state.selectedMatchKey = null;
+    state.selectedTriageKey = null;
     state.importExpandedOverride = null;
     el.pasteTextarea.value = '';
     el.fileInput.value = '';
@@ -1563,7 +2023,7 @@ function wireEvents() {
         STORAGE_KEYS.triage,
         STORAGE_KEYS.boardIndex,
       ])
-      .then(() => flashSavedBadge('All data deleted'));
+      .then(() => flashSavedBadge('Reset complete'));
   });
 
   el.cancelResetBtn.addEventListener('click', () => {
@@ -1573,9 +2033,58 @@ function wireEvents() {
     el.resetConfirmCopy.classList.add('is-hidden');
   });
 
+  // Global keyboard navigation
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.activeElement === el.matchesSearchInput) {
+      el.matchesSearchInput.blur();
+      return;
+    }
+
+    const active = document.activeElement;
+    const tag = active?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active?.isContentEditable) {
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (e.key === '/') {
+      e.preventDefault();
+      if (state.activeView !== 'matches') {
+        setView('matches');
+      }
+      el.matchesSearchInput.focus();
+      el.matchesSearchInput.select();
+      return;
+    }
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const delta = e.key === 'ArrowDown' ? 1 : -1;
+      if (state.activeView === 'matches' && state.visibleMatches.length > 0) {
+        e.preventDefault();
+        const currIdx = state.visibleMatches.findIndex(r => r.triageKey === state.selectedMatchKey);
+        const nextIdx =
+          currIdx === -1
+            ? 0
+            : Math.max(0, Math.min(state.visibleMatches.length - 1, currIdx + delta));
+        selectMatchRow(state.visibleMatches[nextIdx].triageKey, true);
+      } else if (state.activeView === 'saved' && state.visibleTriageEntries.length > 0) {
+        e.preventDefault();
+        const currIdx = state.visibleTriageEntries.findIndex(([k]) => k === state.selectedTriageKey);
+        const nextIdx =
+          currIdx === -1
+            ? 0
+            : Math.max(0, Math.min(state.visibleTriageEntries.length - 1, currIdx + delta));
+        selectTriageRow(state.visibleTriageEntries[nextIdx][0], true);
+      }
+    }
+  });
+
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     let dirty = false;
+    if (Object.hasOwn(changes, STUDIO_THEME_KEY)) {
+      applyTheme(changes[STUDIO_THEME_KEY].newValue);
+    }
     if (Object.hasOwn(changes, STORAGE_KEYS.profiles)) {
       state.profilesState = normalizeProfilesState(changes[STORAGE_KEYS.profiles].newValue);
       dirty = true;
@@ -1611,7 +2120,12 @@ async function init() {
     STORAGE_KEYS.trends,
     STORAGE_KEYS.boardIndex,
     STUDIO_TAB_KEY,
+    STUDIO_THEME_KEY,
   ]);
+
+  applyTheme(stored?.[STUDIO_THEME_KEY] === 'light' ? 'light' : 'dark');
+  el.syncBadge.textContent = '';
+  el.syncBadge.classList.remove('is-saved');
 
   state.profilesState = normalizeProfilesState(
     stored?.[STORAGE_KEYS.profiles],
