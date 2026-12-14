@@ -8,27 +8,31 @@
 </head>
 <body>
   <main class="popup">
-    <header class="header">
-      <div class="brand">
-        <svg class="brand-funnel" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4.2 5.2C3.75 4.65 4.14 3.85 4.85 3.85H19.15C19.86 3.85 20.25 4.65 19.8 5.2L14.4 11.75C14.14 12.06 14 12.45 14 12.86V18.35C14 18.88 13.52 19.28 13 19.16L10.75 18.62C10.31 18.51 10 18.12 10 17.67V12.86C10 12.45 9.86 12.06 9.6 11.75L4.2 5.2Z" fill="currentColor"/>
-        </svg>
-        <h1 class="brand-wordmark">AshbyFilter</h1>
+    <header class="hero-band" aria-labelledby="profile-heading">
+      <div class="brand-bar">
+        <div class="brand">
+          <svg class="brand-funnel" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4.2 5.2C3.75 4.65 4.14 3.85 4.85 3.85H19.15C19.86 3.85 20.25 4.65 19.8 5.2L14.4 11.75C14.14 12.06 14 12.45 14 12.86V18.35C14 18.88 13.52 19.28 13 19.16L10.75 18.62C10.31 18.51 10 18.12 10 17.67V12.86C10 12.45 9.86 12.06 9.6 11.75L4.2 5.2Z" fill="currentColor"/>
+          </svg>
+          <h1 class="brand-wordmark">AshbyFilter</h1>
+        </div>
+        <span class="version">v0.4.0</span>
       </div>
-      <span class="version">v0.4.0</span>
-    </header>
 
-    <section class="paper-card" aria-labelledby="profile-heading">
-      <div class="card-head">
-        <h2 id="profile-heading" class="card-title">Your track</h2>
-        <span id="profile-status-pill" class="clay-readout">Not set</span>
+      <div class="track-block">
+        <div class="section-head">
+          <h2 id="profile-heading" class="section-title">Your track</h2>
+          <span id="profile-status-pill" class="clay-readout">Not set</span>
+        </div>
+        <div id="profile-switcher" class="profile-switcher is-hidden" role="group" aria-label="Switch active track"></div>
+        <p id="profile-summary" class="profile-summary">
+          Add a resume or pick skills locally to score roles.
+        </p>
       </div>
-      <div id="profile-switcher" class="profile-switcher is-hidden" role="group" aria-label="Switch active track"></div>
-      <p id="profile-summary" class="profile-summary">
-        Add a resume or pick skills locally to score roles.
-      </p>
+
       <button id="open-studio" class="cta-btn" type="button">Open Workspace →</button>
-      <div class="metric-strip" role="group" aria-label="Workspace shortcuts">
+
+      <div class="metric-tray" role="group" aria-label="Workspace shortcuts">
         <button type="button" class="metric-btn" id="jump-matches">
           <span class="metric-val" id="count-matches">0</span>
           <span class="metric-label">Boards</span>
@@ -42,11 +46,11 @@
           <span class="metric-label">Applied</span>
         </button>
       </div>
-    </section>
+    </header>
 
-    <section class="paper-card" aria-labelledby="limit-heading">
-      <div class="card-head">
-        <label id="limit-heading" class="card-title" for="max-years">Experience cap</label>
+    <section class="paper-section" aria-labelledby="limit-heading">
+      <div class="section-head">
+        <label id="limit-heading" class="section-title" for="max-years">Experience cap</label>
         <span id="limit-status" class="clay-readout" role="status">Any</span>
       </div>
       <div class="limit-controls">
@@ -64,9 +68,9 @@
       </div>
     </section>
 
-    <section class="paper-card" aria-labelledby="prefs-heading">
-      <div class="card-head">
-        <h2 id="prefs-heading" class="card-title">Preferences</h2>
+    <section class="paper-section" aria-labelledby="prefs-heading">
+      <div class="section-head">
+        <h2 id="prefs-heading" class="section-title">Preferences</h2>
       </div>
       <div class="pref-list">
         <label class="toggle-row">
@@ -86,9 +90,9 @@
       </div>
     </section>
 
-    <section class="paper-card" aria-labelledby="boards-heading">
-      <div class="card-head">
-        <h2 id="boards-heading" class="card-title">Explore companies</h2>
+    <section class="paper-section" aria-labelledby="boards-heading">
+      <div class="section-head">
+        <h2 id="boards-heading" class="section-title">Explore companies</h2>
       </div>
       <div class="board-grid">
         <a class="board-link" href="https://jobs.ashbyhq.com/ashby" target="_blank" rel="noopener noreferrer">

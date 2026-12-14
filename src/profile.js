@@ -33,6 +33,9 @@ const KNOWN_BOARDS = {
   elevenlabs: 'ElevenLabs',
   supabase: 'Supabase',
   langchain: 'LangChain',
+  anthropic: 'Anthropic',
+  stripe: 'Stripe',
+  vercel: 'Vercel',
 };
 
 const BADGE_TONES = ['clay', 'sage', 'slate', 'amber', 'plum'];
@@ -43,9 +46,26 @@ const KNOWN_BADGE_TONES = {
   perplexity: 'plum',
   linear: 'slate',
   notion: 'amber',
+  ashby: 'clay',
+  anthropic: 'amber',
+  stripe: 'plum',
+  vercel: 'slate',
+  elevenlabs: 'clay',
+  supabase: 'sage',
 };
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
 const VALID_VIEWS = new Set(['matches', 'saved', 'profiles', 'trends', 'privacy']);
+
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== undefined && v !== null) {
+      node.setAttribute(k, String(v));
+    }
+  }
+  return node;
+}
 
 function formatBoardName(slug) {
   const s = String(slug || '').trim();
@@ -57,15 +77,350 @@ function formatBoardName(slug) {
 
 function companyBadgeInfo(boardName) {
   const letter = formatBoardName(boardName).slice(0, 1).toUpperCase() || 'A';
-  const key = String(boardName || '').trim().toLowerCase();
-  if (KNOWN_BADGE_TONES[key]) {
-    return { letter, tone: KNOWN_BADGE_TONES[key] };
-  }
+  const rawKey = String(boardName || '').trim().toLowerCase();
+  const key = rawKey.replace(/[^a-z0-9]/g, '');
   let hash = 0;
-  for (let i = 0; i < key.length; i++) {
-    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < rawKey.length; i++) {
+    hash = (hash * 31 + rawKey.charCodeAt(i)) >>> 0;
   }
-  return { letter, tone: BADGE_TONES[hash % BADGE_TONES.length] };
+  const tone = KNOWN_BADGE_TONES[key] || KNOWN_BADGE_TONES[rawKey] || BADGE_TONES[hash % BADGE_TONES.length];
+  return { letter, key, tone, hash };
+}
+
+function buildCompanyBadgeSvg(boardName, isLarge = false) {
+  const { key, hash } = companyBadgeInfo(boardName);
+  const size = isLarge ? 20 : 18;
+  const svg = svgEl('svg', {
+    class: 'company-badge-svg',
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    'aria-hidden': 'true',
+  });
+
+  if (key === 'openai') {
+    // Crisp 6-node geometric blossom / intertwined hexagon knot
+    for (let i = 0; i < 6; i++) {
+      svg.appendChild(
+        svgEl('path', {
+          d: 'M9.65 13.36V7.45A3.35 3.35 0 0 1 16.34 7.24',
+          stroke: 'currentColor',
+          'stroke-width': 1.55,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          transform: i === 0 ? undefined : `rotate(${i * 60} 12 12)`,
+        }),
+      );
+    }
+    return svg;
+  }
+
+  if (key === 'ramp') {
+    // Bold upward sweeping ramp curve + horizontal foot
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M4.5 18.6C10.9 18.2 15.1 13.9 16.9 5.4H19.4V18.6H12.4V15.9H16.6V10.8C14.7 15.2 10.8 18.1 4.5 18.6Z',
+        fill: 'currentColor',
+      }),
+    );
+    return svg;
+  }
+
+  if (key === 'modal') {
+    // Crisp twin-prism geometric M ribbon
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M4.2 18.4V6.2L12 12.1L19.8 6.2V18.4H16.7V11.3L12 14.9L7.3 11.3V18.4H4.2Z',
+        fill: 'currentColor',
+      }),
+    );
+    return svg;
+  }
+
+  if (key === 'perplexity') {
+    // Clean 8-ray geometric prism star
+    const strokeAttrs = {
+      stroke: 'currentColor',
+      'stroke-width': 1.55,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    };
+    svg.appendChild(svgEl('path', { d: 'M12 3.6V20.4', ...strokeAttrs }));
+    svg.appendChild(svgEl('path', { d: 'M4.6 10.6L12 7.2L19.4 10.6', ...strokeAttrs }));
+    svg.appendChild(svgEl('path', { d: 'M6.6 5.2L12 10.6L17.4 5.2V14.4L12 18.8L6.6 14.4V5.2Z', ...strokeAttrs }));
+    svg.appendChild(svgEl('path', { d: 'M4.6 15.6L12 12.2L19.4 15.6', ...strokeAttrs }));
+    return svg;
+  }
+
+  if (key === 'linear') {
+    // Clean diagonal striped circle emblem
+    svg.appendChild(svgEl('path', { d: 'M5.48 6.08A8.8 8.8 0 1 1 17.92 18.52Z', fill: 'currentColor' }));
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M4.65 7.15L16.85 19.35A8.8 8.8 0 0 1 15.83 19.93L4.07 8.17A8.8 8.8 0 0 1 4.65 7.15Z',
+        fill: 'currentColor',
+      }),
+    );
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M3.59 9.39L14.61 20.41A8.8 8.8 0 0 1 13.48 20.68L3.32 10.52A8.8 8.8 0 0 1 3.59 9.39Z',
+        fill: 'currentColor',
+      }),
+    );
+    svg.appendChild(svgEl('path', { d: 'M3.2 11.9L12.1 20.8A8.8 8.8 0 0 1 3.2 11.9Z', fill: 'currentColor' }));
+    return svg;
+  }
+
+  if (key === 'notion') {
+    // Editorial isometric book/page N frame
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M5.2 6.8L15.8 5.2L18.8 7.1V17.9L8.2 19.3L5.2 17.2V6.8Z',
+        stroke: 'currentColor',
+        'stroke-width': 1.55,
+        'stroke-linejoin': 'round',
+      }),
+    );
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M9.6 16.1V9.5L14.7 15.6V8.9',
+        stroke: 'currentColor',
+        'stroke-width': 1.65,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      }),
+    );
+    return svg;
+  }
+
+  if (key === 'ashby') {
+    // Clean 3-bar tapered funnel mark
+    svg.appendChild(svgEl('rect', { x: 4, y: 5.5, width: 16, height: 2.8, rx: 1.4, fill: 'currentColor' }));
+    svg.appendChild(svgEl('rect', { x: 6.8, y: 10.6, width: 10.4, height: 2.8, rx: 1.4, fill: 'currentColor' }));
+    svg.appendChild(svgEl('rect', { x: 9.6, y: 15.7, width: 4.8, height: 2.8, rx: 1.4, fill: 'currentColor' }));
+    return svg;
+  }
+
+  if (key === 'anthropic') {
+    // Slanted architectural A + parallel diagonal bar
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M5.2 18.2L9.7 5.8H12.1L16.6 18.2H14.2L13.1 15H8.7L7.6 18.2H5.2ZM9.4 13H12.4L10.9 8.5L9.4 13Z',
+        fill: 'currentColor',
+      }),
+    );
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M14.3 5.8H16.6L20 18.2H17.7L14.3 5.8Z',
+        fill: 'currentColor',
+      }),
+    );
+    return svg;
+  }
+
+  if (key === 'stripe') {
+    // Crisp slanted ribbon stripe mark
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M6 9.8L18 6.4V9.9L6 13.3V9.8Z',
+        fill: 'currentColor',
+      }),
+    );
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M6 14.9L18 11.5V15L6 18.4V14.9Z',
+        fill: 'currentColor',
+        opacity: 0.72,
+      }),
+    );
+    return svg;
+  }
+
+  if (key === 'vercel') {
+    // Minimalist equilateral prism triangle
+    svg.appendChild(svgEl('path', { d: 'M12 5L20 18.6H4L12 5Z', fill: 'currentColor' }));
+    return svg;
+  }
+
+  if (key === 'elevenlabs') {
+    // Iconic twin vertical monolith bars
+    svg.appendChild(svgEl('rect', { x: 7.1, y: 5, width: 3.4, height: 14, rx: 1.1, fill: 'currentColor' }));
+    svg.appendChild(svgEl('rect', { x: 13.5, y: 5, width: 3.4, height: 14, rx: 1.1, fill: 'currentColor' }));
+    return svg;
+  }
+
+  if (key === 'supabase') {
+    // Geometric lightning-prism bolt
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M13.2 4.4L5.6 13.6H11.6L10.8 19.6L18.4 10.4H12.4L13.2 4.4Z',
+        fill: 'currentColor',
+      }),
+    );
+    return svg;
+  }
+
+  // Deterministic geometric emblem fallback (never a plain letter)
+  const variant = hash % 4;
+  if (variant === 0) {
+    // Layered concentric circle emblem
+    svg.appendChild(
+      svgEl('circle', { cx: 12, cy: 12, r: 7.6, stroke: 'currentColor', 'stroke-width': 1.65 }),
+    );
+    svg.appendChild(
+      svgEl('circle', { cx: 12, cy: 12, r: 4.1, stroke: 'currentColor', 'stroke-width': 1.5, opacity: 0.65 }),
+    );
+    svg.appendChild(svgEl('circle', { cx: 12, cy: 12, r: 1.6, fill: 'currentColor' }));
+  } else if (variant === 1) {
+    // Diamond-in-frame
+    svg.appendChild(
+      svgEl('rect', {
+        x: 4.5,
+        y: 4.5,
+        width: 15,
+        height: 15,
+        rx: 3.5,
+        stroke: 'currentColor',
+        'stroke-width': 1.6,
+      }),
+    );
+    svg.appendChild(svgEl('path', { d: 'M12 7.6L16.4 12L12 16.4L7.6 12L12 7.6Z', fill: 'currentColor' }));
+  } else if (variant === 2) {
+    // Editorial nested arch
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M5.5 18.5V11.5A6.5 6.5 0 0 1 18.5 11.5V18.5',
+        stroke: 'currentColor',
+        'stroke-width': 1.7,
+        'stroke-linecap': 'round',
+      }),
+    );
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M9 18.5V12A3 3 0 0 1 15 12V18.5',
+        stroke: 'currentColor',
+        'stroke-width': 1.6,
+        'stroke-linecap': 'round',
+        opacity: 0.72,
+      }),
+    );
+    svg.appendChild(
+      svgEl('line', {
+        x1: 4.5,
+        y1: 18.5,
+        x2: 19.5,
+        y2: 18.5,
+        stroke: 'currentColor',
+        'stroke-width': 1.6,
+        'stroke-linecap': 'round',
+      }),
+    );
+  } else {
+    // Stepped ascending architectural bars
+    svg.appendChild(svgEl('rect', { x: 4.8, y: 12.8, width: 3.6, height: 6.2, rx: 1.2, fill: 'currentColor', opacity: 0.58 }));
+    svg.appendChild(svgEl('rect', { x: 10.2, y: 9.2, width: 3.6, height: 9.8, rx: 1.2, fill: 'currentColor', opacity: 0.8 }));
+    svg.appendChild(svgEl('rect', { x: 15.6, y: 5.2, width: 3.6, height: 13.8, rx: 1.2, fill: 'currentColor' }));
+  }
+  return svg;
+}
+
+function populateCompanyBadge(badgeEl, boardName, isLarge = false) {
+  if (!badgeEl) return;
+  const { tone } = companyBadgeInfo(boardName);
+  badgeEl.className = isLarge
+    ? `company-badge company-badge--lg company-badge--${tone}`
+    : `company-badge company-badge--${tone}`;
+  badgeEl.setAttribute('aria-hidden', 'true');
+  badgeEl.replaceChildren(buildCompanyBadgeSvg(boardName, isLarge));
+}
+
+function buildFitRingSvg(score, denom, size = 16) {
+  const s = Number(size) || 16;
+  const isLarge = s >= 28;
+  const safeScore = Math.max(0, Number(score) || 0);
+  const safeDenom = Number(denom) > 0 ? Number(denom) : 0;
+  const rawRatio = safeDenom ? safeScore / safeDenom : safeScore / 6;
+  const ratio = safeScore > 0 ? Math.max(0.12, Math.min(1, rawRatio)) : 0;
+
+  const strokeWidth = isLarge ? 2.6 : 2.1;
+  const center = s / 2;
+  const radius = center - strokeWidth / 2 - 0.5;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - ratio);
+
+  const svg = svgEl('svg', {
+    class: isLarge ? 'sheet-fit-ring-svg' : 'fit-ring-svg',
+    width: s,
+    height: s,
+    viewBox: `0 0 ${s} ${s}`,
+    fill: 'none',
+    'aria-hidden': 'true',
+  });
+
+  svg.appendChild(
+    svgEl('circle', {
+      cx: center,
+      cy: center,
+      r: radius.toFixed(2),
+      stroke: 'rgba(114,98,82,0.18)',
+      'stroke-width': strokeWidth,
+    }),
+  );
+
+  if (ratio > 0) {
+    svg.appendChild(
+      svgEl('circle', {
+        cx: center,
+        cy: center,
+        r: radius.toFixed(2),
+        stroke: 'currentColor',
+        'stroke-width': strokeWidth,
+        'stroke-linecap': 'round',
+        'stroke-dasharray': circumference.toFixed(2),
+        'stroke-dashoffset': dashOffset.toFixed(2),
+        transform: `rotate(-90 ${center} ${center})`,
+      }),
+    );
+  }
+
+  if (isLarge && safeScore > 0) {
+    const ratioLabel = safeDenom > 0 ? `${safeScore}/${safeDenom}` : '';
+    const displayLabel = ratioLabel && ratioLabel.length <= 4 ? ratioLabel : String(safeScore);
+    const fontSize = displayLabel.length >= 4 ? 8.5 : displayLabel.length === 3 ? 9.5 : 11;
+    const textNode = svgEl('text', {
+      x: center,
+      y: (center + 0.4).toFixed(1),
+      fill: 'currentColor',
+      'text-anchor': 'middle',
+      'dominant-baseline': 'central',
+      'font-size': fontSize,
+      'font-weight': 700,
+      'letter-spacing': displayLabel.length >= 3 ? '-0.04em' : '-0.02em',
+    });
+    textNode.textContent = displayLabel;
+    svg.appendChild(textNode);
+  }
+
+  return svg;
+}
+
+function renderInspectorFitRing(ringEl, score, denom) {
+  if (!ringEl) return;
+  const safeScore = Number(score) || 0;
+  const safeDenom = Number(denom) || 0;
+  if (safeScore <= 0) {
+    ringEl.replaceChildren();
+    ringEl.classList.add('is-hidden');
+    ringEl.removeAttribute('title');
+    ringEl.removeAttribute('aria-label');
+    return;
+  }
+  const titleText = safeScore === 1 ? '1 matching skill' : `${safeScore} matching skills`;
+  ringEl.classList.remove('is-hidden');
+  ringEl.title = titleText;
+  ringEl.setAttribute('aria-label', safeDenom > 0 ? `${titleText} out of ${safeDenom}` : titleText);
+  ringEl.replaceChildren(buildFitRingSvg(safeScore, safeDenom, 34));
 }
 
 function fitPhrase(score, jdCount) {
@@ -132,6 +487,7 @@ const el = {
   matchesInspectorEmpty: document.getElementById('matchesInspectorEmpty'),
   matchesInspectorContent: document.getElementById('matchesInspectorContent'),
   inspCompanyBadge: document.getElementById('inspCompanyBadge'),
+  inspFitRing: document.getElementById('inspFitRing'),
   inspOpenLink: document.getElementById('inspOpenLink'),
   inspTitle: document.getElementById('inspTitle'),
   inspMeta: document.getElementById('inspMeta'),
@@ -166,6 +522,7 @@ const el = {
   triageInspectorEmpty: document.getElementById('triageInspectorEmpty'),
   triageInspectorContent: document.getElementById('triageInspectorContent'),
   triageInspCompanyBadge: document.getElementById('triageInspCompanyBadge'),
+  triageInspFitRing: document.getElementById('triageInspFitRing'),
   triageInspOpenLink: document.getElementById('triageInspOpenLink'),
   triageInspTitle: document.getElementById('triageInspTitle'),
   triageInspMeta: document.getElementById('triageInspMeta'),
@@ -697,15 +1054,11 @@ function buildRoleCard({ triageKey, board, title, subText, score, jdKeywordCount
   card.setAttribute('aria-selected', String(isSelected));
   card.dataset.triageKey = triageKey;
 
-  const badgeInfo = companyBadgeInfo(board);
-
   const top = document.createElement('div');
   top.className = 'role-item-top';
 
   const badge = document.createElement('div');
-  badge.className = `company-badge company-badge--${badgeInfo.tone}`;
-  badge.setAttribute('aria-hidden', 'true');
-  badge.textContent = badgeInfo.letter;
+  populateCompanyBadge(badge, board, false);
 
   const copy = document.createElement('div');
   copy.className = 'role-item-copy';
@@ -728,7 +1081,10 @@ function buildRoleCard({ triageKey, board, title, subText, score, jdKeywordCount
   if (fit.text) {
     const fitEl = document.createElement('span');
     fitEl.className = fit.strong ? 'fit-tag' : 'fit-tag fit-tag--soft';
-    fitEl.textContent = fit.text;
+    fitEl.appendChild(buildFitRingSvg(score, jdKeywordCount, 16));
+    const fitLabel = document.createElement('span');
+    fitLabel.textContent = fit.text;
+    fitEl.appendChild(fitLabel);
     bottom.appendChild(fitEl);
   } else {
     bottom.appendChild(document.createElement('span'));
@@ -855,6 +1211,7 @@ function renderMatchesInspector(row) {
     el.matchesInspectorEmpty.classList.remove('is-hidden');
     el.matchesInspectorContent.classList.add('is-hidden');
     el.inspNotesInput.dataset.triageKey = '';
+    renderInspectorFitRing(el.inspFitRing, 0, 0);
     return;
   }
 
@@ -862,12 +1219,11 @@ function renderMatchesInspector(row) {
   el.matchesInspectorContent.classList.remove('is-hidden');
 
   const boardName = formatBoardName(row.board);
-  const badge = companyBadgeInfo(row.board);
   const firstLoc = (row.locations && row.locations[0]) || row.location || '';
   const fullLocs = row.locations?.length ? row.locations.join(' · ') : row.location || '';
 
-  el.inspCompanyBadge.textContent = badge.letter;
-  el.inspCompanyBadge.className = `company-badge company-badge--lg company-badge--${badge.tone}`;
+  populateCompanyBadge(el.inspCompanyBadge, row.board, true);
+  renderInspectorFitRing(el.inspFitRing, row.score, row.jdKeywordCount);
   el.inspMeta.textContent = [boardName, row.department, firstLoc].filter(Boolean).join(' · ');
   el.inspTitle.textContent = row.title;
   el.inspOpenLink.href = safeExternalUrl(row.url);
@@ -1054,6 +1410,7 @@ function renderTriageInspector(pair) {
     el.triageInspMissingSection.classList.add('is-hidden');
     el.triageInspMissingChips.replaceChildren();
     el.triageInspFooter.replaceChildren();
+    renderInspectorFitRing(el.triageInspFitRing, 0, 0);
     return;
   }
 
@@ -1062,11 +1419,9 @@ function renderTriageInspector(pair) {
   el.triageInspectorContent.classList.remove('is-hidden');
 
   const boardName = formatBoardName(entry.meta.board);
-  const badge = companyBadgeInfo(entry.meta.board);
   const dateStamp = (entry.appliedAt || entry.savedAt || entry.dismissedAt || entry.updatedAt || '').slice(0, 10);
 
-  el.triageInspCompanyBadge.textContent = badge.letter;
-  el.triageInspCompanyBadge.className = `company-badge company-badge--lg company-badge--${badge.tone}`;
+  populateCompanyBadge(el.triageInspCompanyBadge, entry.meta.board, true);
   el.triageInspMeta.textContent = [boardName, entry.meta.department, entry.meta.location, entry.meta.yoeText]
     .filter(Boolean)
     .join(' · ');
@@ -1077,6 +1432,8 @@ function renderTriageInspector(pair) {
   const scored = cachedRole ? scoreRoleKeywords(cachedRole.jdKeywords) : null;
   const displayScore = scored ? scored.score : entry.meta.matchScore;
   const displayJdCount = scored ? scored.jdKeywordCount : entry.meta.jdKeywordCount;
+
+  renderInspectorFitRing(el.triageInspFitRing, displayScore, displayJdCount);
 
   const fit = fitPhrase(displayScore, displayJdCount);
   const fitPart = fit.text || 'Saved from Ashby board';
