@@ -437,4 +437,101 @@ test('Long paragraph lines retain the matched year sentence in evidence instead 
   assert.match(res.evidence, /5\+ years/i);
 });
 
+test('PERM parenthesized word-numbers and foreign academic equivalent clauses parse as required years', () => {
+  const snowflakePerm = assessExperience(
+    [
+      'Minimum Requirements for Position:',
+      "- Bachelor's degree or foreign academic equivalent in Computer Science, or related field and five (5) years of experience in the job offered or related occupation.",
+    ].join('\n'),
+    3,
+  );
+  assert.equal(snowflakePerm.kind, 'stated');
+  assert.equal(snowflakePerm.minimum, 5);
+  assert.equal(snowflakePerm.filterable, true);
+  assert.equal(snowflakePerm.hidden, true);
+
+  const principalPerm = assessExperience(
+    'Minimum Qualifications:\n- Master\'s degree or foreign equivalent and ten (10) years of security engineering experience.',
+    5,
+  );
+  assert.equal(principalPerm.kind, 'stated');
+  assert.equal(principalPerm.minimum, 10);
+  assert.equal(principalPerm.hidden, true);
+
+  const standaloneWord = assessExperience(
+    'Requirements:\n- Four years of production backend engineering experience.',
+    2,
+  );
+  assert.equal(standaloneWord.kind, 'stated');
+  assert.equal(standaloneWord.minimum, 4);
+  assert.equal(standaloneWord.hidden, true);
+});
+
+test('Seniority fallback catches Senior IC / Staff / Principal roles with no numeric YOE while protecting early-career & collaboration prose', () => {
+  // OpenAI Product Operations Manager ("senior IC" in body, no numbers)
+  const openaiSeniorIc = assessExperience(
+    [
+      'About the Role',
+      'This Product Operations Manager role is for a senior IC.',
+      'Our ideal candidate has deep experience in Product Operations.',
+    ].join('\n'),
+    3,
+    { title: 'Product Operations Manager' },
+  );
+  assert.equal(openaiSeniorIc.kind, 'seniority');
+  assert.equal(openaiSeniorIc.seniorityLabel, 'Senior');
+  assert.equal(openaiSeniorIc.minimum, 5);
+  assert.equal(openaiSeniorIc.filterable, true);
+  assert.equal(openaiSeniorIc.hidden, true);
+  assert.equal(openaiSeniorIc.evidence, 'This Product Operations Manager role is for a senior IC.');
+
+  // Visible when cap >= 5
+  assert.equal(
+    assessExperience('This Product Operations Manager role is for a senior IC.', 5, { title: 'Product Operations Manager' }).hidden,
+    false,
+  );
+
+  // Title-only Principal role hidden at 5-yr cap
+  const principalTitle = assessExperience(
+    'Build core infrastructure security systems across our cloud fleet.',
+    5,
+    { title: 'Principal Security Engineer' },
+  );
+  assert.equal(principalTitle.kind, 'seniority');
+  assert.equal(principalTitle.seniorityLabel, 'Principal');
+  assert.equal(principalTitle.minimum, 8);
+  assert.equal(principalTitle.hidden, true);
+
+  // Dual title "Senior / Staff" uses lower bound (5)
+  const dualTitle = extractExperience('Build collaborative software with TypeScript.', {
+    title: 'Senior / Staff Fullstack Engineer',
+  });
+  assert.equal(dualTitle.kind, 'seniority');
+  assert.equal(dualTitle.minimum, 5);
+
+  // Safety guards: collaboration with senior people, interns, Chief of Staff, multi-level must NOT trigger
+  const collabProse = extractExperience(
+    'You will partner closely with senior engineers and report directly to a Senior Director of Engineering.',
+    { title: 'Software Engineer' },
+  );
+  assert.equal(collabProse.kind, 'unspecified');
+  assert.equal(collabProse.filterable, false);
+
+  const internGuard = extractExperience('Ideal for a rising senior studying Computer Science.', {
+    title: 'Software Engineer Intern',
+  });
+  assert.equal(internGuard.kind, 'unspecified');
+
+  const chiefOfStaff = extractExperience('Partner with the CEO on strategic initiatives.', {
+    title: 'Chief of Staff',
+  });
+  assert.equal(chiefOfStaff.kind, 'unspecified');
+
+  const multiLevel = extractExperience('We are hiring from junior to senior engineers across the stack.', {
+    title: 'Software Engineer',
+  });
+  assert.equal(multiLevel.kind, 'unspecified');
+});
+
+
 

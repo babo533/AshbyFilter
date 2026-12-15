@@ -107,6 +107,7 @@ function scheduleBoardCachePersist(boardDisplay, boardKey, jobs, profilesState =
         url: job.jobUrl,
         experience: {
           kind: job.experience.kind,
+          seniorityLabel: job.experience.seniorityLabel || null,
           minimum: job.experience.minimum,
           maximum: job.experience.maximum,
           openEnded: job.experience.openEnded,
@@ -222,7 +223,7 @@ function boardExperience(board, { skipPersist = false } = {}) {
         employmentType: job.employmentType,
         jobUrl: job.jobUrl,
         description: job.description,
-        experience: extractExperience(job.description),
+        experience: extractExperience(job.description, { title: job.title }),
         jdKeywords: extractJobKeywords(job.description),
       }));
       cache.delete(key);

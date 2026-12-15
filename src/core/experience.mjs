@@ -1,4 +1,4 @@
-export const EXPERIENCE_RULE_VERSION = '2.1.0';
+export const EXPERIENCE_RULE_VERSION = '2.2.0';
 
 const WORD_NUMBERS = {
   one: 1,
@@ -19,6 +19,10 @@ const WORD_NUMBERS = {
 };
 
 const WORD_NUM_PATTERN = Object.keys(WORD_NUMBERS).join('|');
+const WORD_NUM_PAREN = new RegExp(
+  `\\b(${WORD_NUM_PATTERN})\\s*\\(\\s*(\\d{1,2})\\s*\\)(\\+?)\\s*(?=(?:[-–— ]|or\\s+more\\s+)?(?:years?|yrs?)\\b)`,
+  'gi',
+);
 const WORD_NUM_PHRASE = new RegExp(
   `\\b((?:at least|a minimum of|minimum(?: of)?|over|more than|less than|fewer than|under|up to|no more than|at most|around|approximately)\\s+)(${WORD_NUM_PATTERN})(\\+?)(?=\\s*[-–— ]?\\s*(?:years?|yrs?)\\b)`,
   'gi',
@@ -27,9 +31,13 @@ const WORD_NUM_OR_MORE = new RegExp(
   `\\b(${WORD_NUM_PATTERN})\\s+(or\\s+more\\s+(?:years?|yrs?)\\b)`,
   'gi',
 );
+const WORD_NUM_EXPERIENCE = new RegExp(
+  `\\b(${WORD_NUM_PATTERN})(\\+?)\\s+(years?|yrs?)\\s+(?=(?:of\\s+)?(?:(?:[a-z0-9/+&'"-]+\\s+){0,4}experience\\b))`,
+  'gi',
+);
 
 const ANY_YEAR_MENTION = new RegExp(
-  `\\b(?:\\d{1,2}|${WORD_NUM_PATTERN})\\s*(?:\\+|[-–—]\\s*\\d{1,2}\\+?|\\s+to\\s+\\d{1,2}\\+?)?\\s*[- ]?\\s*(?:years?|yrs?)\\b`,
+  `\\b(?:\\d{1,2}|${WORD_NUM_PATTERN})\\s*(?:\\(\\s*\\d{1,2}\\s*\\))?\\s*(?:\\+|[-–—]\\s*\\d{1,2}\\+?|\\s+to\\s+\\d{1,2}\\+?)?\\s*[- ]?\\s*(?:years?|yrs?)\\b`,
   'i',
 );
 
@@ -43,7 +51,7 @@ const OPTIONAL_INTRO = /^(?:if you (?:have|meet) (?:the )?majority|you don['’]
 
 const OPTIONAL_HEADING = /\b(?:preferred|nice[- ]to[- ]haves?|bonus(?:\s+points)?|good to have|extra credit|plus(?:es)?|desired|optional|even better)\b/i;
 
-const REQUIRED_HEADING = /^(?:requirements|required(?:\s+(?:qualifications|skills|experience|background))?|minimum(?:\s+(?:qualifications|requirements))?|basic(?:\s+(?:qualifications|requirements))?|essential(?:\s+(?:qualifications|requirements))?|qualifications|key qualifications|core requirements|what you(?:'ll| will)? bring|what you have|what you(?:'ll| will)? need|what you(?:'ll| will) own|what we(?:'re| are) looking for|who you are|about you|your background(?:\s+looks something like this)?|your experience|must[ -]haves?|skills(?:\s*(?:&|and)\s*experience)?|skills you(?:'ll| will) need(?:\s+to bring)?|you might (?:thrive|be a good fit) in this role if(?:\s+you(?:\s+have)?)?|you(?:'ll| will) thrive(?: in this role)? if(?:\s+you(?:\s+have)?)?|you should apply if(?:\s+you(?:\s+have)?)?|how to be successful(?: in this role)?|our ideal candidate(?:\s+will have)?|ideal candidate(?:\s+will have)?|exceptional candidates have demonstrated|what are the critical competencies\??|what makes you a great fit)\s*:?$/i;
+const REQUIRED_HEADING = /^(?:requirements|required(?:\s+(?:qualifications|skills|experience|background))?|minimum(?:\s+(?:qualifications|requirements))?(?:\s+for\s+(?:this\s+|the\s+)?(?:position|role|job))?|basic(?:\s+(?:qualifications|requirements))?|essential(?:\s+(?:qualifications|requirements))?|qualifications|key qualifications|core requirements|what you(?:'ll| will)? bring|what you have|what you(?:'ll| will)? need|what you(?:'ll| will) own|what we(?:'re| are) looking for|who you are|about you|your background(?:\s+looks something like this)?|your experience|must[ -]haves?|skills(?:\s*(?:&|and)\s*experience)?|skills you(?:'ll| will) need(?:\s+to bring)?|you might (?:thrive|be a good fit) in this role if(?:\s+you(?:\s+have)?)?|you(?:'ll| will) thrive(?: in this role)? if(?:\s+you(?:\s+have)?)?|you should apply if(?:\s+you(?:\s+have)?)?|how to be successful(?: in this role)?|our ideal candidate(?:\s+will have)?|ideal candidate(?:\s+will have)?|exceptional candidates have demonstrated|what are the critical competencies\??|what makes you a great fit)\s*:?$/i;
 
 const NEUTRAL_HEADING = /^(?:about the role|about this role|about the job|about (?:the\s+)?[a-z0-9 &'.-]{1,32}\s+team|the role|your role|role overview|role mission|job summary|why this role\??|in this role,?\s*you will|as a [a-z0-9 /,&'-]{2,48} you will|what you(?:'ll| will) do|what you(?:'ll| will) accomplish|what does success look like\??|responsibilities|key responsibilities|what you(?:'ll| will) achieve|about the team|the team|overview)\s*:?$/i;
 
@@ -72,7 +80,26 @@ const DEGREE_ONLY_EQUIV = /^(?:(?:hold|have|possess|earn(?:ed)?|completed?|with)
 
 const DEGREE_PAREN_AND_YEARS = /\b(?:degree|diploma|certification|qualification)\b[^.\n]{0,120}\(\s*or equivalent[^)]*\)\s*(?:and|with|\+)\s*(?:at least\s+|minimum(?:\s+of)?\s+)?\d{1,2}/i;
 
+const DEGREE_FOREIGN_EQUIV_AND_YEARS = /\b(?:bachelor(?:'s|’s)?|master(?:'s|’s)?|bs\b|b\.s\.|ba\b|b\.a\.|ms\b|m\.s\.|phd|ph\.d\.|degree)\b[^.\n]{0,40}\bor\s+(?:foreign\s+)?(?:academic\s+|educational\s+)?equivalent\b[^.\n]{0,120}\b(?:and|with|\+)\s*(?:at least\s+|minimum(?:\s+of)?\s+)?\d{1,2}\s*\+?\s*(?:years?|yrs?)\b/i;
+
 const MULTI_LEVEL_PREFIX = /^(?:junior|mid(?:-level)?|senior|staff|principal|lead|l[2-8]|level\s*\d)\b[^:–—-]{0,48}\s[-–—:]\s/i;
+
+// Seniority fallback patterns (only used when NO numeric YOE is stated anywhere in the posting)
+const EARLY_OR_MULTI_LEVEL_GUARD = /\b(?:intern(?:ship)?|new\s+grad|entry[- ]level|junior|jr\.?|early[- ]career|university\s+grad|apprentice|co-?op|associate)\b/i;
+const MULTI_LEVEL_BODY_GUARD = /\b(?:junior\s+to\s+senior|early[- ]to[- ]senior|mid[- ]to[- ]senior|mid[- ]level\s+(?:or|to)\s+senior|all\s+levels|various\s+levels)\b/i;
+const SENIORITY_ROLE_NOUNS = '(?:ic\\b|individual\\s+contributor|role|position|opportunity|engineer|scientist|researcher|designer|architect|manager|developer|lead|analyst|specialist|operator|marketer|counsel|recruiter|partner|product\\s+manager|pm\\b)';
+const BODY_EXEC_ROLE = new RegExp(
+  `(?:this\\s+(?:[a-z0-9/&',.-]+\\s+){0,6}(?:role|position|opportunity)\\s+is\\s+(?:for\\s+)?(?:a|an)\\s+(principal|distinguished|director|vice\\s+president|vp)\\b|(?:we(?:'re| are)\\s+)?(?:looking\\s+for|seeking|hiring)\\s+(?:a|an)\\s+(?:highly\\s+experienced,?\\s+)?(principal|distinguished)\\s+(?:[a-z0-9/&'-]+\\s+){0,3}${SENIORITY_ROLE_NOUNS}|\\bas\\s+(?:a|an)\\s+(principal|distinguished)\\s+(?:[a-z0-9/&'-]+\\s+){0,3}${SENIORITY_ROLE_NOUNS}|\\b(principal|distinguished)[- ]level\\s+${SENIORITY_ROLE_NOUNS})`,
+  'i',
+);
+const BODY_STAFF_ROLE = new RegExp(
+  `(?:this\\s+(?:[a-z0-9/&',.-]+\\s+){0,6}(?:role|position|opportunity)\\s+is\\s+(?:for\\s+)?(?:a|an)\\s+(staff)\\b|(?:we(?:'re| are)\\s+)?(?:looking\\s+for|seeking|hiring)\\s+(?:a|an)\\s+(?:highly\\s+experienced,?\\s+)?(staff)\\s+(?:[a-z0-9/&'-]+\\s+){0,3}${SENIORITY_ROLE_NOUNS}|\\bas\\s+(?:a|an)\\s+(staff)\\s+(?:[a-z0-9/&'-]+\\s+){0,3}${SENIORITY_ROLE_NOUNS}|\\b(staff)[- ]level\\s+${SENIORITY_ROLE_NOUNS})`,
+  'i',
+);
+const BODY_SENIOR_ROLE = new RegExp(
+  `(?:this\\s+(?:[a-z0-9/&',.-]+\\s+){0,6}(?:role|position|opportunity)\\s+is\\s+(?:for\\s+)?(?:a|an)\\s+(senior|sr\\.?)\\b|(?:we(?:'re| are)\\s+)?(?:looking\\s+for|seeking|hiring)\\s+(?:a|an)\\s+(?:highly\\s+experienced,?\\s+)?(senior|sr\\.?)\\s+(?:[a-z0-9/&'-]+\\s+){0,3}${SENIORITY_ROLE_NOUNS}|\\bas\\s+(?:a|an)\\s+(senior|sr\\.?)\\s+(?:[a-z0-9/&'-]+\\s+){0,3}${SENIORITY_ROLE_NOUNS}|\\b(senior)[- ]level\\s+${SENIORITY_ROLE_NOUNS})`,
+  'i',
+);
 
 function normalizeLine(rawLine) {
   return rawLine
@@ -86,8 +113,12 @@ function normalizeLine(rawLine) {
 
 function normalizeWordNumbers(line) {
   return line
+    .replace(WORD_NUM_PAREN, (full, word, digits, plus) =>
+      Number(digits) === WORD_NUMBERS[word.toLowerCase()] ? `${digits}${plus} ` : full,
+    )
     .replace(WORD_NUM_PHRASE, (_, prefix, word, plus) => `${prefix}${WORD_NUMBERS[word.toLowerCase()]}${plus}`)
-    .replace(WORD_NUM_OR_MORE, (_, word, tail) => `${WORD_NUMBERS[word.toLowerCase()]} ${tail}`);
+    .replace(WORD_NUM_OR_MORE, (_, word, tail) => `${WORD_NUMBERS[word.toLowerCase()]} ${tail}`)
+    .replace(WORD_NUM_EXPERIENCE, (_, word, plus, unit) => `${WORD_NUMBERS[word.toLowerCase()]}${plus} ${unit} `);
 }
 
 function detectHeading(line) {
@@ -146,10 +177,11 @@ function parseSentence(sentence, context, rawLine) {
   if (!ANY_YEAR_MENTION.test(norm)) return { kind: 'none' };
   if (NON_REQUIREMENT_LINE.test(norm)) return { kind: 'ignored' };
 
-  if (DEGREE_ALT.test(norm) && /\d{1,2}/.test(norm) && !DEGREE_PAREN_AND_YEARS.test(norm)) {
+  const degreeWithMandatoryYears = DEGREE_PAREN_AND_YEARS.test(norm) || DEGREE_FOREIGN_EQUIV_AND_YEARS.test(norm);
+  if (DEGREE_ALT.test(norm) && /\d{1,2}/.test(norm) && !degreeWithMandatoryYears) {
     return { kind: 'ambiguous', reason: 'Alternative qualifications', evidence: rawLine };
   }
-  if (EQUIV_EXPERIENCE.test(norm) && !DEGREE_PAREN_AND_YEARS.test(norm)) {
+  if (EQUIV_EXPERIENCE.test(norm) && !degreeWithMandatoryYears) {
     return { kind: 'ambiguous', reason: 'Alternative qualifications', evidence: rawLine };
   }
 
@@ -283,10 +315,96 @@ function parseSentence(sentence, context, rawLine) {
   return { kind: 'none' };
 }
 
-export function extractExperience(description) {
+function detectSeniorityFallback(title, activeLines) {
+  const cleanTitle = String(title ?? '').trim().replace(/\s+/g, ' ');
+  if (cleanTitle && EARLY_OR_MULTI_LEVEL_GUARD.test(cleanTitle)) return null;
+
+  for (const line of activeLines) {
+    if (MULTI_LEVEL_BODY_GUARD.test(line)) return null;
+  }
+
+  // 1. Explicit seniority in job title (use lowest qualifying tier for dual titles like "Senior / Staff")
+  if (cleanTitle) {
+    const titleNoBoard = cleanTitle.replace(/\bboard\s+of\s+directors\b/gi, '').replace(/\bchief\s+of\s+staff\b/gi, '');
+    const titleHasSenior = /\b(?:senior|sr\.?)\b/i.test(titleNoBoard) && !/\b(?:senior\s+year|rising\s+senior)\b/i.test(titleNoBoard);
+    const titleHasStaff = /\b(?:staff|head\s+of)\b/i.test(titleNoBoard);
+    const titleExecMatch = titleNoBoard.match(/\b(principal|distinguished|fellow|director|vice\s+president|svp|evp|vp)\b/i);
+
+    if (titleHasSenior) {
+      return {
+        label: titleHasStaff ? 'Senior / Staff' : 'Senior',
+        minimum: 5,
+        evidence: `Role title: ${cleanTitle}`.slice(0, 320),
+      };
+    }
+    if (titleHasStaff) {
+      const label = /\bhead\s+of\b/i.test(titleNoBoard) ? 'Head of' : 'Staff';
+      return {
+        label,
+        minimum: 7,
+        evidence: `Role title: ${cleanTitle}`.slice(0, 320),
+      };
+    }
+    if (titleExecMatch) {
+      const raw = titleExecMatch[1].toLowerCase();
+      const label =
+        raw === 'vp' || raw === 'svp' || raw === 'evp' || raw === 'vice president'
+          ? 'VP'
+          : raw === 'director'
+            ? 'Director'
+            : raw.charAt(0).toUpperCase() + raw.slice(1);
+      return {
+        label,
+        minimum: 8,
+        evidence: `Role title: ${cleanTitle}`.slice(0, 320),
+      };
+    }
+  }
+
+  // 2. Role-defining seniority stated directly in the job description (outside About Company / Benefits / EEO)
+  let best = null;
+  for (const line of activeLines) {
+    if (EARLY_OR_MULTI_LEVEL_GUARD.test(line)) continue;
+    for (const sentence of splitSentences(line)) {
+      if (EARLY_OR_MULTI_LEVEL_GUARD.test(sentence)) continue;
+      if (BODY_SENIOR_ROLE.test(sentence)) {
+        return {
+          label: 'Senior',
+          minimum: 5,
+          evidence: sentence.slice(0, 320),
+        };
+      }
+      if (!best && BODY_STAFF_ROLE.test(sentence)) {
+        best = {
+          label: 'Staff',
+          minimum: 7,
+          evidence: sentence.slice(0, 320),
+        };
+      } else if (!best && BODY_EXEC_ROLE.test(sentence)) {
+        const m = BODY_EXEC_ROLE.exec(sentence);
+        const token = (m?.[1] || m?.[2] || m?.[3] || m?.[4] || 'Principal').toLowerCase();
+        const label =
+          token === 'vp' || token === 'vice president'
+            ? 'VP'
+            : token === 'director'
+              ? 'Director'
+              : token.charAt(0).toUpperCase() + token.slice(1);
+        best = {
+          label,
+          minimum: 8,
+          evidence: sentence.slice(0, 320),
+        };
+      }
+    }
+  }
+  return best;
+}
+
+export function extractExperience(description, options = {}) {
   let context = 'neutral';
   const matches = [];
   const reviewEvidence = [];
+  const activeLines = [];
   let alternativeReason = null;
   let hasMultiLevelLine = false;
   let lastLineHadMatch = false;
@@ -308,6 +426,8 @@ export function extractExperience(description) {
       continue;
     }
 
+    activeLines.push(line);
+
     if (
       lastLineHadMatch &&
       /^(?:or|alternatively)\b/i.test(line) &&
@@ -326,6 +446,7 @@ export function extractExperience(description) {
         /\b(?:experience|requirements?|qualifications?)\b/i.test(line) &&
         EQUIV_NO_YEAR_LINE.test(line) &&
         !DEGREE_PAREN_AND_YEARS.test(line) &&
+        !DEGREE_FOREIGN_EQUIV_AND_YEARS.test(line) &&
         !DEGREE_ONLY_EQUIV.test(line)
       ) {
         alternativeReason ??= 'Alternative qualifications';
@@ -458,6 +579,23 @@ export function extractExperience(description) {
     };
   }
 
+  const seniorityHit = detectSeniorityFallback(options?.title, activeLines);
+  if (seniorityHit) {
+    return {
+      ruleVersion: EXPERIENCE_RULE_VERSION,
+      kind: 'seniority',
+      seniorityLabel: seniorityHit.label,
+      minimum: seniorityHit.minimum,
+      maximum: null,
+      openEnded: true,
+      upperBoundOnly: false,
+      filterable: true,
+      evidence: seniorityHit.evidence,
+      evidenceList: [seniorityHit.evidence],
+      reviewReason: null,
+    };
+  }
+
   return {
     ruleVersion: EXPERIENCE_RULE_VERSION,
     kind: 'unspecified',
@@ -472,8 +610,8 @@ export function extractExperience(description) {
   };
 }
 
-export function assessExperience(description, limit) {
-  const result = extractExperience(description);
+export function assessExperience(description, limit, options = {}) {
+  const result = extractExperience(description, options);
   return {
     ...result,
     hidden: Boolean(result.filterable && Number.isFinite(limit) && limit >= 0 && result.minimum > limit),

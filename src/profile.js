@@ -887,6 +887,10 @@ function saveTriageNote(key, rawValue) {
 function formatRoleYoe(exp) {
   if (!exp || exp.kind === 'unspecified') return '';
   if (exp.kind === 'review') return 'Experience varies';
+  if (exp.kind === 'seniority') {
+    const label = exp.seniorityLabel || 'Senior';
+    return `${label} (~${exp.minimum ?? 5}+ yrs)`;
+  }
   const hasMax = typeof exp.maximum === 'number' && Number.isFinite(exp.maximum);
   let range = exp.upperBoundOnly && hasMax ? `≤${exp.maximum}` : String(exp.minimum ?? '');
   if (!exp.upperBoundOnly && hasMax) {

@@ -294,6 +294,29 @@
       };
     }
 
+    if (job.kind === 'seniority') {
+      const label = job.seniorityLabel || 'Senior';
+      const aboveLimit = Boolean(job.filterable && limit !== null && job.minimum > limit);
+      let variant = 'neutral';
+      let verdict = label + ' role (~' + job.minimum + '+ yrs inferred)';
+      if (limit !== null) {
+        if (aboveLimit) {
+          variant = 'over';
+          verdict += ' · Above your ' + limit + '-yr cap';
+        } else {
+          variant = 'match';
+          verdict += ' · Fits your ' + limit + '-yr cap';
+        }
+      }
+      return {
+        text: label + ' (~' + job.minimum + '+ yrs)',
+        variant,
+        verdict,
+        details: evidence,
+        aboveLimit,
+      };
+    }
+
     if (job.upperBoundOnly) {
       return {
         text: range + ' yrs',
@@ -1437,7 +1460,7 @@
   }
 
   function detailVerdictText(job, info) {
-    if (!job || job.kind === 'review') return info.verdict;
+    if (!job || job.kind === 'review' || job.kind === 'seniority') return info.verdict;
     if (job.kind === 'unspecified') return 'No years listed · Kept visible';
     const range = formatRange(job);
     if (job.kind === 'preferred') return 'Preferred: ' + range + ' yrs · Kept visible';

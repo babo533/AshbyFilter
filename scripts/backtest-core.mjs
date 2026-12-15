@@ -243,7 +243,7 @@ export function analyzeBacktest(boardSnapshots) {
       totals.totalJobs += 1;
       secRow.jobs += 1;
 
-      const exp = extractExperience(job.description || '');
+      const exp = extractExperience(job.description || '', { title: job.title || '' });
       const kws = extractJobKeywords(job.description || '');
 
       if (exp.filterable) {
