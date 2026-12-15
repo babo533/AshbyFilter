@@ -1,4 +1,9 @@
 import {
+  ASHBY_BOARD_NAME_BY_KEY,
+  ASHBY_DIRECTORY_BOARDS,
+  ASHBY_SECTORS,
+} from './core/boards.mjs';
+import {
   MAX_PROFILES,
   STORAGE_KEYS,
   clampMaxYears,
@@ -12,12 +17,14 @@ import {
   triageToCsv,
 } from './core/profiles.mjs';
 import {
+  CURATED_LOCATIONS,
   CURATED_QUICK_SKILLS,
   CURATED_TARGET_ROLES,
   SKILL_CATALOG,
   categoryToDomain,
   extractResumeDraft,
   inferProfileDomain,
+  matchJobLocation,
   matchRoleTargets,
 } from './core/skills.mjs';
 import { MAX_PDF_BYTES, MAX_PDF_PAGES, extractTextFromPdf } from './core/pdf.mjs';
@@ -26,16 +33,7 @@ const STUDIO_TAB_KEY = 'ashbyFilterStudioTab';
 const CANONICAL_BY_KEY = new Map(SKILL_CATALOG.map(s => [s.name.toLowerCase(), s.name]));
 
 const KNOWN_BOARDS = {
-  openai: 'OpenAI',
-  perplexity: 'Perplexity',
-  ramp: 'Ramp',
-  modal: 'Modal',
-  ashby: 'Ashby',
-  linear: 'Linear',
-  notion: 'Notion',
-  elevenlabs: 'ElevenLabs',
-  supabase: 'Supabase',
-  langchain: 'LangChain',
+  ...Object.fromEntries(ASHBY_BOARD_NAME_BY_KEY.entries()),
   anthropic: 'Anthropic',
   stripe: 'Stripe',
   vercel: 'Vercel',
@@ -429,8 +427,10 @@ const state = {
   activeView: 'profiles',
   triageTab: 'saved',
   matchesBoardFilter: 'all',
+  matchesLocationFilter: 'all',
   matchesSearch: '',
   matchesRespectYoe: true,
+  matchesRespectLocation: true,
   matchesTargetRolesOnly: false,
   selectedMatchKey: null,
   selectedTriageKey: null,
@@ -462,10 +462,15 @@ const el = {
   scanTopBoardsBtn: document.getElementById('scanTopBoardsBtn'),
   scanCustomBoardInput: document.getElementById('scanCustomBoardInput'),
   scanCustomBoardBtn: document.getElementById('scanCustomBoardBtn'),
-  scanPresetList: document.getElementById('scanPresetList'),
+  scanSectorList: document.getElementById('scanSectorList'),
   scanStatusNotice: document.getElementById('scanStatusNotice'),
   emptyScanTopBtn: document.getElementById('emptyScanTopBtn'),
   matchesBoardPills: document.getElementById('matchesBoardPills'),
+  matchesBoardSelect: document.getElementById('matchesBoardSelect'),
+  matchesLocationSelect: document.getElementById('matchesLocationSelect'),
+  matchesLocationPrefWrap: document.getElementById('matchesLocationPrefWrap'),
+  matchesRespectLocation: document.getElementById('matchesRespectLocation'),
+  topbarLocLabel: document.getElementById('topbarLocLabel'),
   matchesSearchInput: document.getElementById('matchesSearchInput'),
   matchesTargetRolesWrap: document.getElementById('matchesTargetRolesWrap'),
   matchesTargetRolesOnly: document.getElementById('matchesTargetRolesOnly'),
@@ -578,6 +583,14 @@ const el = {
   discardDraftBtn: document.getElementById('discardDraftBtn'),
   limitReadout: document.getElementById('limitReadout'),
   customYearsInput: document.getElementById('customYearsInput'),
+  locationReadout: document.getElementById('locationReadout'),
+  savedLocationsCount: document.getElementById('savedLocationsCount'),
+  savedLocationsList: document.getElementById('savedLocationsList'),
+  emptyLocationsCopy: document.getElementById('emptyLocationsCopy'),
+  addLocationInput: document.getElementById('addLocationInput'),
+  addLocationBtn: document.getElementById('addLocationBtn'),
+  quickLocationsWrap: document.getElementById('quickLocationsWrap'),
+  quickLocationsList: document.getElementById('quickLocationsList'),
   totalTagsBadge: document.getElementById('totalTagsBadge'),
   savedSkillsCount: document.getElementById('savedSkillsCount'),
   savedSkillsList: document.getElementById('savedSkillsList'),
@@ -740,6 +753,9 @@ async function persistProfiles(nextState, badgeText = 'Saved') {
       professionalYears: active.professionalYears,
       skills: active.skills,
       projectTags: active.projectTags,
+      targetRoles: active.targetRoles,
+      preferredLocations: active.preferredLocations,
+      workMode: active.workMode,
     },
   };
   if (active.maxYears === null) {
@@ -886,6 +902,9 @@ function computeCrossBoardMatches() {
   const skillSet = new Set(profile.skills.map(s => s.toLowerCase()));
   const projectSet = new Set(profile.projectTags.map(p => p.toLowerCase()));
   const targetRoles = Array.isArray(profile.targetRoles) ? profile.targetRoles : [];
+  const preferredLocations = Array.isArray(profile.preferredLocations) ? profile.preferredLocations : [];
+  const workMode = profile.workMode || 'any';
+  const hasLocPrefs = preferredLocations.length > 0 || workMode !== 'any';
   const hasTags = skillSet.size + projectSet.size > 0;
   const hasTargetRoles = targetRoles.length > 0;
   const boardsObj =
@@ -906,6 +925,28 @@ function computeCrossBoardMatches() {
           role.experience.minimum > profile.maxYears,
       );
       if (state.matchesRespectYoe && overLimit) continue;
+
+      const secLocs = Array.isArray(role.secondaryLocations) ? role.secondaryLocations : [];
+      const locMeta = {
+        secondaryLocations: secLocs,
+        isRemote: Boolean(role.isRemote),
+        workplaceType: role.workplaceType || '',
+      };
+
+      // Active slot location preferences filter
+      const prefLocCheck = hasLocPrefs
+        ? matchJobLocation(role.location || '', preferredLocations, { ...locMeta, workMode })
+        : { passes: true, locationMatched: true, matchedLocations: [] };
+      if (hasLocPrefs && state.matchesRespectLocation && !prefLocCheck.passes) continue;
+
+      // Explicit Location dropdown filter in For You bar
+      if (state.matchesLocationFilter !== 'all') {
+        const dropCheck =
+          state.matchesLocationFilter === 'remote'
+            ? matchJobLocation(role.location || '', [], { ...locMeta, workMode: 'remote' })
+            : matchJobLocation(role.location || '', [state.matchesLocationFilter], { ...locMeta, workMode: 'any' });
+        if (!dropCheck.passes) continue;
+      }
 
       const matchedSkills = [];
       const matchedProjects = [];
@@ -937,6 +978,12 @@ function computeCrossBoardMatches() {
           ? findBestProfileForJob(state.profilesState, role)
           : null;
 
+      const allRoleLocs = [];
+      if (role.location) allRoleLocs.push(role.location);
+      for (const s of secLocs) {
+        if (s && !allRoleLocs.includes(s)) allRoleLocs.push(s);
+      }
+
       rows.push({
         board: boardEntry.board,
         boardKey: boardEntry.boardKey || boardEntry.board.toLowerCase(),
@@ -944,6 +991,9 @@ function computeCrossBoardMatches() {
         triageKey,
         title: role.title || 'View role',
         location: role.location || '',
+        secondaryLocations: secLocs,
+        allRoleLocs,
+        isRemote: Boolean(role.isRemote),
         department: role.department || '',
         url: role.url,
         yoeText: formatRoleYoe(role.experience),
@@ -957,6 +1007,7 @@ function computeCrossBoardMatches() {
         missingKeywords,
         roleMatched: roleCheck.roleMatched,
         matchedRoles: roleCheck.matchedRoles,
+        locationMatched: prefLocCheck.passes,
         bestAltProfile,
         saved: triaged?.status === 'saved',
       });
@@ -980,15 +1031,15 @@ function computeCrossBoardMatches() {
     if (seenGroup.has(gKey)) {
       const existing = seenGroup.get(gKey);
       existing.cloneCount += 1;
-      if (row.location && !existing.locations.includes(row.location)) {
-        existing.locations.push(row.location);
+      for (const loc of row.allRoleLocs) {
+        if (loc && !existing.locations.includes(loc)) existing.locations.push(loc);
       }
       if (row.saved) existing.saved = true;
     } else {
       const entry = {
         ...row,
         cloneCount: 1,
-        locations: row.location ? [row.location] : [],
+        locations: [...row.allRoleLocs],
       };
       seenGroup.set(gKey, entry);
       deduped.push(entry);
@@ -1380,6 +1431,60 @@ function renderCrossBoardView(allRows) {
     el.matchesTargetRolesOnly.checked = hasTargetRoles && state.matchesTargetRolesOnly;
   }
 
+  const preferredLocations = Array.isArray(profile.preferredLocations) ? profile.preferredLocations : [];
+  const workMode = profile.workMode || 'any';
+  const hasLocPrefs = preferredLocations.length > 0 || workMode !== 'any';
+  if (el.matchesLocationPrefWrap) {
+    el.matchesLocationPrefWrap.classList.toggle('is-hidden', !hasLocPrefs);
+    el.matchesRespectLocation.checked = hasLocPrefs && state.matchesRespectLocation;
+    if (el.topbarLocLabel) {
+      if (preferredLocations.length > 0) {
+        el.topbarLocLabel.textContent = 'My locations';
+      } else if (workMode === 'remote') {
+        el.topbarLocLabel.textContent = 'Remote only';
+      } else if (workMode === 'hybrid') {
+        el.topbarLocLabel.textContent = 'Hybrid';
+      } else if (workMode === 'onsite') {
+        el.topbarLocLabel.textContent = 'On-site';
+      } else {
+        el.topbarLocLabel.textContent = 'My locations';
+      }
+    }
+  }
+
+  // Location dropdown (All locations, Remote only, curated metros + any custom slot locations)
+  if (el.matchesLocationSelect) {
+    const locOptions = [
+      { value: 'all', label: 'All locations' },
+      { value: 'remote', label: 'Remote only' },
+    ];
+    const seenLocs = new Set(['all', 'remote']);
+    for (const loc of CURATED_LOCATIONS) {
+      const low = loc.toLowerCase();
+      if (seenLocs.has(low)) continue;
+      seenLocs.add(low);
+      locOptions.push({ value: loc, label: loc });
+    }
+    for (const loc of preferredLocations) {
+      const low = loc.toLowerCase();
+      if (seenLocs.has(low)) continue;
+      seenLocs.add(low);
+      locOptions.push({ value: loc, label: loc });
+    }
+    if (state.matchesLocationFilter !== 'all' && !seenLocs.has(state.matchesLocationFilter.toLowerCase())) {
+      state.matchesLocationFilter = 'all';
+    }
+    el.matchesLocationSelect.replaceChildren();
+    for (const item of locOptions) {
+      const opt = document.createElement('option');
+      opt.value = item.value;
+      opt.textContent = item.label;
+      if (item.value === state.matchesLocationFilter) opt.selected = true;
+      el.matchesLocationSelect.appendChild(opt);
+    }
+    el.matchesLocationSelect.value = state.matchesLocationFilter;
+  }
+
   const boardsObj = state.boardIndex?.boards || {};
   const boardList = Object.values(boardsObj);
 
@@ -1390,18 +1495,41 @@ function renderCrossBoardView(allRows) {
     state.matchesBoardFilter = 'all';
   }
 
+  // Count matching rows per company so top pills highlight highest-yield boards
+  const matchCountByBoard = new Map();
+  for (const row of allRows) {
+    matchCountByBoard.set(row.boardKey, (matchCountByBoard.get(row.boardKey) || 0) + 1);
+  }
+
+  const rankedBoards = [...boardList].sort((a, b) => {
+    const diff = (matchCountByBoard.get(b.boardKey) || 0) - (matchCountByBoard.get(a.boardKey) || 0);
+    if (diff !== 0) return diff;
+    return formatBoardName(a.board).localeCompare(formatBoardName(b.board));
+  });
+
+  const useBoardDropdown = boardList.length > 6;
+  const pillBoards = useBoardDropdown ? rankedBoards.slice(0, 4) : rankedBoards;
+  if (
+    useBoardDropdown &&
+    state.matchesBoardFilter !== 'all' &&
+    !pillBoards.some(b => b.boardKey === state.matchesBoardFilter)
+  ) {
+    const selectedBoard = boardList.find(b => b.boardKey === state.matchesBoardFilter);
+    if (selectedBoard) pillBoards.push(selectedBoard);
+  }
+
   el.matchesBoardPills.replaceChildren();
   const allBtn = document.createElement('button');
   allBtn.type = 'button';
   allBtn.className = state.matchesBoardFilter === 'all' ? 'u-pill is-active' : 'u-pill';
-  allBtn.textContent = 'All';
+  allBtn.textContent = useBoardDropdown ? `All (${boardList.length})` : 'All';
   allBtn.addEventListener('click', () => {
     state.matchesBoardFilter = 'all';
     renderCrossBoardView(allRows);
   });
   el.matchesBoardPills.appendChild(allBtn);
 
-  for (const b of boardList) {
+  for (const b of pillBoards) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = state.matchesBoardFilter === b.boardKey ? 'u-pill is-active' : 'u-pill';
@@ -1411,6 +1539,29 @@ function renderCrossBoardView(allRows) {
       renderCrossBoardView(allRows);
     });
     el.matchesBoardPills.appendChild(btn);
+  }
+
+  if (el.matchesBoardSelect) {
+    el.matchesBoardSelect.classList.toggle('is-hidden', !useBoardDropdown);
+    if (useBoardDropdown) {
+      el.matchesBoardSelect.replaceChildren();
+      const allOpt = document.createElement('option');
+      allOpt.value = 'all';
+      allOpt.textContent = `All companies (${boardList.length})`;
+      el.matchesBoardSelect.appendChild(allOpt);
+      const alphaBoards = [...boardList].sort((a, b) =>
+        formatBoardName(a.board).localeCompare(formatBoardName(b.board)),
+      );
+      for (const b of alphaBoards) {
+        const opt = document.createElement('option');
+        opt.value = b.boardKey;
+        const cnt = matchCountByBoard.get(b.boardKey) || 0;
+        opt.textContent = cnt > 0 ? `${formatBoardName(b.board)} (${cnt})` : formatBoardName(b.board);
+        if (b.boardKey === state.matchesBoardFilter) opt.selected = true;
+        el.matchesBoardSelect.appendChild(opt);
+      }
+      el.matchesBoardSelect.value = state.matchesBoardFilter;
+    }
   }
 
   const query = state.matchesSearch.trim().toLowerCase();
@@ -1425,7 +1576,7 @@ function renderCrossBoardView(allRows) {
 
   el.matchesSummaryText.textContent = boardList.length
     ? `${filtered.length} ${filtered.length === 1 ? 'role' : 'roles'} across ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}`
-    : 'Browse any Ashby careers page to populate matching roles here';
+    : 'Scan all 67 Ashby companies or browse any jobs.ashbyhq.com page to populate matching roles';
 
   el.crossBoardList.replaceChildren();
   if (!filtered.length) {
@@ -1440,15 +1591,25 @@ function renderCrossBoardView(allRows) {
       el.matchesEmptyCopy.textContent = `Head to Resume to drop in a resume or pick target roles for "${profile.name}".`;
     } else if (boardList.length) {
       el.matchesEmptyTitle.textContent = 'No roles match these filters';
-      const capHint =
-        state.matchesRespectYoe && profile.maxYears !== null
-          ? `Your "Under ${profile.maxYears} yrs" cap`
-          : 'Your current filters';
-      el.matchesEmptyCopy.textContent = `${capHint} filtered out roles from ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}. Try toggling off the experience cap or Target roles only above, or scan more companies.`;
+      const activeHints = [];
+      if (state.matchesLocationFilter !== 'all') {
+        activeHints.push(`Location "${state.matchesLocationFilter === 'remote' ? 'Remote only' : state.matchesLocationFilter}"`);
+      }
+      if (hasLocPrefs && state.matchesRespectLocation) {
+        activeHints.push('your slot location preferences');
+      }
+      if (state.matchesRespectYoe && profile.maxYears !== null) {
+        activeHints.push(`"Under ${profile.maxYears} yrs"`);
+      }
+      if (hasTargetRoles && state.matchesTargetRolesOnly) {
+        activeHints.push('"Target roles only"');
+      }
+      const hintPrefix = activeHints.length ? activeHints.join(' + ') : 'Your current filters';
+      el.matchesEmptyCopy.textContent = `${hintPrefix} filtered out roles across ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}. Try loosening a filter above or scanning more companies.`;
     } else {
       el.matchesEmptyTitle.textContent = 'Ready to find matching roles';
       el.matchesEmptyCopy.textContent =
-        'Scan live public Ashby boards right here in one click, or visit any jobs.ashbyhq.com page to rank roles privately on your device.';
+        'Scan all 67 verified Ashby companies (~5,500+ live roles) right here in one click, or visit any jobs.ashbyhq.com page to index more companies automatically.';
     }
     renderMatchesInspector(null);
     return;
@@ -1818,6 +1979,54 @@ function renderProfilesView() {
     btn.classList.toggle('is-active', active);
   });
 
+  // Location preferences for this resume slot
+  const workMode = profile.workMode || 'any';
+  const preferredLocations = Array.isArray(profile.preferredLocations) ? profile.preferredLocations : [];
+  const preferredLocKeys = new Set(preferredLocations.map(l => l.toLowerCase()));
+  if (el.locationReadout) {
+    const modeLabel =
+      workMode === 'remote' ? 'Remote' : workMode === 'hybrid' ? 'Hybrid' : workMode === 'onsite' ? 'On-site' : '';
+    const locSummary =
+      preferredLocations.length === 0
+        ? ''
+        : preferredLocations.length <= 2
+          ? preferredLocations.join(', ')
+          : `${preferredLocations.slice(0, 2).join(', ')} +${preferredLocations.length - 2}`;
+    const parts = [modeLabel, locSummary].filter(Boolean);
+    el.locationReadout.textContent = parts.length ? parts.join(' · ') : 'Any';
+  }
+  document.querySelectorAll('.u-seg-btn[data-work-mode]').forEach(btn => {
+    const mode = btn.getAttribute('data-work-mode');
+    btn.classList.toggle('is-active', mode === workMode);
+  });
+  if (el.savedLocationsList) {
+    el.savedLocationsCount.textContent = String(preferredLocations.length);
+    el.emptyLocationsCopy.classList.toggle('is-hidden', preferredLocations.length > 0);
+    el.savedLocationsList.replaceChildren();
+    preferredLocations.forEach((loc, idx) => {
+      el.savedLocationsList.appendChild(
+        buildChip(loc, 'chip-loc', () => {
+          void updateActiveProfile(curr => {
+            const next = [...(curr.preferredLocations || [])];
+            next.splice(idx, 1);
+            return { ...curr, preferredLocations: next };
+          });
+        }),
+      );
+    });
+    const unaddedLocs = CURATED_LOCATIONS.filter(l => !preferredLocKeys.has(l.toLowerCase()));
+    el.quickLocationsWrap.classList.toggle('is-hidden', unaddedLocs.length === 0);
+    el.quickLocationsList.replaceChildren();
+    for (const preset of unaddedLocs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quick-chip';
+      btn.textContent = `+ ${preset}`;
+      btn.addEventListener('click', () => addSavedLocation(preset));
+      el.quickLocationsList.appendChild(btn);
+    }
+  }
+
   // Skills & focus areas
   el.totalTagsBadge.textContent = `${totalDistinct} ${totalDistinct === 1 ? 'skill' : 'skills'}`;
   el.savedSkillsCount.textContent = String(profile.skills.length);
@@ -2077,6 +2286,21 @@ function addSavedTargetRole(rawValue) {
   return true;
 }
 
+function addSavedLocation(rawValue) {
+  const clean = sanitizeCustomTag(rawValue);
+  if (!clean) return false;
+  const currLocs = activeProfile().preferredLocations || [];
+  if (currLocs.some(l => l.toLowerCase() === clean.toLowerCase())) {
+    flashSavedBadge(`"${clean}" already added`);
+    return false;
+  }
+  void updateActiveProfile(curr => ({
+    ...curr,
+    preferredLocations: [...(curr.preferredLocations || []), clean],
+  }));
+  return true;
+}
+
 function addSavedTag(kind, rawValue) {
   const clean = sanitizeCustomTag(rawValue);
   if (!clean) return false;
@@ -2240,22 +2464,9 @@ function wireEvents() {
     void persistProfiles({ ...state.profilesState, activeProfileId: id }, 'Switched track');
   });
 
-  // Live Ashby board scanner inside Studio
-  const TOP_SCAN_BOARDS = ['openai', 'ramp', 'perplexity', 'linear', 'notion', 'modal', 'supabase', 'snowflake'];
-  const PRESET_SCAN_BOARDS = [
-    { slug: 'openai', label: 'OpenAI' },
-    { slug: 'ramp', label: 'Ramp' },
-    { slug: 'perplexity', label: 'Perplexity' },
-    { slug: 'linear', label: 'Linear' },
-    { slug: 'notion', label: 'Notion' },
-    { slug: 'modal', label: 'Modal' },
-    { slug: 'supabase', label: 'Supabase' },
-    { slug: 'snowflake', label: 'Snowflake' },
-    { slug: 'plaid', label: 'Plaid' },
-    { slug: 'harvey', label: 'Harvey' },
-    { slug: 'clickhouse', label: 'ClickHouse' },
-    { slug: 'cohere', label: 'Cohere' },
-  ];
+  // Live Ashby board scanner inside Studio (all 67 verified companies + sectors + any custom slug)
+  const ALL_DIRECTORY_SLUGS = ASHBY_DIRECTORY_BOARDS.map(b => b.slug);
+  const SCAN_BATCH_SIZE = 8;
 
   let isScanningBoards = false;
   function showScanNotice(kind, text) {
@@ -2265,15 +2476,16 @@ function wireEvents() {
       el.scanStatusNotice.textContent = '';
       return;
     }
-    el.scanStatusNotice.className = `u-notice u-notice--${kind}`;
+    el.scanStatusNotice.className = `u-notice is-${kind}`;
     el.scanStatusNotice.textContent = text;
   }
 
   async function runBoardScan(boards, label = '') {
-    if (isScanningBoards || !boards.length) return;
+    const cleanBoards = [...new Set((boards || []).map(b => String(b || '').trim()).filter(Boolean))];
+    if (isScanningBoards || !cleanBoards.length) return;
     isScanningBoards = true;
-    const origTopText = el.scanTopBoardsBtn?.textContent || 'Scan top 8 companies';
-    const origEmptyText = el.emptyScanTopBtn?.textContent || 'Scan top 8 Ashby companies';
+    const origTopText = el.scanTopBoardsBtn?.textContent || `Scan all ${ALL_DIRECTORY_SLUGS.length} companies`;
+    const origEmptyText = el.emptyScanTopBtn?.textContent || `Scan all ${ALL_DIRECTORY_SLUGS.length} Ashby companies`;
     if (el.scanTopBoardsBtn) {
       el.scanTopBoardsBtn.disabled = true;
       el.scanTopBoardsBtn.textContent = 'Scanning…';
@@ -2283,24 +2495,60 @@ function wireEvents() {
       el.emptyScanTopBtn.textContent = 'Scanning live Ashby boards…';
     }
     if (el.scanCustomBoardBtn) el.scanCustomBoardBtn.disabled = true;
-    showScanNotice('ok', `Fetching live public postings from ${label || `${boards.length} Ashby ${boards.length === 1 ? 'board' : 'boards'}`}…`);
+    if (el.scanSectorList) {
+      el.scanSectorList.querySelectorAll('button').forEach(b => {
+        b.disabled = true;
+      });
+    }
+    showScanNotice(
+      'ok',
+      `Fetching live public postings from ${label || `${cleanBoards.length} Ashby ${cleanBoards.length === 1 ? 'board' : 'boards'}`}…`,
+    );
+
+    let totalSucceeded = 0;
+    let totalJobs = 0;
+    let lastError = '';
 
     try {
-      const res = await chrome.runtime.sendMessage({ type: 'ashbyfilter:scan-boards', boards });
-      if (res?.ok) {
-        const fresh = await chrome.storage.local.get([STORAGE_KEYS.boardIndex, STORAGE_KEYS.trends]);
-        state.boardIndex = fresh?.[STORAGE_KEYS.boardIndex] ?? state.boardIndex;
-        state.trends = fresh?.[STORAGE_KEYS.trends] ?? state.trends;
-        const okCount = res.succeeded?.length || 0;
-        const jobCount = res.totalJobs || 0;
+      for (let i = 0; i < cleanBoards.length; i += SCAN_BATCH_SIZE) {
+        const batch = cleanBoards.slice(i, i + SCAN_BATCH_SIZE);
+        const doneSoFar = Math.min(i + batch.length, cleanBoards.length);
+        if (cleanBoards.length > SCAN_BATCH_SIZE) {
+          const progressLabel = `Scanning ${doneSoFar} / ${cleanBoards.length} companies…`;
+          if (el.scanTopBoardsBtn) el.scanTopBoardsBtn.textContent = progressLabel;
+          if (el.emptyScanTopBtn) el.emptyScanTopBtn.textContent = progressLabel;
+        }
+
+        const res = await chrome.runtime.sendMessage({ type: 'ashbyfilter:scan-boards', boards: batch });
+        if (res?.ok) {
+          totalSucceeded += res.succeeded?.length || 0;
+          totalJobs += res.totalJobs || 0;
+          const fresh = await chrome.storage.local.get([STORAGE_KEYS.boardIndex, STORAGE_KEYS.trends]);
+          state.boardIndex = fresh?.[STORAGE_KEYS.boardIndex] ?? state.boardIndex;
+          state.trends = fresh?.[STORAGE_KEYS.trends] ?? state.trends;
+          if (cleanBoards.length > SCAN_BATCH_SIZE && doneSoFar < cleanBoards.length) {
+            showScanNotice(
+              'ok',
+              `Scanned ${doneSoFar} / ${cleanBoards.length} companies · ${totalJobs.toLocaleString()} live roles indexed so far…`,
+            );
+          }
+          renderAll();
+        } else if (res?.error) {
+          lastError = res.error;
+        }
+      }
+
+      if (totalSucceeded > 0) {
         showScanNotice(
           'ok',
-          `Scanned ${okCount} ${okCount === 1 ? 'company' : 'companies'} (${jobCount.toLocaleString()} live roles indexed across your resume slots).`,
+          `Scanned ${totalSucceeded} ${totalSucceeded === 1 ? 'company' : 'companies'} (${totalJobs.toLocaleString()} live roles indexed across your resume slots).`,
         );
-        flashSavedBadge(`Scanned ${okCount} ${okCount === 1 ? 'board' : 'boards'}`);
-        renderAll();
+        flashSavedBadge(`Scanned ${totalSucceeded} ${totalSucceeded === 1 ? 'board' : 'boards'}`);
       } else {
-        showScanNotice('warn', res?.error || 'Could not load public roles for that Ashby company slug. Check the jobs.ashbyhq.com/<slug> URL.');
+        showScanNotice(
+          'warn',
+          lastError || 'Could not load public roles for that Ashby company slug. Check the jobs.ashbyhq.com/<slug> URL.',
+        );
       }
     } catch {
       showScanNotice('error', 'Could not reach Ashby’s public API right now. Try again in a moment.');
@@ -2315,18 +2563,27 @@ function wireEvents() {
         el.emptyScanTopBtn.textContent = origEmptyText;
       }
       if (el.scanCustomBoardBtn) el.scanCustomBoardBtn.disabled = false;
+      if (el.scanSectorList) {
+        el.scanSectorList.querySelectorAll('button').forEach(b => {
+          b.disabled = false;
+        });
+      }
     }
   }
 
-  if (el.scanPresetList) {
-    el.scanPresetList.replaceChildren();
-    for (const item of PRESET_SCAN_BOARDS) {
+  if (el.scanSectorList) {
+    el.scanSectorList.replaceChildren();
+    for (const sectorName of ASHBY_SECTORS) {
+      const slugs = ASHBY_DIRECTORY_BOARDS.filter(b => b.sector === sectorName).map(b => b.slug);
+      if (!slugs.length) continue;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'quick-chip';
-      btn.textContent = `+ ${item.label}`;
-      btn.addEventListener('click', () => void runBoardScan([item.slug], item.label));
-      el.scanPresetList.appendChild(btn);
+      btn.textContent = `${sectorName} (${slugs.length})`;
+      btn.addEventListener('click', () =>
+        void runBoardScan(slugs, `${sectorName} (${slugs.length} companies)`),
+      );
+      el.scanSectorList.appendChild(btn);
     }
   }
 
@@ -2340,10 +2597,14 @@ function wireEvents() {
   }
 
   if (el.scanTopBoardsBtn) {
-    el.scanTopBoardsBtn.addEventListener('click', () => void runBoardScan(TOP_SCAN_BOARDS, '8 top Ashby companies'));
+    el.scanTopBoardsBtn.addEventListener('click', () =>
+      void runBoardScan(ALL_DIRECTORY_SLUGS, `all ${ALL_DIRECTORY_SLUGS.length} Ashby companies`),
+    );
   }
   if (el.emptyScanTopBtn) {
-    el.emptyScanTopBtn.addEventListener('click', () => void runBoardScan(TOP_SCAN_BOARDS, '8 top Ashby companies'));
+    el.emptyScanTopBtn.addEventListener('click', () =>
+      void runBoardScan(ALL_DIRECTORY_SLUGS, `all ${ALL_DIRECTORY_SLUGS.length} Ashby companies`),
+    );
   }
   if (el.scanCustomBoardBtn && el.scanCustomBoardInput) {
     const submitCustom = () => {
@@ -2364,6 +2625,24 @@ function wireEvents() {
   }
 
   // For You filters
+  if (el.matchesBoardSelect) {
+    el.matchesBoardSelect.addEventListener('change', () => {
+      state.matchesBoardFilter = el.matchesBoardSelect.value || 'all';
+      renderCrossBoardView(computeCrossBoardMatches());
+    });
+  }
+  if (el.matchesLocationSelect) {
+    el.matchesLocationSelect.addEventListener('change', () => {
+      state.matchesLocationFilter = el.matchesLocationSelect.value || 'all';
+      renderAll();
+    });
+  }
+  if (el.matchesRespectLocation) {
+    el.matchesRespectLocation.addEventListener('change', () => {
+      state.matchesRespectLocation = el.matchesRespectLocation.checked;
+      renderAll();
+    });
+  }
   el.matchesSearchInput.addEventListener('input', () => {
     state.matchesSearch = el.matchesSearchInput.value;
     renderCrossBoardView(computeCrossBoardMatches());
@@ -2648,6 +2927,25 @@ function wireEvents() {
     const next = raw === '' ? null : clampMaxYears(Number(raw));
     void updateActiveProfile(curr => ({ ...curr, maxYears: next }), 'Saved');
   });
+
+  // Location preferences controls
+  document.querySelectorAll('.u-seg-btn[data-work-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-work-mode') || 'any';
+      void updateActiveProfile(curr => ({ ...curr, workMode: mode }), 'Saved');
+    });
+  });
+  if (el.addLocationBtn && el.addLocationInput) {
+    el.addLocationBtn.addEventListener('click', () => {
+      if (addSavedLocation(el.addLocationInput.value)) el.addLocationInput.value = '';
+    });
+    el.addLocationInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        el.addLocationBtn.click();
+      }
+    });
+  }
 
   // Manual skills & focus areas add
   el.addSkillBtn.addEventListener('click', () => {

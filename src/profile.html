@@ -69,18 +69,18 @@
         <div class="scan-panel is-hidden" id="scanPanel">
           <div class="scan-panel-head">
             <div>
-              <h2 class="sec-title">Scan live Ashby boards</h2>
-              <p class="sec-sub">Pulls live public postings directly into your browser — no need to open separate tabs first.</p>
+              <h2 class="sec-title">Scan live Ashby companies</h2>
+              <p class="sec-sub">Ashby’s public API is per-company — scan our 67-company directory (~5,500+ live roles), pick a sector, or add any jobs.ashbyhq.com company below.</p>
             </div>
-            <button type="button" class="u-btn u-btn--black u-btn--sm" id="scanTopBoardsBtn">Scan top 8 companies</button>
-          </div>
-          <div class="form-row">
-            <input type="text" id="scanCustomBoardInput" class="u-input" maxlength="80" placeholder="Add any Ashby company slug or URL (e.g., snowflake, harvey, plaid, jobs.ashbyhq.com/linear)">
-            <button type="button" class="u-btn u-btn--gray u-btn--sm" id="scanCustomBoardBtn">Scan company</button>
+            <button type="button" class="u-btn u-btn--black u-btn--sm" id="scanTopBoardsBtn">Scan all 67 companies</button>
           </div>
           <div class="quick-row">
-            <span class="block-hint">Popular:</span>
-            <div class="quick-list" id="scanPresetList"></div>
+            <span class="block-hint">By sector:</span>
+            <div class="quick-list" id="scanSectorList"></div>
+          </div>
+          <div class="form-row">
+            <input type="text" id="scanCustomBoardInput" class="u-input" maxlength="80" placeholder="Add any Ashby company slug or URL (e.g., stripe, databricks, jobs.ashbyhq.com/linear)">
+            <button type="button" class="u-btn u-btn--gray u-btn--sm" id="scanCustomBoardBtn">Scan company</button>
           </div>
           <div class="u-notice is-hidden" id="scanStatusNotice" role="status" aria-live="polite"></div>
         </div>
@@ -88,13 +88,24 @@
         <div class="filter-bar">
           <div class="pill-group" id="matchesBoardPills" role="group" aria-label="Filter by company"></div>
 
+          <select id="matchesBoardSelect" class="u-select is-hidden" aria-label="Filter by company"></select>
+
+          <select id="matchesLocationSelect" class="u-select" aria-label="Filter by location">
+            <option value="all">All locations</option>
+          </select>
+
           <div class="search-wrap">
             <svg class="search-ico" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <circle cx="7.2" cy="7.2" r="4.8" stroke="currentColor" stroke-width="1.6"/>
               <path d="M10.9 10.9L13.8 13.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
             </svg>
-            <input type="text" id="matchesSearchInput" class="search-input" placeholder="Search roles or skills…" aria-label="Search roles or skills">
+            <input type="text" id="matchesSearchInput" class="search-input" placeholder="Search roles, cities, skills…" aria-label="Search roles, cities, or skills">
           </div>
+
+          <label class="uber-toggle-wrap is-hidden" id="matchesLocationPrefWrap" title="Show only roles matching this resume slot's location preferences">
+            <input type="checkbox" id="matchesRespectLocation" class="uber-switch" checked>
+            <span id="topbarLocLabel">My locations</span>
+          </label>
 
           <label class="uber-toggle-wrap is-hidden" id="matchesTargetRolesWrap" title="Show only roles matching this resume slot's target roles">
             <input type="checkbox" id="matchesTargetRolesOnly" class="uber-switch">
@@ -110,16 +121,16 @@
         <div class="empty-box is-hidden" id="matchesEmptyCard">
           <h2 class="empty-title" id="matchesEmptyTitle">Ready to find matching roles</h2>
           <p class="empty-copy" id="matchesEmptyCopy">
-            Scan live public Ashby boards right here in one click, or visit any jobs.ashbyhq.com page to rank roles privately on your device.
+            Scan all 67 verified Ashby companies (~5,500+ live roles) right here in one click, or visit any jobs.ashbyhq.com page to index more companies automatically.
           </p>
           <div class="empty-cta-row">
-            <button type="button" class="u-btn u-btn--black" id="emptyScanTopBtn">Scan top 8 Ashby companies</button>
+            <button type="button" class="u-btn u-btn--black" id="emptyScanTopBtn">Scan all 67 Ashby companies</button>
           </div>
           <div class="empty-links">
             <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">OpenAI ↗</a>
             <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">Ramp ↗</a>
             <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/perplexity" target="_blank" rel="noopener noreferrer">Perplexity ↗</a>
-            <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/modal" target="_blank" rel="noopener noreferrer">Modal ↗</a>
+            <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/snowflake" target="_blank" rel="noopener noreferrer">Snowflake ↗</a>
           </div>
         </div>
 
@@ -449,6 +460,43 @@
                   <label class="form-label" for="customYearsInput">Custom</label>
                   <input type="number" id="customYearsInput" class="u-num" min="0" max="99" step="1" inputmode="numeric" placeholder="—">
                   <span class="block-hint">yrs</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Location preferences -->
+            <section class="surface-section" id="section-location" aria-labelledby="locationHeading">
+              <div class="section-row">
+                <div>
+                  <h2 class="sec-title" id="locationHeading">Location preferences</h2>
+                  <p class="sec-sub">Filter roles for this resume slot by work mode and preferred cities or regions.</p>
+                </div>
+                <span class="u-readout" id="locationReadout">Any</span>
+              </div>
+
+              <div class="limit-row">
+                <div class="u-seg" role="group" aria-label="Work mode preference">
+                  <button type="button" class="u-seg-btn" data-work-mode="any">Any</button>
+                  <button type="button" class="u-seg-btn" data-work-mode="remote">Remote</button>
+                  <button type="button" class="u-seg-btn" data-work-mode="hybrid">Hybrid</button>
+                  <button type="button" class="u-seg-btn" data-work-mode="onsite">On-site</button>
+                </div>
+              </div>
+
+              <div class="tag-group target-roles-group">
+                <div class="block-head">
+                  <span class="block-label">Preferred cities &amp; regions</span>
+                  <span class="block-hint" id="savedLocationsCount">0</span>
+                </div>
+                <div class="chip-wrap" id="savedLocationsList" role="list"></div>
+                <p class="empty-inline is-hidden" id="emptyLocationsCopy">Optional — pick cities or Remote below to filter For You matches for this resume slot.</p>
+                <div class="form-row">
+                  <input type="text" class="u-input" id="addLocationInput" maxlength="48" placeholder="Add city or region (e.g., San Francisco, New York, Remote, Europe)">
+                  <button type="button" class="u-btn u-btn--gray u-btn--sm" id="addLocationBtn">+ Add</button>
+                </div>
+                <div class="quick-row" id="quickLocationsWrap">
+                  <span class="block-hint">Cities:</span>
+                  <div class="quick-list" id="quickLocationsList"></div>
                 </div>
               </div>
             </section>

@@ -1,3 +1,4 @@
+import { ASHBY_BOARD_NAME_BY_KEY } from './core/boards.mjs';
 import { extractExperience } from './core/experience.mjs';
 import {
   MAX_INDEX_BOARDS,
@@ -26,8 +27,8 @@ const STUDIO_TAB_KEY = 'ashbyFilterStudioTab';
 const cache = new Map();
 const pending = new Map();
 const cacheDuration = 5 * 60 * 1000;
-const maximumBoards = 20;
-const MAX_TREND_BOARDS = 10;
+const maximumBoards = 80;
+const MAX_TREND_BOARDS = 80;
 const MAX_TREND_TERMS = 60;
 
 const CANONICAL_BY_KEY = new Map(SKILL_CATALOG.map(entry => [entry.name.toLowerCase(), entry.name]));
@@ -60,6 +61,8 @@ async function persistProfilesState(nextState) {
       skills: active.skills,
       projectTags: active.projectTags,
       targetRoles: active.targetRoles,
+      preferredLocations: active.preferredLocations,
+      workMode: active.workMode,
     },
   };
   if (active.maxYears === null) {
@@ -73,6 +76,7 @@ async function persistProfilesState(nextState) {
 }
 
 function scheduleBoardCachePersist(boardDisplay, boardKey, jobs, profilesState = null) {
+  const resolvedDisplay = ASHBY_BOARD_NAME_BY_KEY.get(boardKey) || boardDisplay;
   const jobCount = jobs.length;
   const counts = new Map();
   for (const job of jobs) {
@@ -95,6 +99,9 @@ function scheduleBoardCachePersist(boardDisplay, boardKey, jobs, profilesState =
         id: job.id,
         title: job.title,
         location: job.location,
+        secondaryLocations: Array.isArray(job.secondaryLocations) ? job.secondaryLocations.slice(0, 5) : [],
+        isRemote: Boolean(job.isRemote),
+        workplaceType: job.workplaceType || '',
         department: job.department,
         employmentType: job.employmentType,
         url: job.jobUrl,
@@ -107,7 +114,7 @@ function scheduleBoardCachePersist(boardDisplay, boardKey, jobs, profilesState =
           filterable: job.experience.filterable,
           evidence: typeof job.experience.evidence === 'string' ? job.experience.evidence.slice(0, 180) : '',
         },
-        jdKeywords: job.jdKeywords.slice(0, 24).map(k => k.name),
+        jdKeywords: job.jdKeywords.slice(0, 20).map(k => k.name),
       }));
 
       const stored = await chrome.storage.local.get([
@@ -166,7 +173,7 @@ function scheduleBoardCachePersist(boardDisplay, boardKey, jobs, profilesState =
           : {};
       delete indexBoards[boardKey];
       indexBoards[boardKey] = {
-        board: boardDisplay,
+        board: resolvedDisplay,
         boardKey,
         updatedAt: new Date().toISOString(),
         totalJobs: jobCount,
@@ -208,6 +215,9 @@ function boardExperience(board, { skipPersist = false } = {}) {
         id: job.id,
         title: job.title,
         location: job.location,
+        secondaryLocations: job.secondaryLocations || [],
+        isRemote: Boolean(job.isRemote),
+        workplaceType: job.workplaceType || '',
         department: job.department,
         employmentType: job.employmentType,
         jobUrl: job.jobUrl,
@@ -241,6 +251,9 @@ function serializeJob(job, activeProfile, hasProfile, profilesState = null) {
     id: job.id,
     title: job.title,
     location: job.location,
+    secondaryLocations: job.secondaryLocations || [],
+    isRemote: Boolean(job.isRemote),
+    workplaceType: job.workplaceType || '',
     department: job.department,
     employmentType: job.employmentType,
     jobUrl: job.jobUrl,

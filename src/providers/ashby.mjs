@@ -53,7 +53,20 @@ export function listedJobs(payload, board) {
     const locationParts = [];
     const primaryLoc = cleanMeta(job.location, 80);
     if (primaryLoc) locationParts.push(primaryLoc);
-    if (job.isRemote === true && !/remote/i.test(primaryLoc)) {
+    const secondaryLocations = Array.isArray(job.secondaryLocations)
+      ? job.secondaryLocations
+          .map(s => cleanMeta(typeof s === 'string' ? s : s?.location, 60))
+          .filter(Boolean)
+          .slice(0, 6)
+      : [];
+    const workplaceType = cleanMeta(job.workplaceType, 24);
+    const isRemote = Boolean(
+      job.isRemote === true ||
+        /remote/i.test(primaryLoc) ||
+        /^remote$/i.test(workplaceType) ||
+        secondaryLocations.some(loc => /remote/i.test(loc)),
+    );
+    if (isRemote && !/remote/i.test(primaryLoc)) {
       locationParts.push('Remote');
     }
     const department = cleanMeta(job.department || job.team, 64);
@@ -62,6 +75,9 @@ export function listedJobs(payload, board) {
       id,
       title: cleanMeta(job.title, 140),
       location: locationParts.join(' · ').slice(0, 90),
+      secondaryLocations,
+      isRemote,
+      workplaceType,
       department,
       employmentType,
       jobUrl: canonicalUrl,

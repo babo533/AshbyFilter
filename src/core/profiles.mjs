@@ -1,9 +1,9 @@
-import { matchRoleTargets, normalizeProfile } from './skills.mjs';
+import { matchJobLocation, matchRoleTargets, normalizeProfile } from './skills.mjs';
 
 export const MAX_PROFILES = 5;
 export const MAX_TRIAGE_ITEMS = 400;
-export const MAX_INDEX_BOARDS = 10;
-export const MAX_INDEX_ROLES_PER_BOARD = 100;
+export const MAX_INDEX_BOARDS = 80;
+export const MAX_INDEX_ROLES_PER_BOARD = 45;
 
 export const STORAGE_KEYS = {
   profiles: 'ashbyFilterProfiles',
@@ -70,6 +70,8 @@ export function normalizeProfileEntry(raw, fallbackName = 'Main Profile', fallba
     skills: core.skills,
     projectTags: core.projectTags,
     targetRoles: core.targetRoles,
+    preferredLocations: core.preferredLocations,
+    workMode: core.workMode,
     resumeLabel: sanitizeResumeLabel(src.resumeLabel),
     updatedAt: core.updatedAt,
   };
@@ -98,6 +100,7 @@ export function normalizeProfilesState(rawState, legacyProfile = null, legacyMax
       legacyNormalized.skills.length > 0 ||
       legacyNormalized.projectTags.length > 0 ||
       legacyNormalized.targetRoles.length > 0 ||
+      legacyNormalized.preferredLocations.length > 0 ||
       legacyMaxYears !== null && legacyMaxYears !== undefined;
     list.push(
       normalizeProfileEntry(
@@ -109,6 +112,8 @@ export function normalizeProfilesState(rawState, legacyProfile = null, legacyMax
           skills: legacyNormalized.skills,
           projectTags: legacyNormalized.projectTags,
           targetRoles: legacyNormalized.targetRoles,
+          preferredLocations: legacyNormalized.preferredLocations,
+          workMode: legacyNormalized.workMode,
           updatedAt: hasLegacy ? legacyNormalized.updatedAt || new Date().toISOString() : null,
         },
         'Main Profile',
@@ -139,6 +144,7 @@ export function summarizeProfileEntry(profile) {
   for (const s of profile.skills) distinct.add(s.toLowerCase());
   for (const p of profile.projectTags) distinct.add(p.toLowerCase());
   const targetRoles = Array.isArray(profile.targetRoles) ? profile.targetRoles : [];
+  const preferredLocations = Array.isArray(profile.preferredLocations) ? profile.preferredLocations : [];
   return {
     id: profile.id,
     name: profile.name,
@@ -148,6 +154,8 @@ export function summarizeProfileEntry(profile) {
     projectCount: profile.projectTags.length,
     totalTags: distinct.size,
     targetRoles,
+    preferredLocations,
+    workMode: profile.workMode || 'any',
     resumeLabel: profile.resumeLabel ?? null,
   };
 }
@@ -164,6 +172,8 @@ export function summarizeProfilesState(profilesState) {
     skillCount: activeSummary.skillCount,
     projectCount: activeSummary.projectCount,
     targetRoles: activeSummary.targetRoles,
+    preferredLocations: activeSummary.preferredLocations,
+    workMode: activeSummary.workMode,
     maxYears: active.maxYears,
     profiles: state.profiles.map(summarizeProfileEntry),
   };
@@ -191,6 +201,18 @@ export function scoreProfileFit(profile, job) {
   const jdCoveragePct = jdKeywordCount ? Math.round((score / jdKeywordCount) * 100) : 0;
 
   const roleCheck = matchRoleTargets(job?.title || '', job?.department || '', profile.targetRoles || []);
+  const hasLocPrefs =
+    (Array.isArray(profile.preferredLocations) && profile.preferredLocations.length > 0) ||
+    (profile.workMode && profile.workMode !== 'any');
+  const locCheck = hasLocPrefs
+    ? matchJobLocation(job?.location || '', profile.preferredLocations || [], {
+        secondaryLocations: job?.secondaryLocations || [],
+        isRemote: Boolean(job?.isRemote),
+        workplaceType: job?.workplaceType || '',
+        workMode: profile.workMode || 'any',
+      })
+    : { passes: true, locationMatched: true, matchedLocations: [] };
+
   const exp = job?.experience;
   const overLimit = Boolean(
     profile.maxYears !== null &&
@@ -200,8 +222,9 @@ export function scoreProfileFit(profile, job) {
   );
   const eligible = !overLimit;
   const hasAnySignal = score > 0 || roleCheck.roleMatched;
+  const locBoost = hasLocPrefs && locCheck.passes ? 80 : 0;
   const compositeScore = eligible && hasAnySignal
-    ? (roleCheck.roleMatched ? 300 : 0) + score * 100 + jdCoveragePct
+    ? (roleCheck.roleMatched ? 300 : 0) + locBoost + score * 100 + jdCoveragePct
     : 0;
 
   return {
@@ -212,6 +235,7 @@ export function scoreProfileFit(profile, job) {
     jdCoveragePct,
     roleMatched: roleCheck.roleMatched,
     matchedRoles: roleCheck.matchedRoles,
+    locationPasses: locCheck.passes,
     matchedSkills,
     matchedProjects,
     compositeScore,

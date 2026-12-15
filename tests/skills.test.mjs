@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CURATED_LOCATIONS,
   CURATED_QUICK_SKILLS,
   SKILLS_CATALOG_VERSION,
   SKILL_CATALOG,
   extractJobKeywords,
   extractResumeDraft,
+  matchJobLocation,
   matchJobToProfile,
   normalizeProfile,
+  normalizeWorkMode,
 } from '../src/core/skills.mjs';
 
 test('Exports version, catalog, and curated quick skills', () => {
@@ -272,5 +275,60 @@ test('extractResumeDraft infers suggestedRoles and matchJobToProfile scores targ
   assert.equal(salesMatch.roleMatched, false);
   assert.deepEqual(salesMatch.matchedRoles, []);
 });
+
+test('matchJobLocation resolves metro aliases, secondaryLocations, workMode, and custom regions', () => {
+  assert.ok(CURATED_LOCATIONS.includes('San Francisco'));
+  assert.ok(CURATED_LOCATIONS.includes('Remote'));
+  assert.equal(normalizeWorkMode('REMOTE'), 'remote');
+  assert.equal(normalizeWorkMode('On-site'), 'onsite');
+  assert.equal(normalizeWorkMode('unknown'), 'any');
+
+  // SF Bay Area metro alias
+  const sfHit = matchJobLocation('Palo Alto, CA', ['San Francisco']);
+  assert.equal(sfHit.passes, true);
+  assert.deepEqual(sfHit.matchedLocations, ['San Francisco']);
+
+  // NYC metro alias + secondary location
+  const nycHit = matchJobLocation('Austin, TX', ['New York'], {
+    secondaryLocations: ['Manhattan, NY'],
+  });
+  assert.equal(nycHit.passes, true);
+  assert.deepEqual(nycHit.matchedLocations, ['New York']);
+
+  // Non-matching city fails
+  const miss = matchJobLocation('London, UK', ['San Francisco', 'Seattle']);
+  assert.equal(miss.passes, false);
+
+  // Remote detection via isRemote flag & workMode
+  const remoteFlag = matchJobLocation('United States', [], { isRemote: true, workMode: 'remote' });
+  assert.equal(remoteFlag.passes, true);
+
+  const onsiteReject = matchJobLocation('San Francisco, CA', ['San Francisco'], {
+    isRemote: false,
+    workplaceType: 'OnSite',
+    workMode: 'remote',
+  });
+  assert.equal(onsiteReject.passes, false);
+
+  const hybridOk = matchJobLocation('New York, NY', ['New York'], {
+    workplaceType: 'Hybrid',
+    workMode: 'hybrid',
+  });
+  assert.equal(hybridOk.passes, true);
+
+  // Custom region substring match
+  const customHit = matchJobLocation('Berlin, Germany', ['Germany']);
+  assert.equal(customHit.passes, true);
+
+  // normalizeProfile preserves preferredLocations and workMode
+  const normalized = normalizeProfile({
+    skills: ['Python'],
+    preferredLocations: ['San Francisco', 'san francisco', 'Remote'],
+    workMode: 'hybrid',
+  });
+  assert.deepEqual(normalized.preferredLocations, ['San Francisco', 'Remote']);
+  assert.equal(normalized.workMode, 'hybrid');
+});
+
 
 

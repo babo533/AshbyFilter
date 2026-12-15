@@ -1902,4 +1902,25 @@ body {
   margin-bottom: 14px;
 }
 
+.u-select {
+  appearance: auto;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--gray-300);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 190px;
+}
+
+.u-select:focus {
+  outline: none;
+  border-color: var(--black);
+}
+
+
 

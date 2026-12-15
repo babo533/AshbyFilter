@@ -9,10 +9,16 @@ import {
   getActiveProfile,
   normalizeProfilesState,
   normalizeTriageMap,
+  scoreProfileFit,
   selectIndexedRolesForProfiles,
   summarizeProfilesState,
   triageToCsv,
 } from '../src/core/profiles.mjs';
+import {
+  ASHBY_BOARD_NAME_BY_KEY,
+  ASHBY_DIRECTORY_BOARDS,
+  ASHBY_SECTORS,
+} from '../src/core/boards.mjs';
 import { inferProfileDomain } from '../src/core/skills.mjs';
 import { packageExtension } from '../scripts/package.mjs';
 
@@ -187,11 +193,86 @@ test('packageExtension builds a clean Chrome Web Store zip with runtime files on
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'ashbyfilter-pkg-'));
   try {
     const res = await packageExtension(tmp);
-    assert.ok(res.fileCount >= 15);
+    assert.ok(res.fileCount >= 16);
     assert.ok(res.bytes > 20_000);
     assert.match(path.basename(res.zipPath), /^ashbyfilter-v\d+\.\d+\.\d+\.zip$/);
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
 });
+
+test('normalizeProfilesState preserves per-slot location preferences and scoreProfileFit boosts matching locations', () => {
+  const state = normalizeProfilesState({
+    activeProfileId: 'remote-ai',
+    profiles: [
+      {
+        id: 'remote-ai',
+        name: 'Remote AI',
+        maxYears: 5,
+        skills: ['Python', 'PyTorch'],
+        preferredLocations: ['Remote', 'New York'],
+        workMode: 'remote',
+      },
+      {
+        id: 'sf-fe',
+        name: 'SF Frontend',
+        maxYears: 5,
+        skills: ['TypeScript', 'React'],
+        preferredLocations: ['San Francisco'],
+        workMode: 'hybrid',
+      },
+    ],
+  });
+
+  const remoteSlot = getActiveProfile(state);
+  assert.deepEqual(remoteSlot.preferredLocations, ['Remote', 'New York']);
+  assert.equal(remoteSlot.workMode, 'remote');
+
+  const summary = summarizeProfilesState(state);
+  assert.deepEqual(summary.profiles[0].preferredLocations, ['Remote', 'New York']);
+  assert.equal(summary.profiles[0].workMode, 'remote');
+  assert.deepEqual(summary.profiles[1].preferredLocations, ['San Francisco']);
+  assert.equal(summary.profiles[1].workMode, 'hybrid');
+
+  const remoteJob = {
+    title: 'AI Engineer',
+    location: 'Remote - US',
+    isRemote: true,
+    workplaceType: 'Remote',
+    jdKeywords: ['Python', 'PyTorch'],
+    experience: { filterable: true, minimum: 3 },
+  };
+  const londonJob = {
+    title: 'AI Engineer',
+    location: 'London, UK',
+    isRemote: false,
+    workplaceType: 'OnSite',
+    jdKeywords: ['Python', 'PyTorch'],
+    experience: { filterable: true, minimum: 3 },
+  };
+
+  const remoteFit = scoreProfileFit(remoteSlot, remoteJob);
+  const londonFit = scoreProfileFit(remoteSlot, londonJob);
+  assert.equal(remoteFit.locationPasses, true);
+  assert.equal(londonFit.locationPasses, false);
+  assert.ok(
+    remoteFit.compositeScore > londonFit.compositeScore,
+    'Remote job should score higher for a Remote-preferred resume slot',
+  );
+});
+
+test('ASHBY_DIRECTORY_BOARDS exports >= 60 unique verified boards grouped cleanly by sector', () => {
+  assert.ok(ASHBY_DIRECTORY_BOARDS.length >= 60);
+  const slugs = new Set(ASHBY_DIRECTORY_BOARDS.map(b => b.slug.toLowerCase()));
+  assert.equal(slugs.size, ASHBY_DIRECTORY_BOARDS.length, 'Every directory board slug must be unique');
+  assert.equal(ASHBY_BOARD_NAME_BY_KEY.get('openai'), 'OpenAI');
+  assert.equal(ASHBY_BOARD_NAME_BY_KEY.get('ramp'), 'Ramp');
+
+  assert.ok(ASHBY_SECTORS.length >= 5);
+  const sectorSet = new Set(ASHBY_SECTORS);
+  for (const board of ASHBY_DIRECTORY_BOARDS) {
+    assert.ok(sectorSet.has(board.sector), `Unexpected sector "${board.sector}" for ${board.slug}`);
+  }
+});
+
 

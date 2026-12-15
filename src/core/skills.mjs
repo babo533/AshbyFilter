@@ -468,6 +468,101 @@ export function inferTargetRolesFromResume(rawText, skills = []) {
   return found;
 }
 
+export const CURATED_LOCATIONS = [
+  'Remote',
+  'San Francisco',
+  'New York',
+  'Seattle',
+  'Austin',
+  'Boston',
+  'Los Angeles',
+  'Chicago',
+  'Washington, DC',
+  'London',
+  'Toronto',
+];
+
+const LOCATION_ALIAS_PATTERNS = new Map([
+  ['remote', /\b(?:remote|work\s+from\s+home|distributed|anywhere)\b/i],
+  ['san francisco', /\b(?:san\s+francisco|sf\b|bay\s+area|palo\s+alto|mountain\s+view|menlo\s+park|san\s+mateo|redwood\s+city|sunnyvale|santa\s+clara|oakland)\b/i],
+  ['new york', /\b(?:new\s+york|nyc\b|manhattan|brooklyn)\b/i],
+  ['seattle', /\b(?:seattle|bellevue|redmond)\b/i],
+  ['los angeles', /\b(?:los\s+angeles|\bla\b|santa\s+monica|culver\s+city|venice)\b/i],
+  ['washington, dc', /\b(?:washington,?\s*d\.?c\.?|arlington|bethesda|mclean|tysons)\b/i],
+  ['austin', /\baustin\b/i],
+  ['boston', /\b(?:boston|cambridge,?\s*ma)\b/i],
+  ['chicago', /\bchicago\b/i],
+  ['london', /\blondon\b/i],
+  ['toronto', /\btoronto\b/i],
+]);
+
+const VALID_WORK_MODES = new Set(['any', 'remote', 'hybrid', 'onsite']);
+
+export function normalizeWorkMode(raw) {
+  const clean = typeof raw === 'string' ? raw.trim().toLowerCase().replace(/[\s-]+/g, '') : 'any';
+  return VALID_WORK_MODES.has(clean) ? clean : 'any';
+}
+
+export function matchJobLocation(
+  jobLocation,
+  preferredLocations = [],
+  { secondaryLocations = [], isRemote = false, workplaceType = '', workMode = 'any' } = {},
+) {
+  const mode = normalizeWorkMode(workMode);
+  const prefs = sanitizeTagList(preferredLocations, 12);
+  const allLocs = [String(jobLocation ?? ''), ...(Array.isArray(secondaryLocations) ? secondaryLocations : [])]
+    .map(s => String(s || '').trim())
+    .filter(Boolean)
+    .join(' | ');
+  const modeHaystack = `${String(workplaceType || '')} ${allLocs}`;
+  const remoteFlag = Boolean(isRemote || /\b(?:remote|distributed|anywhere)\b/i.test(modeHaystack));
+
+  let workModeMatched = true;
+  if (mode === 'remote') {
+    workModeMatched = remoteFlag;
+  } else if (mode === 'hybrid') {
+    workModeMatched = /\bhybrid\b/i.test(modeHaystack);
+  } else if (mode === 'onsite') {
+    workModeMatched =
+      /\b(?:on[- ]?site|in[- ]?office|in[- ]?person)\b/i.test(modeHaystack) ||
+      (!remoteFlag && allLocs.length > 0);
+  }
+
+  if (!prefs.length) {
+    return {
+      locationMatched: true,
+      matchedLocations: [],
+      workModeMatched,
+      isRemote: remoteFlag,
+      passes: workModeMatched,
+    };
+  }
+
+  const matchedLocations = [];
+  for (const pref of prefs) {
+    const low = pref.toLowerCase();
+    if (low === 'remote') {
+      if (remoteFlag) matchedLocations.push(pref);
+      continue;
+    }
+    const aliasRe = LOCATION_ALIAS_PATTERNS.get(low);
+    if (aliasRe) {
+      if (aliasRe.test(allLocs)) matchedLocations.push(pref);
+    } else if (allLocs) {
+      const re = buildPattern(pref, false);
+      if (re.test(allLocs)) matchedLocations.push(pref);
+    }
+  }
+  const locationMatched = matchedLocations.length > 0;
+  return {
+    locationMatched,
+    matchedLocations,
+    workModeMatched,
+    isRemote: remoteFlag,
+    passes: workModeMatched && locationMatched,
+  };
+}
+
 export function normalizeProfile(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const yearsRaw = src.professionalYears;
@@ -479,6 +574,8 @@ export function normalizeProfile(raw) {
     tag => !skillKeys.has(tag.toLowerCase()),
   );
   const targetRoles = sanitizeTagList(src.targetRoles, 12);
+  const preferredLocations = sanitizeTagList(src.preferredLocations, 12);
+  const workMode = normalizeWorkMode(src.workMode);
   const updatedAt = typeof src.updatedAt === 'string' ? src.updatedAt : null;
   return {
     version: 1,
@@ -487,6 +584,8 @@ export function normalizeProfile(raw) {
     skills,
     projectTags,
     targetRoles,
+    preferredLocations,
+    workMode,
   };
 }
 
