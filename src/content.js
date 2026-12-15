@@ -1357,7 +1357,8 @@
         if (target.querySelectorAll('a[href]').length > 1) continue;
 
         const match = outcome.match;
-        const score = match ? match.score * 200 + match.jdCoveragePct : 0;
+        const roleBoost = match?.roleMatched ? 600 : 0;
+        const score = match ? roleBoost + match.score * 200 + match.jdCoveragePct : 0;
         const orderVal = outcome.info.aboveLimit ? 10000 - score : -score;
         target.style.order = String(orderVal);
         sortedChildEls.add(target);
@@ -1530,6 +1531,32 @@
     // Only render evidence quote boxes when actual extracted requirement lines exist (omits 95px static unlisted box)
     for (const quote of info.details.slice(0, 2)) {
       detailCard.body.append(element('p', 'ashbyfilter-detail-quote', quote));
+    }
+
+    if (job?.bestAltProfile) {
+      const alt = job.bestAltProfile;
+      const altBar = element('div', 'ashbyfilter-alt-fit');
+      const altScore = alt.jdKeywordCount > 0 ? alt.score + '/' + alt.jdKeywordCount + ' skills' : alt.score + ' skills';
+      const roleHint = alt.roleMatched && alt.matchedRoles?.length ? ' · ' + alt.matchedRoles[0] : '';
+      altBar.append(
+        element('span', 'ashbyfilter-alt-fit-text', 'Better fit: ' + alt.profileName + ' (' + altScore + roleHint + ')'),
+      );
+      const switchBtn = element('button', 'ashbyfilter-alt-fit-btn', 'Switch');
+      switchBtn.type = 'button';
+      switchBtn.addEventListener('click', () => {
+        if (!chrome.runtime?.id) return;
+        chrome.runtime
+          .sendMessage({ type: 'ashbyfilter:switch-profile', profileId: alt.profileId })
+          .then(res => {
+            if (res?.ok) {
+              if (res.profilesSummary) profilesSummary = res.profilesSummary;
+              load(route);
+            }
+          })
+          .catch(() => {});
+      });
+      altBar.append(switchBtn);
+      detailCard.body.append(altBar);
     }
 
     const mInfo = hasProfile ? matchBadgeInfo(job?.match) : null;

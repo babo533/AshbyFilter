@@ -1884,3 +1884,57 @@
     width: 100%;
   }
 }
+
+/* Better-fit alternative resume slot banner on Ashby Job Detail Card */
+.ashbyfilter-alt-fit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-top: 8px;
+  border-radius: 10px;
+  background: #eaf7f0;
+  border: 1px solid rgba(5, 148, 79, 0.24);
+  font-family: var(--af-font);
+}
+
+.ashbyfilter-alt-fit-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #036c39;
+  line-height: 1.35;
+}
+
+.ashbyfilter-alt-fit-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: #000000;
+  color: #ffffff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ashbyfilter-alt-fit-btn:hover {
+  background: #222222;
+}
+
+.ashbyfilter-detail-card.ashbyfilter-dark .ashbyfilter-alt-fit {
+  background: rgba(5, 148, 79, 0.16);
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+.ashbyfilter-detail-card.ashbyfilter-dark .ashbyfilter-alt-fit-text {
+  color: #6ee7b7;
+}
+
+.ashbyfilter-detail-card.ashbyfilter-dark .ashbyfilter-alt-fit-btn {
+  background: #ffffff;
+  color: #000000;
+}
+

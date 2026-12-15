@@ -2,6 +2,7 @@ import {
   MAX_PROFILES,
   STORAGE_KEYS,
   clampMaxYears,
+  findBestProfileForJob,
   getActiveProfile,
   jobTriageKey,
   makeProfileId,
@@ -12,10 +13,12 @@ import {
 } from './core/profiles.mjs';
 import {
   CURATED_QUICK_SKILLS,
+  CURATED_TARGET_ROLES,
   SKILL_CATALOG,
   categoryToDomain,
   extractResumeDraft,
   inferProfileDomain,
+  matchRoleTargets,
 } from './core/skills.mjs';
 import { MAX_PDF_BYTES, MAX_PDF_PAGES, extractTextFromPdf } from './core/pdf.mjs';
 
@@ -428,6 +431,7 @@ const state = {
   matchesBoardFilter: 'all',
   matchesSearch: '',
   matchesRespectYoe: true,
+  matchesTargetRolesOnly: false,
   selectedMatchKey: null,
   selectedTriageKey: null,
   visibleMatches: [],
@@ -455,6 +459,8 @@ const el = {
   topbarYoeLabel: document.getElementById('topbarYoeLabel'),
   matchesBoardPills: document.getElementById('matchesBoardPills'),
   matchesSearchInput: document.getElementById('matchesSearchInput'),
+  matchesTargetRolesWrap: document.getElementById('matchesTargetRolesWrap'),
+  matchesTargetRolesOnly: document.getElementById('matchesTargetRolesOnly'),
   matchesRespectYoe: document.getElementById('matchesRespectYoe'),
   matchesSummaryText: document.getElementById('matchesSummaryText'),
   matchesEmptyCard: document.getElementById('matchesEmptyCard'),
@@ -470,6 +476,9 @@ const el = {
   inspTitle: document.getElementById('inspTitle'),
   inspMeta: document.getElementById('inspMeta'),
   inspYoeCopy: document.getElementById('inspYoeCopy'),
+  inspAltFitBanner: document.getElementById('inspAltFitBanner'),
+  inspAltFitText: document.getElementById('inspAltFitText'),
+  inspAltFitSwitchBtn: document.getElementById('inspAltFitSwitchBtn'),
   inspMatchedSection: document.getElementById('inspMatchedSection'),
   inspMatchedLabel: document.getElementById('inspMatchedLabel'),
   inspMatchedChips: document.getElementById('inspMatchedChips'),
@@ -513,11 +522,19 @@ const el = {
   triageInspNotesInput: document.getElementById('triageInspNotesInput'),
   triageInspFooter: document.getElementById('triageInspFooter'),
 
-  // View 3: Resume & tracks (profiles)
+  // View 3: Resume slots (profiles)
   profileTabs: document.getElementById('profileTabs'),
   newProfileBtn: document.getElementById('newProfileBtn'),
   profileNameInput: document.getElementById('profileNameInput'),
   saveProfileNameBtn: document.getElementById('saveProfileNameBtn'),
+  slotResumeLabel: document.getElementById('slotResumeLabel'),
+  savedTargetRolesCount: document.getElementById('savedTargetRolesCount'),
+  savedTargetRolesList: document.getElementById('savedTargetRolesList'),
+  emptyTargetRolesCopy: document.getElementById('emptyTargetRolesCopy'),
+  addTargetRoleInput: document.getElementById('addTargetRoleInput'),
+  addTargetRoleBtn: document.getElementById('addTargetRoleBtn'),
+  quickTargetRolesWrap: document.getElementById('quickTargetRolesWrap'),
+  quickTargetRolesList: document.getElementById('quickTargetRolesList'),
   duplicateProfileBtn: document.getElementById('duplicateProfileBtn'),
   deleteProfileBtn: document.getElementById('deleteProfileBtn'),
   toggleImportBtn: document.getElementById('toggleImportBtn'),
@@ -535,6 +552,9 @@ const el = {
   importNotice: document.getElementById('importNotice'),
   draftPanel: document.getElementById('draftPanel'),
   draftSubtitle: document.getElementById('draftSubtitle'),
+  draftRolesGroup: document.getElementById('draftRolesGroup'),
+  draftRolesCount: document.getElementById('draftRolesCount'),
+  draftRolesList: document.getElementById('draftRolesList'),
   draftSkillsCount: document.getElementById('draftSkillsCount'),
   draftSkillsList: document.getElementById('draftSkillsList'),
   draftSkillInput: document.getElementById('draftSkillInput'),
@@ -843,8 +863,9 @@ function saveTriageNote(key, rawValue) {
 function formatRoleYoe(exp) {
   if (!exp || exp.kind === 'unspecified') return '';
   if (exp.kind === 'review') return 'Experience varies';
-  let range = exp.upperBoundOnly && exp.maximum !== null ? `≤${exp.maximum}` : String(exp.minimum ?? '');
-  if (!exp.upperBoundOnly && exp.maximum !== null) {
+  const hasMax = typeof exp.maximum === 'number' && Number.isFinite(exp.maximum);
+  let range = exp.upperBoundOnly && hasMax ? `≤${exp.maximum}` : String(exp.minimum ?? '');
+  if (!exp.upperBoundOnly && hasMax) {
     range += `–${exp.maximum}${exp.openEnded ? '+' : ''}`;
   } else if (!exp.upperBoundOnly && exp.openEnded) {
     range += '+';
@@ -856,7 +877,9 @@ function computeCrossBoardMatches() {
   const profile = activeProfile();
   const skillSet = new Set(profile.skills.map(s => s.toLowerCase()));
   const projectSet = new Set(profile.projectTags.map(p => p.toLowerCase()));
+  const targetRoles = Array.isArray(profile.targetRoles) ? profile.targetRoles : [];
   const hasTags = skillSet.size + projectSet.size > 0;
+  const hasTargetRoles = targetRoles.length > 0;
   const boardsObj =
     state.boardIndex?.boards && typeof state.boardIndex.boards === 'object' ? state.boardIndex.boards : {};
 
@@ -894,7 +917,17 @@ function computeCrossBoardMatches() {
         }
       }
       const score = matchedSkills.length + matchedProjects.length;
-      if (hasTags && score === 0) continue;
+      const roleCheck = hasTargetRoles
+        ? matchRoleTargets(role.title || '', role.department || '', targetRoles)
+        : { matchedRoles: [], roleMatched: false };
+
+      if ((hasTags || hasTargetRoles) && score === 0 && !roleCheck.roleMatched) continue;
+      if (hasTargetRoles && state.matchesTargetRolesOnly && !roleCheck.roleMatched) continue;
+
+      const bestAltProfile =
+        state.profilesState.profiles.length > 1
+          ? findBestProfileForJob(state.profilesState, role)
+          : null;
 
       rows.push({
         board: boardEntry.board,
@@ -914,12 +947,16 @@ function computeCrossBoardMatches() {
         matchedSkills,
         matchedProjects,
         missingKeywords,
+        roleMatched: roleCheck.roleMatched,
+        matchedRoles: roleCheck.matchedRoles,
+        bestAltProfile,
         saved: triaged?.status === 'saved',
       });
     }
   }
 
   rows.sort((a, b) => {
+    if (a.roleMatched !== b.roleMatched) return a.roleMatched ? -1 : 1;
     if (b.score !== a.score) return b.score - a.score;
     const aCov = a.jdKeywordCount ? a.score / a.jdKeywordCount : 0;
     const bCov = b.jdKeywordCount ? b.score / b.jdKeywordCount : 0;
@@ -1037,6 +1074,7 @@ function buildListingCard({
   footRightText,
   score,
   jdKeywordCount,
+  roleMatchLabel,
   isSelected,
   saved,
   onSelect,
@@ -1053,6 +1091,13 @@ function buildListingCard({
 
   const bannerEl = document.createElement('div');
   bannerEl.className = `card-banner card-banner--${banner}`;
+
+  if (roleMatchLabel) {
+    const rolePill = document.createElement('span');
+    rolePill.className = 'role-match-pill';
+    rolePill.textContent = roleMatchLabel;
+    bannerEl.appendChild(rolePill);
+  }
 
   const heartBtn = document.createElement('button');
   heartBtn.type = 'button';
@@ -1251,6 +1296,19 @@ function renderMatchesInspector(row) {
       ? `${row.yoeText} experience mentioned`
       : 'No specific years of experience listed for this role.');
 
+  // Better-fit alternative resume slot banner
+  const alt = row.bestAltProfile;
+  if (alt && el.inspAltFitBanner) {
+    el.inspAltFitBanner.classList.remove('is-hidden');
+    const altScoreStr = alt.jdKeywordCount > 0 ? `${alt.score}/${alt.jdKeywordCount} skills` : `${alt.score} skills`;
+    const roleHint = alt.roleMatched && alt.matchedRoles?.length ? ` · ${alt.matchedRoles[0]}` : '';
+    el.inspAltFitText.textContent = `Better fit: "${alt.profileName}" (${altScoreStr}${roleHint})`;
+    el.inspAltFitSwitchBtn.dataset.profileId = alt.profileId;
+  } else if (el.inspAltFitBanner) {
+    el.inspAltFitBanner.classList.add('is-hidden');
+    el.inspAltFitSwitchBtn.dataset.profileId = '';
+  }
+
   // Matched skills & focus areas
   const totalMatched = row.matchedSkills.length + row.matchedProjects.length;
   el.inspMatchedSection.classList.toggle('is-hidden', totalMatched === 0);
@@ -1307,6 +1365,13 @@ function selectMatchRow(triageKey, scrollIntoView = false) {
 }
 
 function renderCrossBoardView(allRows) {
+  const profile = activeProfile();
+  const hasTargetRoles = Array.isArray(profile.targetRoles) && profile.targetRoles.length > 0;
+  if (el.matchesTargetRolesWrap) {
+    el.matchesTargetRolesWrap.classList.toggle('is-hidden', !hasTargetRoles);
+    el.matchesTargetRolesOnly.checked = hasTargetRoles && state.matchesTargetRolesOnly;
+  }
+
   const boardsObj = state.boardIndex?.boards || {};
   const boardList = Object.values(boardsObj);
 
@@ -1350,7 +1415,6 @@ function renderCrossBoardView(allRows) {
 
   state.visibleMatches = filtered;
 
-  const profile = activeProfile();
   el.matchesSummaryText.textContent = boardList.length
     ? `${filtered.length} ${filtered.length === 1 ? 'role' : 'roles'} across ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}`
     : 'Browse any Ashby careers page to populate matching roles here';
@@ -1360,13 +1424,13 @@ function renderCrossBoardView(allRows) {
     state.selectedMatchKey = null;
     el.matchesTableWrap.classList.add('is-hidden');
     el.matchesEmptyCard.classList.remove('is-hidden');
-    if (boardList.length && allProfileTagKeys(profile).size === 0) {
-      el.matchesEmptyTitle.textContent = 'Add skills to highlight your best fits';
-      el.matchesEmptyCopy.textContent = `Head to Resume to drop in a resume or pick a few skills for "${profile.name}".`;
+    if (boardList.length && allProfileTagKeys(profile).size === 0 && !hasTargetRoles) {
+      el.matchesEmptyTitle.textContent = 'Add skills or target roles to highlight your best fits';
+      el.matchesEmptyCopy.textContent = `Head to Resume to drop in a resume or pick target roles for "${profile.name}".`;
     } else if (boardList.length) {
       el.matchesEmptyTitle.textContent = 'No roles match these filters';
       el.matchesEmptyCopy.textContent =
-        'Try clearing your search, turning off the experience cap, or switching tracks in the top bar.';
+        'Try clearing your search, turning off filters, or switching resume slots in the top bar.';
     } else {
       el.matchesEmptyTitle.textContent = 'No matching roles yet';
       el.matchesEmptyCopy.textContent =
@@ -1391,6 +1455,7 @@ function renderCrossBoardView(allRows) {
     const firstLoc = (row.locations && row.locations[0]) || row.location || '';
     const metaText = [formatBoardName(row.board), firstLoc].filter(Boolean).join(' · ');
     const footRightText = row.cloneCount > 1 ? `${row.cloneCount} locations` : row.yoeText || '';
+    const roleMatchLabel = row.roleMatched && row.matchedRoles?.length ? row.matchedRoles[0] : '';
 
     const card = buildListingCard({
       triageKey: row.triageKey,
@@ -1401,6 +1466,7 @@ function renderCrossBoardView(allRows) {
       footRightText,
       score: row.score,
       jdKeywordCount: row.jdKeywordCount,
+      roleMatchLabel,
       isSelected,
       saved: row.saved,
       onSelect: () => selectMatchRow(row.triageKey, false),
@@ -1681,7 +1747,43 @@ function renderProfilesView() {
   el.deleteProfileBtn.classList.toggle('is-hidden', allProfiles.length <= 1);
   el.profileNameInput.value = profile.name;
 
-  // Auto-collapse resume import once track already has skills (unless toggled or a draft is open)
+  if (el.slotResumeLabel) {
+    el.slotResumeLabel.classList.toggle('is-hidden', !profile.resumeLabel);
+    el.slotResumeLabel.textContent = profile.resumeLabel ? `File: ${profile.resumeLabel}` : '';
+  }
+
+  // Target role titles for this resume slot
+  const targetRoles = Array.isArray(profile.targetRoles) ? profile.targetRoles : [];
+  const targetRoleKeys = new Set(targetRoles.map(r => r.toLowerCase()));
+  if (el.savedTargetRolesList) {
+    el.savedTargetRolesCount.textContent = String(targetRoles.length);
+    el.emptyTargetRolesCopy.classList.toggle('is-hidden', targetRoles.length > 0);
+    el.savedTargetRolesList.replaceChildren();
+    targetRoles.forEach((role, idx) => {
+      el.savedTargetRolesList.appendChild(
+        buildChip(role, 'chip-role', () => {
+          void updateActiveProfile(curr => {
+            const next = [...(curr.targetRoles || [])];
+            next.splice(idx, 1);
+            return { ...curr, targetRoles: next };
+          });
+        }),
+      );
+    });
+    const unaddedRoles = CURATED_TARGET_ROLES.filter(r => !targetRoleKeys.has(r.toLowerCase()));
+    el.quickTargetRolesWrap.classList.toggle('is-hidden', unaddedRoles.length === 0);
+    el.quickTargetRolesList.replaceChildren();
+    for (const preset of unaddedRoles) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quick-chip';
+      btn.textContent = `+ ${preset}`;
+      btn.addEventListener('click', () => addSavedTargetRole(preset));
+      el.quickTargetRolesList.appendChild(btn);
+    }
+  }
+
+  // Auto-collapse resume import once slot already has skills (unless toggled or a draft is open)
   const shouldShowImport =
     state.importExpandedOverride !== null
       ? state.importExpandedOverride
@@ -1754,9 +1856,9 @@ function renderProfilesView() {
   el.metricSkills.textContent = String(profile.skills.length);
   el.metricProjects.textContent = String(profile.projectTags.length);
   el.spotlightStatus.textContent =
-    totalDistinct > 0
-      ? `Highlighting your best matches for "${profile.name}" across every Ashby board you visit.`
-      : 'Add skills or import a resume to start ranking roles across Ashby boards.';
+    totalDistinct > 0 || targetRoles.length > 0
+      ? `Highlighting your best matches for "${profile.name}"${targetRoles.length ? ` (${targetRoles.slice(0, 2).join(', ')})` : ''} across every Ashby board you visit.`
+      : 'Add target roles, skills, or import a resume to start ranking roles across Ashby boards.';
 
   const hasSkills = profile.skills.length > 0;
   const hasProjects = profile.projectTags.length > 0;
@@ -1786,6 +1888,21 @@ function renderDraft() {
   el.draftSkillsCount.textContent = String(draft.skills.length);
   el.draftProjectsCount.textContent = String(draft.projectTags.length);
 
+  if (el.draftRolesGroup && el.draftRolesList) {
+    const roles = Array.isArray(draft.targetRoles) ? draft.targetRoles : [];
+    el.draftRolesGroup.classList.toggle('is-hidden', roles.length === 0);
+    el.draftRolesCount.textContent = String(roles.length);
+    el.draftRolesList.replaceChildren();
+    roles.forEach((role, idx) => {
+      el.draftRolesList.appendChild(
+        buildChip(role, 'chip-role', () => {
+          draft.targetRoles.splice(idx, 1);
+          renderDraft();
+        }),
+      );
+    });
+  }
+
   el.draftSkillsList.replaceChildren();
   draft.skills.forEach((skill, idx) => {
     el.draftSkillsList.appendChild(
@@ -1809,7 +1926,7 @@ function renderDraft() {
   if (draft.suggestedYears !== null) {
     el.draftYearsRow.classList.remove('is-hidden');
     el.applySuggestedYearsCheck.checked = draft.applySuggestedYears;
-    el.draftYearsLabel.textContent = `Detected ~${draft.suggestedYears} yr${draft.suggestedYears === 1 ? '' : 's'} in your experience — apply as this track's cap`;
+    el.draftYearsLabel.textContent = `Detected ~${draft.suggestedYears} yr${draft.suggestedYears === 1 ? '' : 's'} in your experience — apply as this resume slot's cap`;
   } else {
     el.draftYearsRow.classList.add('is-hidden');
   }
@@ -1931,6 +2048,21 @@ function renderAll() {
   renderPrivacyView();
 }
 
+function addSavedTargetRole(rawValue) {
+  const clean = sanitizeCustomTag(rawValue);
+  if (!clean) return false;
+  const currRoles = activeProfile().targetRoles || [];
+  if (currRoles.some(r => r.toLowerCase() === clean.toLowerCase())) {
+    flashSavedBadge(`"${clean}" already added`);
+    return false;
+  }
+  void updateActiveProfile(curr => ({
+    ...curr,
+    targetRoles: [...(curr.targetRoles || []), clean],
+  }));
+  return true;
+}
+
 function addSavedTag(kind, rawValue) {
   const clean = sanitizeCustomTag(rawValue);
   if (!clean) return false;
@@ -1967,6 +2099,7 @@ function startDraftFromText(rawText, sourceLabel, metaNote = '') {
     sourceLabel,
     skills: extracted.skills,
     projectTags: extracted.projectTags,
+    targetRoles: Array.isArray(extracted.suggestedRoles) ? [...extracted.suggestedRoles] : [],
     suggestedYears: extracted.suggestedYears,
     applySuggestedYears: extracted.suggestedYears !== null,
   };
@@ -2028,6 +2161,7 @@ async function applyDraftToProfile() {
   if (!state.draft) return;
   const draft = state.draft;
   const applyYears = draft.applySuggestedYears && draft.suggestedYears !== null ? draft.suggestedYears : null;
+  const resumeLabel = draft.sourceLabel && draft.sourceLabel !== 'pasted text' ? draft.sourceLabel : null;
 
   state.draft = null;
   state.importExpandedOverride = false;
@@ -2039,12 +2173,14 @@ async function applyDraftToProfile() {
       ...curr,
       skills: [...curr.skills, ...draft.skills],
       projectTags: [...curr.projectTags, ...draft.projectTags],
+      targetRoles: [...(curr.targetRoles || []), ...(draft.targetRoles || [])],
+      resumeLabel: resumeLabel ?? curr.resumeLabel,
       professionalYears: applyYears !== null ? applyYears : curr.professionalYears,
       maxYears: applyYears !== null ? applyYears : curr.maxYears,
     }),
     'Saved',
   );
-  showNotice('ok', 'Track saved locally and temporary resume text discarded from memory.');
+  showNotice('ok', 'Resume slot saved locally and temporary resume text discarded from memory.');
 }
 
 function downloadBlob(filename, mimeType, content) {
@@ -2095,10 +2231,26 @@ function wireEvents() {
     state.matchesSearch = el.matchesSearchInput.value;
     renderCrossBoardView(computeCrossBoardMatches());
   });
+  if (el.matchesTargetRolesOnly) {
+    el.matchesTargetRolesOnly.addEventListener('change', () => {
+      state.matchesTargetRolesOnly = el.matchesTargetRolesOnly.checked;
+      renderAll();
+    });
+  }
   el.matchesRespectYoe.addEventListener('change', () => {
     state.matchesRespectYoe = el.matchesRespectYoe.checked;
     renderAll();
   });
+
+  if (el.inspAltFitSwitchBtn) {
+    el.inspAltFitSwitchBtn.addEventListener('click', () => {
+      const targetId = el.inspAltFitSwitchBtn.dataset.profileId;
+      if (!targetId || !state.profilesState.profiles.some(p => p.id === targetId)) return;
+      state.importExpandedOverride = null;
+      state.draft = null;
+      void persistProfiles({ ...state.profilesState, activeProfileId: targetId }, 'Switched resume slot');
+    });
+  }
 
   // Role Sheet notes & actions (race-free debounced save; never flips status to saved on blur)
   el.inspNotesInput.addEventListener('input', () => {
@@ -2174,15 +2326,28 @@ function wireEvents() {
     flashSavedBadge('Exported JSON');
   });
 
-  // Multi-track controls
+  // Multi-resume slot controls
   el.newProfileBtn.addEventListener('click', () => {
     if (state.profilesState.profiles.length >= MAX_PROFILES) return;
     const idx = state.profilesState.profiles.length + 1;
-    const defaultNames = ['Main Profile', 'Applied AI', 'Backend / Infra', 'Full-Stack', 'Staff / Lead'];
-    const name = defaultNames[idx - 1] || `Track ${idx}`;
+    const defaultSlots = [
+      { name: 'Main Profile', targetRoles: [] },
+      { name: 'Applied AI', targetRoles: ['Applied AI', 'ML Engineer'] },
+      { name: 'Backend / Infra', targetRoles: ['Backend', 'DevOps / SRE'] },
+      { name: 'Full-Stack', targetRoles: ['Full Stack', 'Frontend'] },
+      { name: 'Product / Lead', targetRoles: ['Product Manager'] },
+    ];
+    const preset = defaultSlots[idx - 1] || { name: `Resume ${idx}`, targetRoles: [] };
     const newEntry = normalizeProfileEntry(
-      { id: makeProfileId(name), name, maxYears: activeProfile().maxYears, skills: [], projectTags: [] },
-      name,
+      {
+        id: makeProfileId(preset.name),
+        name: preset.name,
+        maxYears: activeProfile().maxYears,
+        skills: [],
+        projectTags: [],
+        targetRoles: preset.targetRoles,
+      },
+      preset.name,
     );
     state.importExpandedOverride = true;
     state.draft = null;
@@ -2192,7 +2357,7 @@ function wireEvents() {
         activeProfileId: newEntry.id,
         profiles: [...state.profilesState.profiles, newEntry],
       },
-      'Track created',
+      'Resume slot added',
     );
   });
 
@@ -2207,6 +2372,18 @@ function wireEvents() {
       el.saveProfileNameBtn.click();
     }
   });
+
+  if (el.addTargetRoleBtn && el.addTargetRoleInput) {
+    el.addTargetRoleBtn.addEventListener('click', () => {
+      if (addSavedTargetRole(el.addTargetRoleInput.value)) el.addTargetRoleInput.value = '';
+    });
+    el.addTargetRoleInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        el.addTargetRoleBtn.click();
+      }
+    });
+  }
 
   el.duplicateProfileBtn.addEventListener('click', () => {
     if (state.profilesState.profiles.length >= MAX_PROFILES) return;

@@ -1799,3 +1799,80 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Multi-Resume Slots & Better-Fit Switch Banner */
+.alt-fit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--green-soft);
+  border: 1px solid rgba(5, 148, 79, 0.22);
+}
+
+.alt-fit-copy {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--green-ink);
+  line-height: 1.35;
+}
+
+.u-btn--xs {
+  padding: 5px 11px;
+  font-size: 12px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.slot-resume-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--gray-100);
+  color: var(--ink-sec);
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.target-roles-group {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--gray-200);
+}
+
+.chip.chip-role {
+  background: var(--black);
+  color: #ffffff;
+}
+
+.chip.chip-role .chip-remove {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.chip.chip-role .chip-remove:hover {
+  color: #ffffff;
+}
+
+.role-match-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(4px);
+}
+

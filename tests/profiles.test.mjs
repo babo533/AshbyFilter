@@ -1,14 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import {
   MAX_PROFILES,
+  findBestProfileForJob,
   getActiveProfile,
   normalizeProfilesState,
   normalizeTriageMap,
+  selectIndexedRolesForProfiles,
   summarizeProfilesState,
   triageToCsv,
 } from '../src/core/profiles.mjs';
 import { inferProfileDomain } from '../src/core/skills.mjs';
+import { packageExtension } from '../scripts/package.mjs';
 
 test('normalizeProfilesState seamlessly migrates legacy v0.3.0 profile and maxYears', () => {
   const migrated = normalizeProfilesState(
@@ -93,3 +99,99 @@ test('normalizeTriageMap validates URLs and triageToCsv prevents formula injecti
   assert.ok(csv.includes('4/6 JD'));
   assert.ok(csv.includes('"\'=HYPERLINK('));
 });
+
+test('findBestProfileForJob recommends a stronger resume slot and stays silent when active slot already fits best', () => {
+  const multi = normalizeProfilesState({
+    activeProfileId: 'fe',
+    profiles: [
+      {
+        id: 'fe',
+        name: 'Frontend Resume',
+        maxYears: 3,
+        skills: ['TypeScript', 'React', 'Next.js', 'CSS'],
+        projectTags: ['Tailwind CSS'],
+        targetRoles: ['Frontend', 'Full Stack'],
+        resumeLabel: 'C:\\Users\\alex\\Frontend_2026.pdf',
+      },
+      {
+        id: 'ai',
+        name: 'Applied AI Resume',
+        maxYears: 3,
+        skills: ['Python', 'PyTorch', 'LLMs', 'RAG', 'Evals', 'MCP'],
+        projectTags: ['Post-training'],
+        targetRoles: ['Applied AI', 'ML Engineer'],
+        resumeLabel: 'AppliedAI_2026.pdf',
+      },
+    ],
+  });
+
+  assert.equal(multi.profiles[0].resumeLabel, 'Frontend_2026.pdf');
+
+  const aiJob = {
+    id: 'ai-1',
+    title: 'Applied AI Engineer',
+    department: 'AI',
+    jdKeywords: ['Python', 'PyTorch', 'LLMs', 'RAG', 'Evals', 'TypeScript'],
+    experience: { filterable: true, minimum: 2 },
+  };
+  const altForAi = findBestProfileForJob(multi, aiJob);
+  assert.ok(altForAi);
+  assert.equal(altForAi.profileId, 'ai');
+  assert.equal(altForAi.profileName, 'Applied AI Resume');
+  assert.equal(altForAi.roleMatched, true);
+
+  const feJob = {
+    id: 'fe-1',
+    title: 'Senior Front-End Engineer',
+    department: 'Product Engineering',
+    jdKeywords: ['TypeScript', 'React', 'Next.js', 'CSS'],
+    experience: { filterable: true, minimum: 2 },
+  };
+  assert.equal(findBestProfileForJob(multi, feJob), null);
+});
+
+test('selectIndexedRolesForProfiles indexes top roles for every saved resume slot without starving smaller tracks', () => {
+  const multi = normalizeProfilesState({
+    activeProfileId: 'infra',
+    profiles: [
+      { id: 'infra', name: 'Infra', maxYears: 5, skills: ['Go', 'Kubernetes', 'Rust', 'Terraform'], targetRoles: ['Backend'] },
+      { id: 'pm', name: 'PM', maxYears: 5, skills: ['Product Management', 'Analytics'], targetRoles: ['Product Manager'] },
+    ],
+  });
+
+  // 30 keyword-heavy infra jobs + 2 Product Manager jobs with fewer keywords
+  const jobs = [];
+  for (let i = 0; i < 30; i++) {
+    jobs.push({
+      id: `infra-${i}`,
+      title: `Backend Engineer ${i}`,
+      department: 'Infrastructure',
+      jdKeywords: ['Go', 'Kubernetes', 'Rust', 'Terraform', 'AWS', 'Docker', 'Linux', 'gRPC'],
+      experience: { filterable: true, minimum: 3 },
+    });
+  }
+  jobs.push({
+    id: 'pm-1',
+    title: 'Product Manager, Core Experience',
+    department: 'Product',
+    jdKeywords: ['Product Management', 'Analytics'],
+    experience: { filterable: true, minimum: 3 },
+  });
+
+  const indexed = selectIndexedRolesForProfiles(jobs, multi, 25);
+  assert.ok(indexed.some(j => j.id === 'pm-1'), 'PM role must be indexed for the PM resume slot');
+  assert.ok(indexed.some(j => j.id.startsWith('infra-')), 'Infra roles must be indexed too');
+});
+
+test('packageExtension builds a clean Chrome Web Store zip with runtime files only', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'ashbyfilter-pkg-'));
+  try {
+    const res = await packageExtension(tmp);
+    assert.ok(res.fileCount >= 15);
+    assert.ok(res.bytes > 20_000);
+    assert.match(path.basename(res.zipPath), /^ashbyfilter-v\d+\.\d+\.\d+\.zip$/);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+

@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run offline unit tests
+        run: node --test tests/*.test.mjs
+      - name: Syntax check all extension and script files
+        run: |
+          for f in src/*.js src/*.mjs src/core/*.mjs src/providers/*.mjs scripts/*.mjs; do
+            node --check "$f"
+          done
+      - name: Enforce CSP / DOM safety in src/
+        run: '! grep -rnE "innerHTML|outerHTML|insertAdjacentHTML|\beval\s*\(" src/'
+      - name: Verify Chrome Web Store release bundle
+        run: node scripts/package.mjs

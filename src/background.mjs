@@ -4,11 +4,13 @@ import {
   MAX_INDEX_ROLES_PER_BOARD,
   STORAGE_KEYS,
   clampMaxYears,
+  findBestProfileForJob,
   getActiveProfile,
   jobTriageKey,
   normalizeProfileEntry,
   normalizeProfilesState,
   normalizeTriageMap,
+  selectIndexedRolesForProfiles,
   summarizeProfilesState,
 } from './core/profiles.mjs';
 import {
@@ -57,6 +59,7 @@ async function persistProfilesState(nextState) {
       professionalYears: active.professionalYears,
       skills: active.skills,
       projectTags: active.projectTags,
+      targetRoles: active.targetRoles,
     },
   };
   if (active.maxYears === null) {
@@ -69,7 +72,7 @@ async function persistProfilesState(nextState) {
   return clean;
 }
 
-function scheduleBoardCachePersist(boardDisplay, boardKey, jobs) {
+function scheduleBoardCachePersist(boardDisplay, boardKey, jobs, profilesState = null) {
   const jobCount = jobs.length;
   const counts = new Map();
   for (const job of jobs) {
@@ -84,31 +87,29 @@ function scheduleBoardCachePersist(boardDisplay, boardKey, jobs) {
     boardTerms[name] = count;
   }
 
-  // Select top representative roles (prioritizing keyword-rich roles so cross-board scoring works across all tracks)
-  const indexedRoles = [...jobs]
-    .sort((a, b) => b.jdKeywords.length - a.jdKeywords.length || a.title.localeCompare(b.title))
-    .slice(0, MAX_INDEX_ROLES_PER_BOARD)
-    .map(job => ({
-      id: job.id,
-      title: job.title,
-      location: job.location,
-      department: job.department,
-      employmentType: job.employmentType,
-      url: job.jobUrl,
-      experience: {
-        kind: job.experience.kind,
-        minimum: job.experience.minimum,
-        maximum: job.experience.maximum,
-        openEnded: job.experience.openEnded,
-        upperBoundOnly: job.experience.upperBoundOnly,
-        filterable: job.experience.filterable,
-        evidence: typeof job.experience.evidence === 'string' ? job.experience.evidence.slice(0, 180) : '',
-      },
-      jdKeywords: job.jdKeywords.slice(0, 24).map(k => k.name),
-    }));
-
   storageWriteChain = storageWriteChain
     .then(async () => {
+      const activeProfiles = profilesState ?? (await loadProfilesState());
+      // Select union of top matching roles across ALL saved resume slots so switching slots in Studio shows tailored roles
+      const indexedRoles = selectIndexedRolesForProfiles(jobs, activeProfiles, MAX_INDEX_ROLES_PER_BOARD).map(job => ({
+        id: job.id,
+        title: job.title,
+        location: job.location,
+        department: job.department,
+        employmentType: job.employmentType,
+        url: job.jobUrl,
+        experience: {
+          kind: job.experience.kind,
+          minimum: job.experience.minimum,
+          maximum: job.experience.maximum,
+          openEnded: job.experience.openEnded,
+          upperBoundOnly: job.experience.upperBoundOnly,
+          filterable: job.experience.filterable,
+          evidence: typeof job.experience.evidence === 'string' ? job.experience.evidence.slice(0, 180) : '',
+        },
+        jdKeywords: job.jdKeywords.slice(0, 24).map(k => k.name),
+      }));
+
       const stored = await chrome.storage.local.get([
         STORAGE_KEYS.trends,
         STORAGE_KEYS.boardIndex,
@@ -225,7 +226,17 @@ function boardExperience(board) {
   return request;
 }
 
-function serializeJob(job, activeProfile, hasProfile) {
+function serializeJob(job, activeProfile, hasProfile, profilesState = null) {
+  const match = hasProfile
+    ? matchJobToProfile(job.description, activeProfile, job.jdKeywords, {
+        title: job.title,
+        department: job.department,
+      })
+    : null;
+  const bestAltProfile =
+    profilesState && profilesState.profiles.length > 1
+      ? findBestProfileForJob(profilesState, job)
+      : null;
   return {
     id: job.id,
     title: job.title,
@@ -234,7 +245,8 @@ function serializeJob(job, activeProfile, hasProfile) {
     employmentType: job.employmentType,
     jobUrl: job.jobUrl,
     ...job.experience,
-    match: hasProfile ? matchJobToProfile(job.description, activeProfile, job.jdKeywords) : null,
+    match,
+    bestAltProfile,
   };
 }
 
@@ -472,7 +484,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
           profileSummary: profilesSummary.activeProfile,
           profilesSummary,
           activeMaxYears: activeProfile.maxYears,
-          jobs: match ? [serializeJob(match, activeProfile, hasProfile)] : [],
+          jobs: match ? [serializeJob(match, activeProfile, hasProfile, profilesState)] : [],
         });
         return;
       }
@@ -484,7 +496,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         profileSummary: profilesSummary.activeProfile,
         profilesSummary,
         activeMaxYears: activeProfile.maxYears,
-        jobs: jobs.map(job => serializeJob(job, activeProfile, hasProfile)),
+        jobs: jobs.map(job => serializeJob(job, activeProfile, hasProfile, profilesState)),
       });
     },
     () => respond({ ok: false }),

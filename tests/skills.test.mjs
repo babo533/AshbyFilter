@@ -249,3 +249,28 @@ test('Context guards prevent English-word collisions for Agents, Temporal, Helm,
   }
 });
 
+test('extractResumeDraft infers suggestedRoles and matchJobToProfile scores target role title matches', () => {
+  const draft = extractResumeDraft([
+    'Alex Rivera — Applied AI Engineer',
+    'Experience',
+    'Applied AI Engineer, Acme Labs (2023 - Present)',
+    'Built Python, PyTorch, RAG, and LLM evaluation pipelines.',
+  ].join('\n'));
+  assert.ok(draft.suggestedRoles.includes('Applied AI'));
+
+  const jd = 'Build production LLM systems with Python, PyTorch, and RAG.';
+  const profile = {
+    skills: ['Python', 'PyTorch', 'RAG'],
+    projectTags: [],
+    targetRoles: ['Applied AI', 'Frontend'],
+  };
+  const aiMatch = matchJobToProfile(jd, profile, null, { title: 'Staff AI Engineer', department: 'Engineering' });
+  assert.equal(aiMatch.roleMatched, true);
+  assert.deepEqual(aiMatch.matchedRoles, ['Applied AI']);
+
+  const salesMatch = matchJobToProfile(jd, profile, null, { title: 'Account Executive', department: 'Sales' });
+  assert.equal(salesMatch.roleMatched, false);
+  assert.deepEqual(salesMatch.matchedRoles, []);
+});
+
+

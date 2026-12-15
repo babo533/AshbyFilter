@@ -384,6 +384,90 @@ export function inferProfileDomain(rawProfile) {
   return best;
 }
 
+export const CURATED_TARGET_ROLES = [
+  'Software Engineer',
+  'Frontend',
+  'Full Stack',
+  'Backend',
+  'Applied AI',
+  'ML Engineer',
+  'Data Engineer',
+  'Product Manager',
+  'Product Designer',
+  'DevOps / SRE',
+  'Security Engineer',
+  'Solutions Engineer',
+];
+
+const TARGET_ROLE_PATTERNS = new Map([
+  ['software engineer', /\b(?:software\s+engineer|swe\b|member\s+of\s+technical\s+staff|mts\b|software\s+developer)\b/i],
+  ['frontend', /\b(?:front[- ]?end|ui\s+engineer|web\s+engineer)\b/i],
+  ['full stack', /\b(?:full[- ]?stack|fullstack|product\s+engineer)\b/i],
+  ['backend', /\b(?:back[- ]?end|distributed\s+systems|api\s+engineer|platform\s+engineer|systems\s+engineer)\b/i],
+  ['applied ai', /\b(?:applied\s+ai|ai\s+engineer|llm\s+engineer|agentic|forward\s+deployed)\b/i],
+  ['ml engineer', /\b(?:machine\s+learning|ml\s+engineer|research\s+engineer|research\s+scientist|post[- ]training)\b/i],
+  ['data engineer', /\b(?:data\s+engineer|analytics\s+engineer|data\s+platform)\b/i],
+  ['product manager', /\b(?:product\s+manag(?:er|ement)|\bpm\b)\b/i],
+  ['product designer', /\b(?:product\s+design(?:er)?|ux\s+design(?:er)?|ui\/ux|design\s+engineer)\b/i],
+  ['devops / sre', /\b(?:devops|sre\b|site\s+reliability|infrastructure\s+engineer|cloud\s+engineer|platform\s+infra)\b/i],
+  ['security engineer', /\b(?:security\s+engineer|appsec|infosec|product\s+security|cloud\s+security)\b/i],
+  ['solutions engineer', /\b(?:solutions?\s+engineer|sales\s+engineer|solutions?\s+architect|forward\s+deployed)\b/i],
+]);
+
+export function matchRoleTargets(title, department, targetRoles) {
+  const roles = sanitizeTagList(targetRoles, 12);
+  if (!roles.length) return { matchedRoles: [], roleMatched: false };
+  const haystack = `${String(title ?? '')} ${String(department ?? '')}`.trim();
+  if (!haystack) return { matchedRoles: [], roleMatched: false };
+  const matchedRoles = [];
+  for (const role of roles) {
+    const known = TARGET_ROLE_PATTERNS.get(role.toLowerCase());
+    if (known) {
+      if (known.test(haystack)) matchedRoles.push(role);
+    } else {
+      const re = buildPattern(role, false);
+      if (re.test(haystack)) matchedRoles.push(role);
+    }
+  }
+  return { matchedRoles, roleMatched: matchedRoles.length > 0 };
+}
+
+export function inferTargetRolesFromResume(rawText, skills = []) {
+  const text = String(rawText ?? '');
+  const found = [];
+  const add = role => {
+    if (!found.includes(role) && found.length < 3) found.push(role);
+  };
+  const headerSlice = text.slice(0, 2200);
+  const titleChecks = [
+    ['Applied AI', /\b(?:applied\s+ai|ai\s+engineer|llm\s+engineer|agentic)\b/i],
+    ['ML Engineer', /\b(?:machine\s+learning\s+engineer|ml\s+engineer|research\s+engineer|research\s+scientist)\b/i],
+    ['Frontend', /\b(?:front[- ]?end\s+engineer|ui\s+engineer|front[- ]?end\s+developer)\b/i],
+    ['Full Stack', /\b(?:full[- ]?stack\s+(?:software\s+)?engineer|product\s+engineer)\b/i],
+    ['Backend', /\b(?:back[- ]?end\s+(?:software\s+)?engineer|distributed\s+systems|platform\s+engineer|systems\s+engineer)\b/i],
+    ['Data Engineer', /\b(?:data\s+engineer|analytics\s+engineer)\b/i],
+    ['Product Manager', /\b(?:product\s+manager|technical\s+product\s+manager)\b/i],
+    ['Product Designer', /\b(?:product\s+designer|ux\s+designer|design\s+engineer)\b/i],
+    ['DevOps / SRE', /\b(?:site\s+reliability|sre\b|devops\s+engineer|infrastructure\s+engineer)\b/i],
+    ['Security Engineer', /\b(?:security\s+engineer|application\s+security|appsec)\b/i],
+    ['Solutions Engineer', /\b(?:solutions?\s+engineer|sales\s+engineer|forward\s+deployed)\b/i],
+    ['Software Engineer', /\b(?:software\s+engineer|software\s+developer)\b/i],
+  ];
+  for (const [label, re] of titleChecks) {
+    if (re.test(headerSlice)) add(label);
+  }
+  if (!found.length && Array.isArray(skills) && skills.length) {
+    const low = new Set(skills.map(s => String(s).toLowerCase()));
+    if (low.has('pytorch') || low.has('llms') || low.has('rag') || low.has('fine-tuning')) add('Applied AI');
+    if (low.has('react') || low.has('next.js') || low.has('vue.js')) add(low.has('node.js') || low.has('postgresql') ? 'Full Stack' : 'Frontend');
+    if (low.has('go') || low.has('rust') || low.has('distributed systems') || low.has('kafka')) add('Backend');
+    if (low.has('figma') || low.has('design systems') || low.has('ui/ux')) add('Product Designer');
+    if (low.has('product management')) add('Product Manager');
+    if (low.has('kubernetes') && low.has('terraform')) add('DevOps / SRE');
+  }
+  return found;
+}
+
 export function normalizeProfile(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const yearsRaw = src.professionalYears;
@@ -394,6 +478,7 @@ export function normalizeProfile(raw) {
   const projectTags = sanitizeTagList(src.projectTags, 60).filter(
     tag => !skillKeys.has(tag.toLowerCase()),
   );
+  const targetRoles = sanitizeTagList(src.targetRoles, 12);
   const updatedAt = typeof src.updatedAt === 'string' ? src.updatedAt : null;
   return {
     version: 1,
@@ -401,6 +486,7 @@ export function normalizeProfile(raw) {
     professionalYears,
     skills,
     projectTags,
+    targetRoles,
   };
 }
 
@@ -523,12 +609,17 @@ export function extractResumeDraft(rawText) {
     tag => !skillKeys.has(tag.toLowerCase()),
   );
   const suggestedYears = estimateExperienceYears(buckets.experience.join('\n'));
+  const suggestedRoles = inferTargetRolesFromResume(
+    [...buckets.summary, ...buckets.experience].join('\n') || sanitized,
+    [...skills, ...projectTags],
+  );
   const wordCount = sanitized.trim() ? sanitized.trim().split(/\s+/).length : 0;
 
   return {
     skills,
     projectTags,
     suggestedYears,
+    suggestedRoles,
     stats: {
       wordCount,
       sectionsFound: [...sectionsFound],
@@ -536,9 +627,9 @@ export function extractResumeDraft(rawText) {
   };
 }
 
-export function matchJobToProfile(description, rawProfile, precomputedJdKeywords = null) {
+export function matchJobToProfile(description, rawProfile, precomputedJdKeywords = null, jobMeta = null) {
   const profile = normalizeProfile(rawProfile);
-  if (!profile.skills.length && !profile.projectTags.length) return null;
+  if (!profile.skills.length && !profile.projectTags.length && !profile.targetRoles.length) return null;
 
   const text = stripJdBoilerplate(description);
   const matchedSkills = [];
@@ -572,6 +663,11 @@ export function matchJobToProfile(description, rawProfile, precomputedJdKeywords
     }
   }
 
+  const roleCheck =
+    jobMeta && (jobMeta.title || jobMeta.department)
+      ? matchRoleTargets(jobMeta.title, jobMeta.department, profile.targetRoles)
+      : { matchedRoles: [], roleMatched: false };
+
   return {
     score: distinctSet.size,
     totalTags: totalSet.size,
@@ -581,5 +677,8 @@ export function matchJobToProfile(description, rawProfile, precomputedJdKeywords
     matchedSkills,
     matchedProjects,
     missingKeywords,
+    hasTargetRoles: profile.targetRoles.length > 0,
+    roleMatched: roleCheck.roleMatched,
+    matchedRoles: roleCheck.matchedRoles,
   };
 }

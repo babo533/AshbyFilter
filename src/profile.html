@@ -74,7 +74,12 @@
             <input type="text" id="matchesSearchInput" class="search-input" placeholder="Search roles or skills…" aria-label="Search roles or skills">
           </div>
 
-          <label class="uber-toggle-wrap" id="topbarYoeWrap" title="Hide roles requiring more years than your active track">
+          <label class="uber-toggle-wrap is-hidden" id="matchesTargetRolesWrap" title="Show only roles matching this resume slot's target roles">
+            <input type="checkbox" id="matchesTargetRolesOnly" class="uber-switch">
+            <span>Target roles only</span>
+          </label>
+
+          <label class="uber-toggle-wrap" id="topbarYoeWrap" title="Hide roles requiring more years than your active resume slot">
             <input type="checkbox" id="matchesRespectYoe" class="uber-switch" checked>
             <span id="topbarYoeLabel">Under 5 yrs</span>
           </label>
@@ -123,6 +128,11 @@
                     <path d="M6 2.5V5M12 2.5V5M2.5 7.5H15.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                   </svg>
                   <p class="info-text" id="inspYoeCopy">—</p>
+                </div>
+
+                <div class="alt-fit-banner is-hidden" id="inspAltFitBanner">
+                  <span class="alt-fit-copy" id="inspAltFitText"></span>
+                  <button type="button" class="u-btn u-btn--black u-btn--xs" id="inspAltFitSwitchBtn">Switch</button>
                 </div>
 
                 <div class="sheet-facts" id="inspFacts">
@@ -244,30 +254,30 @@
         </div>
       </section>
 
-      <!-- VIEW 3: RESUME & TRACKS -->
+      <!-- VIEW 3: RESUME SLOTS -->
       <section class="view-pane" id="view-profiles" role="tabpanel" aria-labelledby="navProfiles">
         <div class="page-head">
           <div class="page-head-copy">
-            <h1 class="page-title">Resume &amp; tracks</h1>
-            <p class="page-sub">Manage up to 5 local skill tracks with independent experience caps</p>
+            <h1 class="page-title">Resume slots</h1>
+            <p class="page-sub">Keep up to 5 tailored resumes for different target roles — switching slots surfaces matching roles everywhere</p>
           </div>
           <div class="head-btns">
-            <button type="button" class="u-btn u-btn--black u-btn--sm" id="newProfileBtn">+ New track</button>
+            <button type="button" class="u-btn u-btn--black u-btn--sm" id="newProfileBtn">+ Add resume slot</button>
           </div>
         </div>
 
         <div class="filter-bar">
-          <div class="pill-group" id="profileTabs" role="tablist" aria-label="Career tracks"></div>
+          <div class="pill-group" id="profileTabs" role="tablist" aria-label="Resume slots"></div>
         </div>
 
         <div class="resume-split">
           <div class="white-surface">
-            <!-- Track details -->
+            <!-- Resume slot details & target roles -->
             <section class="surface-section">
               <div class="section-row">
                 <div>
-                  <h2 class="sec-title">Track details</h2>
-                  <p class="sec-sub">Switch tracks anytime in the top bar or directly on Ashby boards.</p>
+                  <h2 class="sec-title">Resume slot &amp; target roles</h2>
+                  <p class="sec-sub">Switch resume slots anytime in the top bar or directly on Ashby boards.</p>
                 </div>
                 <div class="btn-inline">
                   <button type="button" class="u-btn u-btn--gray u-btn--sm" id="duplicateProfileBtn">Duplicate</button>
@@ -275,9 +285,27 @@
                 </div>
               </div>
               <div class="form-row">
-                <label for="profileNameInput" class="form-label">Name</label>
-                <input type="text" id="profileNameInput" class="u-input u-input--short" maxlength="32" placeholder="e.g., Backend &amp; Infra">
+                <label for="profileNameInput" class="form-label">Slot name</label>
+                <input type="text" id="profileNameInput" class="u-input u-input--short" maxlength="32" placeholder="e.g., Applied AI Resume">
                 <button type="button" class="u-btn u-btn--gray u-btn--sm" id="saveProfileNameBtn">Rename</button>
+                <span class="slot-resume-badge is-hidden" id="slotResumeLabel"></span>
+              </div>
+
+              <div class="tag-group target-roles-group">
+                <div class="block-head">
+                  <span class="block-label">Target role titles</span>
+                  <span class="block-hint" id="savedTargetRolesCount">0</span>
+                </div>
+                <div class="chip-wrap" id="savedTargetRolesList" role="list"></div>
+                <p class="empty-inline is-hidden" id="emptyTargetRolesCopy">Optional — pick target roles below so this resume slot boosts &amp; filters matching job titles.</p>
+                <div class="form-row">
+                  <input type="text" class="u-input" id="addTargetRoleInput" maxlength="48" placeholder="Add target role (e.g., Frontend, Applied AI, Product Manager)">
+                  <button type="button" class="u-btn u-btn--gray u-btn--sm" id="addTargetRoleBtn">+ Add</button>
+                </div>
+                <div class="quick-row" id="quickTargetRolesWrap">
+                  <span class="block-hint">Roles:</span>
+                  <div class="quick-list" id="quickTargetRolesList"></div>
+                </div>
               </div>
             </section>
 
@@ -286,7 +314,7 @@
               <div class="section-row">
                 <div>
                   <h2 class="sec-title" id="importHeading">Import from resume</h2>
-                  <p class="sec-sub" id="importLeadCopy">Extract skills locally in memory, review every tag, then discard raw text immediately.</p>
+                  <p class="sec-sub" id="importLeadCopy">Extract skills and target roles locally in memory, review every tag, then discard raw text immediately.</p>
                 </div>
                 <div class="btn-inline">
                   <button type="button" class="u-btn u-btn--gray u-btn--sm is-hidden" id="toggleImportBtn">Re-import</button>
@@ -327,6 +355,14 @@
                   <span class="block-hint">Raw text discarded on save</span>
                 </div>
 
+                <div class="tag-group is-hidden" id="draftRolesGroup">
+                  <div class="block-head">
+                    <span class="block-label">Suggested target roles</span>
+                    <span class="block-hint" id="draftRolesCount">0</span>
+                  </div>
+                  <div class="chip-wrap" id="draftRolesList" role="list"></div>
+                </div>
+
                 <div class="tag-group">
                   <div class="block-head">
                     <span class="block-label">Skills &amp; tools</span>
@@ -359,7 +395,7 @@
                 </div>
 
                 <div class="btn-inline">
-                  <button type="button" class="u-btn u-btn--black u-btn--sm" id="applyDraftBtn">Save to track</button>
+                  <button type="button" class="u-btn u-btn--black u-btn--sm" id="applyDraftBtn">Save to resume slot</button>
                   <button type="button" class="u-btn u-btn--outline u-btn--sm" id="discardDraftBtn">Discard</button>
                 </div>
               </div>

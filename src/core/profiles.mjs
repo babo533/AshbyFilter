@@ -1,9 +1,9 @@
-import { normalizeProfile } from './skills.mjs';
+import { matchRoleTargets, normalizeProfile } from './skills.mjs';
 
 export const MAX_PROFILES = 5;
 export const MAX_TRIAGE_ITEMS = 400;
 export const MAX_INDEX_BOARDS = 10;
-export const MAX_INDEX_ROLES_PER_BOARD = 25;
+export const MAX_INDEX_ROLES_PER_BOARD = 100;
 
 export const STORAGE_KEYS = {
   profiles: 'ashbyFilterProfiles',
@@ -22,6 +22,13 @@ function sanitizeProfileName(raw, fallback = 'Main Profile') {
   if (typeof raw !== 'string') return fallback;
   const cleaned = raw.replace(/\s+/g, ' ').trim().slice(0, 32);
   return cleaned || fallback;
+}
+
+function sanitizeResumeLabel(raw) {
+  if (typeof raw !== 'string') return null;
+  const base = raw.split(/[\\/]/).pop() || '';
+  const cleaned = base.replace(/\s+/g, ' ').trim().slice(0, 48);
+  return cleaned || null;
 }
 
 export function clampMaxYears(raw) {
@@ -62,6 +69,8 @@ export function normalizeProfileEntry(raw, fallbackName = 'Main Profile', fallba
     professionalYears: core.professionalYears,
     skills: core.skills,
     projectTags: core.projectTags,
+    targetRoles: core.targetRoles,
+    resumeLabel: sanitizeResumeLabel(src.resumeLabel),
     updatedAt: core.updatedAt,
   };
 }
@@ -74,7 +83,7 @@ export function normalizeProfilesState(rawState, legacyProfile = null, legacyMax
     for (let i = 0; i < rawState.profiles.length && list.length < MAX_PROFILES; i++) {
       const entry = normalizeProfileEntry(
         rawState.profiles[i],
-        i === 0 ? 'Main Profile' : `Track ${i + 1}`,
+        i === 0 ? 'Main Profile' : `Resume ${i + 1}`,
         i === 0 ? 'default' : `track-${i + 1}`,
       );
       if (seenIds.has(entry.id)) {
@@ -88,6 +97,7 @@ export function normalizeProfilesState(rawState, legacyProfile = null, legacyMax
     const hasLegacy =
       legacyNormalized.skills.length > 0 ||
       legacyNormalized.projectTags.length > 0 ||
+      legacyNormalized.targetRoles.length > 0 ||
       legacyMaxYears !== null && legacyMaxYears !== undefined;
     list.push(
       normalizeProfileEntry(
@@ -98,6 +108,7 @@ export function normalizeProfilesState(rawState, legacyProfile = null, legacyMax
           professionalYears: legacyNormalized.professionalYears,
           skills: legacyNormalized.skills,
           projectTags: legacyNormalized.projectTags,
+          targetRoles: legacyNormalized.targetRoles,
           updatedAt: hasLegacy ? legacyNormalized.updatedAt || new Date().toISOString() : null,
         },
         'Main Profile',
@@ -127,14 +138,17 @@ export function summarizeProfileEntry(profile) {
   const distinct = new Set();
   for (const s of profile.skills) distinct.add(s.toLowerCase());
   for (const p of profile.projectTags) distinct.add(p.toLowerCase());
+  const targetRoles = Array.isArray(profile.targetRoles) ? profile.targetRoles : [];
   return {
     id: profile.id,
     name: profile.name,
     maxYears: profile.maxYears,
-    hasProfile: distinct.size > 0,
+    hasProfile: distinct.size > 0 || targetRoles.length > 0,
     skillCount: profile.skills.length,
     projectCount: profile.projectTags.length,
     totalTags: distinct.size,
+    targetRoles,
+    resumeLabel: profile.resumeLabel ?? null,
   };
 }
 
@@ -149,9 +163,142 @@ export function summarizeProfilesState(profilesState) {
     totalTags: activeSummary.totalTags,
     skillCount: activeSummary.skillCount,
     projectCount: activeSummary.projectCount,
+    targetRoles: activeSummary.targetRoles,
     maxYears: active.maxYears,
     profiles: state.profiles.map(summarizeProfileEntry),
   };
+}
+
+export function scoreProfileFit(profile, job) {
+  const skillSet = new Set((profile.skills || []).map(s => String(s).toLowerCase()));
+  const projectSet = new Set((profile.projectTags || []).map(p => String(p).toLowerCase()));
+  const kws = Array.isArray(job?.jdKeywords)
+    ? job.jdKeywords.map(k => (typeof k === 'string' ? k : k?.name)).filter(Boolean)
+    : [];
+
+  const matchedSkills = [];
+  const matchedProjects = [];
+  const seen = new Set();
+  for (const kw of kws) {
+    const low = kw.toLowerCase();
+    if (seen.has(low)) continue;
+    seen.add(low);
+    if (skillSet.has(low)) matchedSkills.push(kw);
+    else if (projectSet.has(low)) matchedProjects.push(kw);
+  }
+  const score = matchedSkills.length + matchedProjects.length;
+  const jdKeywordCount = kws.length;
+  const jdCoveragePct = jdKeywordCount ? Math.round((score / jdKeywordCount) * 100) : 0;
+
+  const roleCheck = matchRoleTargets(job?.title || '', job?.department || '', profile.targetRoles || []);
+  const exp = job?.experience;
+  const overLimit = Boolean(
+    profile.maxYears !== null &&
+      exp?.filterable &&
+      typeof exp.minimum === 'number' &&
+      exp.minimum > profile.maxYears,
+  );
+  const eligible = !overLimit;
+  const hasAnySignal = score > 0 || roleCheck.roleMatched;
+  const compositeScore = eligible && hasAnySignal
+    ? (roleCheck.roleMatched ? 300 : 0) + score * 100 + jdCoveragePct
+    : 0;
+
+  return {
+    eligible,
+    overLimit,
+    score,
+    jdKeywordCount,
+    jdCoveragePct,
+    roleMatched: roleCheck.roleMatched,
+    matchedRoles: roleCheck.matchedRoles,
+    matchedSkills,
+    matchedProjects,
+    compositeScore,
+  };
+}
+
+export function findBestProfileForJob(profilesState, job) {
+  const state = normalizeProfilesState(profilesState);
+  if (state.profiles.length < 2) return null;
+  const active = getActiveProfile(state);
+  const activeFit = scoreProfileFit(active, job);
+
+  let bestAlt = null;
+  for (const candidate of state.profiles) {
+    if (candidate.id === active.id) continue;
+    const hasConfigured =
+      candidate.skills.length > 0 ||
+      candidate.projectTags.length > 0 ||
+      (candidate.targetRoles?.length ?? 0) > 0;
+    if (!hasConfigured) continue;
+    const fit = scoreProfileFit(candidate, job);
+    if (!fit.eligible || fit.compositeScore === 0) continue;
+
+    const clearlyBetter =
+      (!activeFit.eligible && fit.eligible && (fit.score >= 2 || fit.roleMatched)) ||
+      (fit.roleMatched && !activeFit.roleMatched && fit.score >= activeFit.score) ||
+      (fit.score >= activeFit.score + 2 && fit.compositeScore >= activeFit.compositeScore + 150);
+
+    if (clearlyBetter && (!bestAlt || fit.compositeScore > bestAlt.compositeScore)) {
+      bestAlt = {
+        profileId: candidate.id,
+        profileName: candidate.name,
+        score: fit.score,
+        jdKeywordCount: fit.jdKeywordCount,
+        jdCoveragePct: fit.jdCoveragePct,
+        roleMatched: fit.roleMatched,
+        matchedRoles: fit.matchedRoles,
+        compositeScore: fit.compositeScore,
+      };
+    }
+  }
+  return bestAlt;
+}
+
+export function selectIndexedRolesForProfiles(jobs, profilesState, maxRoles = MAX_INDEX_ROLES_PER_BOARD) {
+  if (!Array.isArray(jobs) || !jobs.length) return [];
+  const state = normalizeProfilesState(profilesState);
+  const configured = state.profiles.filter(
+    p => p.skills.length > 0 || p.projectTags.length > 0 || (p.targetRoles?.length ?? 0) > 0,
+  );
+  const selected = [];
+  const seenIds = new Set();
+
+  const pushJob = job => {
+    if (!job || seenIds.has(job.id) || selected.length >= maxRoles) return false;
+    seenIds.add(job.id);
+    selected.push(job);
+    return true;
+  };
+
+  if (configured.length > 0) {
+    const perSlotQuota = Math.max(18, Math.floor(maxRoles / configured.length));
+    for (const slot of configured) {
+      const ranked = jobs
+        .map(job => ({ job, fit: scoreProfileFit(slot, job) }))
+        .filter(item => item.fit.compositeScore > 0)
+        .sort((a, b) => b.fit.compositeScore - a.fit.compositeScore || a.job.title.localeCompare(b.job.title));
+      let taken = 0;
+      for (const item of ranked) {
+        if (taken >= perSlotQuota || selected.length >= maxRoles) break;
+        if (pushJob(item.job)) taken++;
+      }
+    }
+  }
+
+  // Fill remaining slots with keyword-rich diverse roles across departments
+  if (selected.length < maxRoles) {
+    const fallback = [...jobs].sort(
+      (a, b) => (b.jdKeywords?.length ?? 0) - (a.jdKeywords?.length ?? 0) || a.title.localeCompare(b.title),
+    );
+    for (const job of fallback) {
+      if (selected.length >= maxRoles) break;
+      pushJob(job);
+    }
+  }
+
+  return selected;
 }
 
 export function jobTriageKey(board, jobId) {
