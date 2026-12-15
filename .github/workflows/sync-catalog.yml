@@ -1,0 +1,96 @@
+name: Sync Ashby Public Job Catalog
+
+on:
+  schedule:
+    # Refresh live postings every 12 hours (full Common Crawl discovery runs on Sundays at 06:00 UTC)
+    - cron: '0 6,18 * * *'
+  workflow_dispatch:
+    inputs:
+      run_discovery:
+        description: 'Run full Common Crawl + Wayback company discovery before indexing'
+        required: false
+        default: true
+        type: boolean
+      max_verify:
+        description: 'Max candidate Ashby slugs to verify during discovery'
+        required: false
+        default: '4000'
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-catalog
+  cancel-in-progress: true
+
+jobs:
+  build-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Decide whether to run full web discovery
+        id: mode
+        run: |
+          DAY_OF_WEEK=$(date -u +%u)
+          HOUR=$(date -u +%H)
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.run_discovery }}" == "true" ]]; then
+            echo "discover=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$DAY_OF_WEEK" == "7" && "$HOUR" == "06" ]]; then
+            echo "discover=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "discover=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore cached board registry
+        uses: actions/cache@v4
+        with:
+          path: data/ashby-boards.json
+          key: ashby-boards-v1-${{ github.run_id }}
+          restore-keys: |
+            ashby-boards-v1-
+
+      - name: Discover & verify Ashby companies (Common Crawl + Wayback + Ashby API)
+        if: steps.mode.outputs.discover == 'true' || hashFiles('data/ashby-boards.json') == ''
+        run: |
+          node scripts/discover-ashby-boards.mjs \
+            --concurrency 12 \
+            --max-indexes 2 \
+            --max-pages 10 \
+            --max-verify "${{ inputs.max_verify || '4000' }}" \
+            --out data/ashby-boards.json
+
+      - name: Pre-index all verified Ashby boards into sharded static JSON
+        run: |
+          node scripts/build-catalog.mjs \
+            --registry data/ashby-boards.json \
+            --out-dir docs/catalog \
+            --concurrency 12
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static catalog artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy-catalog:
+    needs: build-catalog
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy static catalog to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

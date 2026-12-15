@@ -1922,5 +1922,27 @@ body {
   border-color: var(--black);
 }
 
+.scan-divider {
+  border: 0;
+  border-top: 1px solid var(--gray-200);
+  margin: 4px 0;
+}
+
+.card-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.load-more-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 0 12px;
+}
+
+
 
 

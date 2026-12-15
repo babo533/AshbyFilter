@@ -69,10 +69,24 @@
         <div class="scan-panel is-hidden" id="scanPanel">
           <div class="scan-panel-head">
             <div>
-              <h2 class="sec-title">Scan live Ashby companies</h2>
-              <p class="sec-sub">Ashby’s public API is per-company — scan our 67-company directory (~5,500+ live roles), pick a sector, or add any jobs.ashbyhq.com company below.</p>
+              <h2 class="sec-title">Full Ashby catalog (IndexedDB)</h2>
+              <p class="sec-sub" id="catalogSyncMeta">Sync pre-indexed roles across thousands of verified Ashby companies into local IndexedDB — 100% private, zero resume upload.</p>
             </div>
-            <button type="button" class="u-btn u-btn--black u-btn--sm" id="scanTopBoardsBtn">Scan all 67 companies</button>
+            <button type="button" class="u-btn u-btn--black u-btn--sm" id="syncCatalogBtn">Sync full catalog</button>
+          </div>
+          <div class="form-row">
+            <input type="url" id="catalogUrlInput" class="u-input" maxlength="160" placeholder="Catalog feed URL (default: GitHub Pages catalog, or http://localhost:4173)">
+            <button type="button" class="u-btn u-btn--gray u-btn--sm" id="syncCatalogUrlBtn">Sync URL</button>
+          </div>
+
+          <hr class="scan-divider">
+
+          <div class="scan-panel-head">
+            <div>
+              <h2 class="sec-title">Live direct scanner</h2>
+              <p class="sec-sub">Fetch fresh postings directly from Ashby’s public API for all 67 featured companies, a specific sector, or any custom slug.</p>
+            </div>
+            <button type="button" class="u-btn u-btn--gray u-btn--sm" id="scanTopBoardsBtn">Scan all 67 companies</button>
           </div>
           <div class="quick-row">
             <span class="block-hint">By sector:</span>
@@ -136,7 +150,13 @@
 
         <div class="marketplace-split" id="matchesTableWrap">
           <!-- Left: Airbnb-style 2-Column Visual Listing Cards with Heart Save -->
-          <div class="card-grid" id="crossBoardList" role="listbox" aria-label="Matching roles"></div>
+          <div class="card-col">
+            <div class="card-grid" id="crossBoardList" role="listbox" aria-label="Matching roles"></div>
+            <div class="load-more-row is-hidden" id="matchesLoadMoreWrap">
+              <span class="block-hint" id="matchesLoadMoreLabel"></span>
+              <button type="button" class="u-btn u-btn--gray u-btn--sm" id="matchesLoadMoreBtn">Show more roles</button>
+            </div>
+          </div>
 
           <!-- Right: Airbnb-style Elevated Sticky Booking/Action Card -->
           <aside class="action-sheet" id="matchesInspector" aria-label="Selected role details">
@@ -656,6 +676,7 @@
                 <div class="kv-row"><span>Your tracks &amp; skills</span><strong id="bytesProfiles">0 B</strong></div>
                 <div class="kv-row"><span>Shortlist &amp; personal notes</span><strong id="bytesTriage">0 B</strong></div>
                 <div class="kv-row"><span>Visited company roles</span><strong id="bytesIndex">0 B</strong></div>
+                <div class="kv-row"><span>Full catalog cache (IndexedDB)</span><strong id="bytesCatalog">0 B</strong></div>
                 <div class="kv-row"><span>Skill demand insights</span><strong id="bytesTrends">0 B</strong></div>
               </div>
 

@@ -4,6 +4,12 @@ import {
   ASHBY_SECTORS,
 } from './core/boards.mjs';
 import {
+  DEFAULT_CATALOG_FEED_URLS,
+  normalizeCatalogEndpoint,
+  syncStaticCatalogFeed,
+} from './core/catalog.mjs';
+import { createCatalogStore } from './core/idb.mjs';
+import {
   MAX_PROFILES,
   STORAGE_KEYS,
   clampMaxYears,
@@ -30,6 +36,9 @@ import {
 import { MAX_PDF_BYTES, MAX_PDF_PAGES, extractTextFromPdf } from './core/pdf.mjs';
 
 const STUDIO_TAB_KEY = 'ashbyFilterStudioTab';
+const CATALOG_URL_KEY = 'ashbyFilterCatalogFeedUrl';
+const DEFAULT_RENDER_LIMIT = 120;
+const catalogStore = createCatalogStore();
 const CANONICAL_BY_KEY = new Map(SKILL_CATALOG.map(s => [s.name.toLowerCase(), s.name]));
 
 const KNOWN_BOARDS = {
@@ -423,6 +432,10 @@ const state = {
   triage: {},
   trends: null,
   boardIndex: null,
+  catalogRoles: [],
+  catalogMeta: null,
+  catalogBytes: 0,
+  catalogFeedUrl: '',
   draft: null,
   activeView: 'profiles',
   triageTab: 'saved',
@@ -432,6 +445,7 @@ const state = {
   matchesRespectYoe: true,
   matchesRespectLocation: true,
   matchesTargetRolesOnly: false,
+  matchesRenderLimit: DEFAULT_RENDER_LIMIT,
   selectedMatchKey: null,
   selectedTriageKey: null,
   visibleMatches: [],
@@ -459,6 +473,10 @@ const el = {
   topbarYoeLabel: document.getElementById('topbarYoeLabel'),
   scanBoardsToggleBtn: document.getElementById('scanBoardsToggleBtn'),
   scanPanel: document.getElementById('scanPanel'),
+  syncCatalogBtn: document.getElementById('syncCatalogBtn'),
+  catalogSyncMeta: document.getElementById('catalogSyncMeta'),
+  catalogUrlInput: document.getElementById('catalogUrlInput'),
+  syncCatalogUrlBtn: document.getElementById('syncCatalogUrlBtn'),
   scanTopBoardsBtn: document.getElementById('scanTopBoardsBtn'),
   scanCustomBoardInput: document.getElementById('scanCustomBoardInput'),
   scanCustomBoardBtn: document.getElementById('scanCustomBoardBtn'),
@@ -481,6 +499,9 @@ const el = {
   matchesEmptyCopy: document.getElementById('matchesEmptyCopy'),
   matchesTableWrap: document.getElementById('matchesTableWrap'),
   crossBoardList: document.getElementById('crossBoardList'),
+  matchesLoadMoreWrap: document.getElementById('matchesLoadMoreWrap'),
+  matchesLoadMoreLabel: document.getElementById('matchesLoadMoreLabel'),
+  matchesLoadMoreBtn: document.getElementById('matchesLoadMoreBtn'),
   matchesInspectorEmpty: document.getElementById('matchesInspectorEmpty'),
   matchesInspectorContent: document.getElementById('matchesInspectorContent'),
   inspCompanyBadge: document.getElementById('inspCompanyBadge'),
@@ -634,6 +655,7 @@ const el = {
   bytesProfiles: document.getElementById('bytesProfiles'),
   bytesTriage: document.getElementById('bytesTriage'),
   bytesIndex: document.getElementById('bytesIndex'),
+  bytesCatalog: document.getElementById('bytesCatalog'),
   bytesTrends: document.getElementById('bytesTrends'),
   clearCacheBtn: document.getElementById('clearCacheBtn'),
   resetBtn: document.getElementById('resetBtn'),
@@ -901,6 +923,58 @@ function formatRoleYoe(exp) {
   return exp.kind === 'preferred' ? `${range} yrs pref.` : `${range} yrs`;
 }
 
+function getMergedBoardsMap() {
+  const merged = new Map();
+
+  // 1. Seed with full pre-indexed catalog roles cached in IndexedDB
+  if (Array.isArray(state.catalogRoles) && state.catalogRoles.length > 0) {
+    for (const role of state.catalogRoles) {
+      if (!role || !role.boardKey || !role.id) continue;
+      let entry = merged.get(role.boardKey);
+      if (!entry) {
+        entry = {
+          board: role.board || role.boardKey,
+          boardKey: role.boardKey,
+          roleById: new Map(),
+        };
+        merged.set(role.boardKey, entry);
+      }
+      entry.roleById.set(role.id, role);
+    }
+  }
+
+  // 2. Overlay live browser-scanned / visited boards (live roles win on duplicate jobId)
+  const liveBoards =
+    state.boardIndex?.boards && typeof state.boardIndex.boards === 'object' ? state.boardIndex.boards : {};
+  for (const b of Object.values(liveBoards)) {
+    if (!b || !b.boardKey || !Array.isArray(b.roles)) continue;
+    let entry = merged.get(b.boardKey);
+    if (!entry) {
+      entry = {
+        board: b.board || b.boardKey,
+        boardKey: b.boardKey,
+        roleById: new Map(),
+      };
+      merged.set(b.boardKey, entry);
+    } else if (b.board) {
+      entry.board = b.board;
+    }
+    for (const role of b.roles) {
+      if (role && role.id) entry.roleById.set(role.id, role);
+    }
+  }
+
+  const out = {};
+  for (const [boardKey, entry] of merged.entries()) {
+    out[boardKey] = {
+      board: entry.board,
+      boardKey,
+      roles: [...entry.roleById.values()],
+    };
+  }
+  return out;
+}
+
 function computeCrossBoardMatches() {
   const profile = activeProfile();
   const skillSet = new Set(profile.skills.map(s => s.toLowerCase()));
@@ -911,8 +985,7 @@ function computeCrossBoardMatches() {
   const hasLocPrefs = preferredLocations.length > 0 || workMode !== 'any';
   const hasTags = skillSet.size + projectSet.size > 0;
   const hasTargetRoles = targetRoles.length > 0;
-  const boardsObj =
-    state.boardIndex?.boards && typeof state.boardIndex.boards === 'object' ? state.boardIndex.boards : {};
+  const boardsObj = getMergedBoardsMap();
 
   const rows = [];
   for (const boardEntry of Object.values(boardsObj)) {
@@ -1236,19 +1309,35 @@ function buildListingCard({
 }
 
 function findCachedBoardRole(board, jobId) {
-  const boardsObj = state.boardIndex?.boards;
-  if (!boardsObj || typeof boardsObj !== 'object') return null;
   const targetBoardKey = String(board || '').toLowerCase();
   const targetJobId = String(jobId || '').toLowerCase();
   if (!targetBoardKey || !targetJobId) return null;
 
-  const boardEntry =
-    boardsObj[targetBoardKey] ||
-    Object.values(boardsObj).find(
-      b => b && String(b.boardKey || b.board || '').toLowerCase() === targetBoardKey,
+  const boardsObj = state.boardIndex?.boards;
+  if (boardsObj && typeof boardsObj === 'object') {
+    const boardEntry =
+      boardsObj[targetBoardKey] ||
+      Object.values(boardsObj).find(
+        b => b && String(b.boardKey || b.board || '').toLowerCase() === targetBoardKey,
+      );
+    if (boardEntry && Array.isArray(boardEntry.roles)) {
+      const hit = boardEntry.roles.find(r => String(r?.id || '').toLowerCase() === targetJobId);
+      if (hit) return hit;
+    }
+  }
+
+  if (Array.isArray(state.catalogRoles) && state.catalogRoles.length > 0) {
+    return (
+      state.catalogRoles.find(
+        r =>
+          r &&
+          String(r.id || '').toLowerCase() === targetJobId &&
+          (String(r.boardKey || '').toLowerCase() === targetBoardKey ||
+            String(r.board || '').toLowerCase() === targetBoardKey),
+      ) || null
     );
-  if (!boardEntry || !Array.isArray(boardEntry.roles)) return null;
-  return boardEntry.roles.find(r => String(r?.id || '').toLowerCase() === targetJobId) || null;
+  }
+  return null;
 }
 
 function scoreRoleKeywords(jdKeywords, profile = activeProfile()) {
@@ -1489,7 +1578,17 @@ function renderCrossBoardView(allRows) {
     el.matchesLocationSelect.value = state.matchesLocationFilter;
   }
 
-  const boardsObj = state.boardIndex?.boards || {};
+  if (el.catalogSyncMeta) {
+    if (state.catalogMeta && state.catalogRoles.length > 0) {
+      const stamp = String(state.catalogMeta.generatedAt || state.catalogMeta.syncedAt || '').slice(0, 10);
+      el.catalogSyncMeta.textContent = `Cached in IndexedDB: ${Number(state.catalogMeta.totalBoards || 0).toLocaleString()} companies · ${state.catalogRoles.length.toLocaleString()} pre-indexed roles${stamp ? ` · updated ${stamp}` : ''}.`;
+    } else {
+      el.catalogSyncMeta.textContent =
+        'Sync pre-indexed roles across thousands of verified Ashby companies into local IndexedDB — 100% private, zero resume upload.';
+    }
+  }
+
+  const boardsObj = getMergedBoardsMap();
   const boardList = Object.values(boardsObj);
 
   if (
@@ -1529,6 +1628,7 @@ function renderCrossBoardView(allRows) {
   allBtn.textContent = useBoardDropdown ? `All (${boardList.length})` : 'All';
   allBtn.addEventListener('click', () => {
     state.matchesBoardFilter = 'all';
+    state.matchesRenderLimit = DEFAULT_RENDER_LIMIT;
     renderCrossBoardView(allRows);
   });
   el.matchesBoardPills.appendChild(allBtn);
@@ -1540,6 +1640,7 @@ function renderCrossBoardView(allRows) {
     btn.textContent = formatBoardName(b.board);
     btn.addEventListener('click', () => {
       state.matchesBoardFilter = b.boardKey;
+      state.matchesRenderLimit = DEFAULT_RENDER_LIMIT;
       renderCrossBoardView(allRows);
     });
     el.matchesBoardPills.appendChild(btn);
@@ -1551,7 +1652,7 @@ function renderCrossBoardView(allRows) {
       el.matchesBoardSelect.replaceChildren();
       const allOpt = document.createElement('option');
       allOpt.value = 'all';
-      allOpt.textContent = `All companies (${boardList.length})`;
+      allOpt.textContent = `All companies (${boardList.length.toLocaleString()})`;
       el.matchesBoardSelect.appendChild(allOpt);
       const alphaBoards = [...boardList].sort((a, b) =>
         formatBoardName(a.board).localeCompare(formatBoardName(b.board)),
@@ -1579,10 +1680,11 @@ function renderCrossBoardView(allRows) {
   state.visibleMatches = filtered;
 
   el.matchesSummaryText.textContent = boardList.length
-    ? `${filtered.length} ${filtered.length === 1 ? 'role' : 'roles'} across ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}`
-    : 'Scan all 67 Ashby companies or browse any jobs.ashbyhq.com page to populate matching roles';
+    ? `${filtered.length.toLocaleString()} ${filtered.length === 1 ? 'role' : 'roles'} across ${boardList.length.toLocaleString()} ${boardList.length === 1 ? 'company' : 'companies'}`
+    : 'Sync the full Ashby catalog, scan 67 companies, or browse any jobs.ashbyhq.com page';
 
   el.crossBoardList.replaceChildren();
+  if (el.matchesLoadMoreWrap) el.matchesLoadMoreWrap.classList.add('is-hidden');
   if (!filtered.length) {
     state.selectedMatchKey = null;
     el.matchesTableWrap.classList.add('is-hidden');
@@ -1609,11 +1711,11 @@ function renderCrossBoardView(allRows) {
         activeHints.push('"Target roles only"');
       }
       const hintPrefix = activeHints.length ? activeHints.join(' + ') : 'Your current filters';
-      el.matchesEmptyCopy.textContent = `${hintPrefix} filtered out roles across ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}. Try loosening a filter above or scanning more companies.`;
+      el.matchesEmptyCopy.textContent = `${hintPrefix} filtered out roles across ${boardList.length.toLocaleString()} ${boardList.length === 1 ? 'company' : 'companies'}. Try loosening a filter above or syncing more companies.`;
     } else {
       el.matchesEmptyTitle.textContent = 'Ready to find matching roles';
       el.matchesEmptyCopy.textContent =
-        'Scan all 67 verified Ashby companies (~5,500+ live roles) right here in one click, or visit any jobs.ashbyhq.com page to index more companies automatically.';
+        'Sync the pre-indexed Ashby catalog into local IndexedDB, scan all 67 featured companies in one click, or visit any jobs.ashbyhq.com page.';
     }
     renderMatchesInspector(null);
     return;
@@ -1622,12 +1724,13 @@ function renderCrossBoardView(allRows) {
   el.matchesEmptyCard.classList.add('is-hidden');
   el.matchesTableWrap.classList.remove('is-hidden');
 
-  if (!state.selectedMatchKey || !filtered.some(r => r.triageKey === state.selectedMatchKey)) {
-    state.selectedMatchKey = filtered[0].triageKey;
+  const renderedSlice = filtered.slice(0, state.matchesRenderLimit);
+  if (!state.selectedMatchKey || !renderedSlice.some(r => r.triageKey === state.selectedMatchKey)) {
+    state.selectedMatchKey = renderedSlice[0].triageKey;
   }
 
   let selectedRow = null;
-  for (const row of filtered) {
+  for (const row of renderedSlice) {
     const isSelected = row.triageKey === state.selectedMatchKey;
     if (isSelected) selectedRow = row;
 
@@ -1660,7 +1763,14 @@ function renderCrossBoardView(allRows) {
     el.crossBoardList.appendChild(card);
   }
 
-  renderMatchesInspector(selectedRow || filtered[0]);
+  if (el.matchesLoadMoreWrap && filtered.length > renderedSlice.length) {
+    el.matchesLoadMoreWrap.classList.remove('is-hidden');
+    if (el.matchesLoadMoreLabel) {
+      el.matchesLoadMoreLabel.textContent = `Showing ${renderedSlice.length.toLocaleString()} of ${filtered.length.toLocaleString()} matching roles`;
+    }
+  }
+
+  renderMatchesInspector(selectedRow || renderedSlice[0]);
 }
 
 function advanceSelectedTriageKey(currentKey) {
@@ -2252,17 +2362,20 @@ function renderTrendsView() {
 }
 
 function formatBytes(n) {
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${n} B`;
 }
 
 function renderPrivacyView() {
   const { bProfiles, bTriage, bIndex, bTrends, total } = computeStorageFootprint();
+  const bCatalog = state.catalogBytes || 0;
   el.bytesProfiles.textContent = formatBytes(bProfiles);
   el.bytesTriage.textContent = formatBytes(bTriage);
   el.bytesIndex.textContent = formatBytes(bIndex);
+  if (el.bytesCatalog) el.bytesCatalog.textContent = formatBytes(bCatalog);
   el.bytesTrends.textContent = formatBytes(bTrends);
-  el.storageTotalLabel.textContent = formatBytes(total);
+  el.storageTotalLabel.textContent = formatBytes(total + bCatalog);
 }
 
 function renderAll() {
@@ -2575,6 +2688,128 @@ function wireEvents() {
     }
   }
 
+  // Full Ashby Catalog Sync into IndexedDB (Option 1 static feed -> Option 2 API bridge)
+  let isSyncingCatalog = false;
+  async function runCatalogSync(explicitUrl = '') {
+    if (isSyncingCatalog) return;
+    isSyncingCatalog = true;
+    const origLabel = el.syncCatalogBtn?.textContent || 'Sync full catalog';
+    if (el.syncCatalogBtn) {
+      el.syncCatalogBtn.disabled = true;
+      el.syncCatalogBtn.textContent = 'Syncing…';
+    }
+    if (el.syncCatalogUrlBtn) el.syncCatalogUrlBtn.disabled = true;
+
+    const candidates = [];
+    const cleanExplicit = normalizeCatalogEndpoint(explicitUrl);
+    if (explicitUrl.trim() && !cleanExplicit) {
+      showScanNotice('warn', 'Enter a valid https:// catalog URL (or http://localhost:<port> for local dev).');
+      isSyncingCatalog = false;
+      if (el.syncCatalogBtn) {
+        el.syncCatalogBtn.disabled = false;
+        el.syncCatalogBtn.textContent = origLabel;
+      }
+      if (el.syncCatalogUrlBtn) el.syncCatalogUrlBtn.disabled = false;
+      return;
+    }
+
+    if (cleanExplicit) {
+      candidates.push(cleanExplicit);
+    } else {
+      if (state.catalogFeedUrl) candidates.push(state.catalogFeedUrl);
+      for (const def of DEFAULT_CATALOG_FEED_URLS) {
+        if (!candidates.includes(def)) candidates.push(def);
+      }
+    }
+
+    let syncedResult = null;
+    let lastErr = '';
+    try {
+      for (const feedBaseUrl of candidates) {
+        showScanNotice('ok', `Connecting to catalog feed at ${feedBaseUrl}…`);
+        try {
+          const res = await syncStaticCatalogFeed({
+            feedBaseUrl,
+            store: catalogStore,
+            onProgress: prog => {
+              if (prog.phase === 'shard') {
+                showScanNotice(
+                  'ok',
+                  `Syncing ${prog.shardLabel} (${prog.completed + 1}/${prog.total}) · ${prog.totalRolesLoaded.toLocaleString()} roles cached…`,
+                );
+              }
+            },
+          });
+          if (res?.ok) {
+            syncedResult = { ...res, feedBaseUrl };
+            break;
+          }
+        } catch (err) {
+          lastErr = err?.message || 'Feed unreachable';
+        }
+      }
+
+      if (syncedResult) {
+        const [roles, meta, stats] = await Promise.all([
+          catalogStore.getAllRoles(),
+          catalogStore.getMeta(),
+          catalogStore.getStats(),
+        ]);
+        state.catalogRoles = roles;
+        state.catalogMeta = meta;
+        state.catalogBytes = stats.approxBytes || 0;
+        state.catalogFeedUrl = syncedResult.feedBaseUrl;
+        state.matchesRenderLimit = DEFAULT_RENDER_LIMIT;
+        if (el.catalogUrlInput) el.catalogUrlInput.value = syncedResult.feedBaseUrl;
+        await chrome.storage.local.set({ [CATALOG_URL_KEY]: syncedResult.feedBaseUrl });
+        showScanNotice(
+          'ok',
+          `Synced ${Number(meta?.totalBoards || 0).toLocaleString()} Ashby companies (${roles.length.toLocaleString()} roles cached in IndexedDB).`,
+        );
+        flashSavedBadge('Catalog synced');
+        renderAll();
+      } else {
+        showScanNotice(
+          'warn',
+          `Could not reach the published catalog feed yet (${lastErr || 'not deployed'}). Enable GitHub Pages on this repo to publish the automatic feed, paste a local http://localhost:4173 catalog URL above, or use "Scan all 67 companies" below.`,
+        );
+      }
+    } finally {
+      isSyncingCatalog = false;
+      if (el.syncCatalogBtn) {
+        el.syncCatalogBtn.disabled = false;
+        el.syncCatalogBtn.textContent = origLabel;
+      }
+      if (el.syncCatalogUrlBtn) el.syncCatalogUrlBtn.disabled = false;
+    }
+  }
+
+  if (el.syncCatalogBtn) {
+    el.syncCatalogBtn.addEventListener('click', () => {
+      const typed = el.catalogUrlInput?.value?.trim() || '';
+      void runCatalogSync(typed);
+    });
+  }
+  if (el.syncCatalogUrlBtn && el.catalogUrlInput) {
+    const submitCatalogUrl = () => {
+      void runCatalogSync(el.catalogUrlInput.value.trim());
+    };
+    el.syncCatalogUrlBtn.addEventListener('click', submitCatalogUrl);
+    el.catalogUrlInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitCatalogUrl();
+      }
+    });
+  }
+
+  if (el.matchesLoadMoreBtn) {
+    el.matchesLoadMoreBtn.addEventListener('click', () => {
+      state.matchesRenderLimit += DEFAULT_RENDER_LIMIT;
+      renderCrossBoardView(computeCrossBoardMatches());
+    });
+  }
+
   if (el.scanSectorList) {
     el.scanSectorList.replaceChildren();
     for (const sectorName of ASHBY_SECTORS) {
@@ -2632,18 +2867,21 @@ function wireEvents() {
   if (el.matchesBoardSelect) {
     el.matchesBoardSelect.addEventListener('change', () => {
       state.matchesBoardFilter = el.matchesBoardSelect.value || 'all';
+      state.matchesRenderLimit = DEFAULT_RENDER_LIMIT;
       renderCrossBoardView(computeCrossBoardMatches());
     });
   }
   if (el.matchesLocationSelect) {
     el.matchesLocationSelect.addEventListener('change', () => {
       state.matchesLocationFilter = el.matchesLocationSelect.value || 'all';
+      state.matchesRenderLimit = DEFAULT_RENDER_LIMIT;
       renderAll();
     });
   }
   if (el.matchesRespectLocation) {
     el.matchesRespectLocation.addEventListener('change', () => {
       state.matchesRespectLocation = el.matchesRespectLocation.checked;
+      state.matchesRenderLimit = DEFAULT_RENDER_LIMIT;
       renderAll();
     });
   }
@@ -2987,11 +3225,15 @@ function wireEvents() {
   el.clearCacheBtn.addEventListener('click', () => {
     state.boardIndex = null;
     state.trends = null;
+    state.catalogRoles = [];
+    state.catalogMeta = null;
+    state.catalogBytes = 0;
     state.selectedMatchKey = null;
     renderAll();
-    void chrome.storage.local
-      .remove([STORAGE_KEYS.boardIndex, STORAGE_KEYS.trends])
-      .then(() => flashSavedBadge('Cache cleared'));
+    void Promise.all([
+      chrome.storage.local.remove([STORAGE_KEYS.boardIndex, STORAGE_KEYS.trends]),
+      catalogStore.clear().catch(() => {}),
+    ]).then(() => flashSavedBadge('Cache cleared'));
   });
 
   el.resetBtn.addEventListener('click', () => {
@@ -3012,17 +3254,22 @@ function wireEvents() {
     state.triage = {};
     state.trends = null;
     state.boardIndex = null;
+    state.catalogRoles = [];
+    state.catalogMeta = null;
+    state.catalogBytes = 0;
+    state.catalogFeedUrl = '';
     state.draft = null;
     state.selectedMatchKey = null;
     state.selectedTriageKey = null;
     state.importExpandedOverride = null;
     el.pasteTextarea.value = '';
     el.fileInput.value = '';
+    if (el.catalogUrlInput) el.catalogUrlInput.value = '';
     clearNotice();
     renderAll();
 
-    void chrome.storage.local
-      .remove([
+    void Promise.all([
+      chrome.storage.local.remove([
         STORAGE_KEYS.profiles,
         STORAGE_KEYS.legacyProfile,
         STORAGE_KEYS.maxYears,
@@ -3031,8 +3278,10 @@ function wireEvents() {
         STORAGE_KEYS.matchedOnly,
         STORAGE_KEYS.triage,
         STORAGE_KEYS.boardIndex,
-      ])
-      .then(() => flashSavedBadge('Reset complete'));
+        CATALOG_URL_KEY,
+      ]),
+      catalogStore.clear().catch(() => {}),
+    ]).then(() => flashSavedBadge('Reset complete'));
   });
 
   el.cancelResetBtn.addEventListener('click', () => {
@@ -3122,14 +3371,22 @@ function wireEvents() {
 }
 
 async function init() {
-  const stored = await chrome.storage.local.get([
-    STORAGE_KEYS.profiles,
-    STORAGE_KEYS.legacyProfile,
-    STORAGE_KEYS.maxYears,
-    STORAGE_KEYS.triage,
-    STORAGE_KEYS.trends,
-    STORAGE_KEYS.boardIndex,
-    STUDIO_TAB_KEY,
+  const [stored, catalogData] = await Promise.all([
+    chrome.storage.local.get([
+      STORAGE_KEYS.profiles,
+      STORAGE_KEYS.legacyProfile,
+      STORAGE_KEYS.maxYears,
+      STORAGE_KEYS.triage,
+      STORAGE_KEYS.trends,
+      STORAGE_KEYS.boardIndex,
+      STUDIO_TAB_KEY,
+      CATALOG_URL_KEY,
+    ]),
+    Promise.all([catalogStore.getAllRoles(), catalogStore.getMeta(), catalogStore.getStats()]).catch(() => [
+      [],
+      null,
+      { approxBytes: 0 },
+    ]),
   ]);
 
   el.syncBadge.textContent = '';
@@ -3142,12 +3399,20 @@ async function init() {
   state.triage = normalizeTriageMap(stored?.[STORAGE_KEYS.triage]);
   state.trends = stored?.[STORAGE_KEYS.trends] ?? null;
   state.boardIndex = stored?.[STORAGE_KEYS.boardIndex] ?? null;
+  state.catalogFeedUrl = normalizeCatalogEndpoint(stored?.[CATALOG_URL_KEY] || '');
+  state.catalogRoles = Array.isArray(catalogData[0]) ? catalogData[0] : [];
+  state.catalogMeta = catalogData[1] ?? null;
+  state.catalogBytes = catalogData[2]?.approxBytes || 0;
+  if (el.catalogUrlInput && state.catalogFeedUrl) {
+    el.catalogUrlInput.value = state.catalogFeedUrl;
+  }
 
   // Decide smart default landing view
   const requestedTab = stored?.[STUDIO_TAB_KEY];
   const hashTab = location.hash.replace(/^#/, '');
   const hasTags = allProfileTagKeys().size > 0;
-  const hasBoardIndex = Object.keys(state.boardIndex?.boards || {}).length > 0;
+  const hasBoardIndex =
+    Object.keys(state.boardIndex?.boards || {}).length > 0 || state.catalogRoles.length > 0;
 
   if (requestedTab?.tab && VALID_VIEWS.has(requestedTab.tab) && Date.now() - (requestedTab.at || 0) < 10_000) {
     setView(requestedTab.tab);
