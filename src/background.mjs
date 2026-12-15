@@ -196,7 +196,7 @@ function scheduleBoardCachePersist(boardDisplay, boardKey, jobs, profilesState =
     .catch(() => {});
 }
 
-function boardExperience(board) {
+function boardExperience(board, { skipPersist = false } = {}) {
   const key = board.toLowerCase();
   const cached = cache.get(key);
   if (cached?.expires > Date.now()) return Promise.resolve(cached.jobs);
@@ -218,7 +218,7 @@ function boardExperience(board) {
       cache.delete(key);
       cache.set(key, { jobs, expires: Date.now() + cacheDuration });
       if (cache.size > maximumBoards) cache.delete(cache.keys().next().value);
-      scheduleBoardCachePersist(board, key, jobs);
+      if (!skipPersist) scheduleBoardCachePersist(board, key, jobs);
       return jobs;
     })
     .finally(() => pending.delete(key));
@@ -258,7 +258,53 @@ function sanitizeSkillInput(raw) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) {
+  if (sender.id !== chrome.runtime.id) {
+    return;
+  }
+
+  if (message?.type === 'ashbyfilter:scan-boards') {
+    const rawList = Array.isArray(message.boards) ? message.boards : [];
+    const boards = rawList
+      .map(s => String(s || '').trim().replace(/^https?:\/\/jobs\.ashbyhq\.com\//i, '').replace(/\/.*$/, ''))
+      .filter(s => /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(s))
+      .slice(0, MAX_INDEX_BOARDS);
+
+    if (!boards.length) {
+      respond({ ok: false, error: 'No valid Ashby board slugs provided.' });
+      return;
+    }
+
+    loadProfilesState()
+      .then(async profilesState => {
+        const succeeded = [];
+        const failed = [];
+        let totalJobs = 0;
+
+        await Promise.all(
+          boards.map(async slug => {
+            try {
+              const jobs = await boardExperience(slug, { skipPersist: true });
+              if (jobs.length > 0) {
+                scheduleBoardCachePersist(slug, slug.toLowerCase(), jobs, profilesState);
+                succeeded.push({ board: slug, jobs: jobs.length });
+                totalJobs += jobs.length;
+              } else {
+                failed.push({ board: slug, reason: 'No public listed roles' });
+              }
+            } catch {
+              failed.push({ board: slug, reason: 'Board not found or unavailable' });
+            }
+          }),
+        );
+
+        await storageWriteChain;
+        respond({ ok: succeeded.length > 0, succeeded, failed, totalJobs });
+      })
+      .catch(() => respond({ ok: false, error: 'Scan failed.' }));
+    return true;
+  }
+
+  if (!sender.tab || sender.frameId !== 0) {
     return;
   }
 

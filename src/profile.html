@@ -58,9 +58,31 @@
         <div class="page-head">
           <div class="page-head-copy">
             <h1 class="page-title">Roles for you</h1>
-            <p class="page-sub" id="matchesSummaryText">Browse any Ashby careers page to populate matching roles here</p>
+            <p class="page-sub" id="matchesSummaryText">Scan top Ashby boards or browse any Ashby careers page to see matching roles here</p>
           </div>
-          <span class="status-toast-inline" id="syncBadge" aria-live="polite"></span>
+          <div class="head-btns">
+            <span class="status-toast-inline" id="syncBadge" aria-live="polite"></span>
+            <button type="button" class="u-btn u-btn--black u-btn--sm" id="scanBoardsToggleBtn">+ Scan companies</button>
+          </div>
+        </div>
+
+        <div class="scan-panel is-hidden" id="scanPanel">
+          <div class="scan-panel-head">
+            <div>
+              <h2 class="sec-title">Scan live Ashby boards</h2>
+              <p class="sec-sub">Pulls live public postings directly into your browser — no need to open separate tabs first.</p>
+            </div>
+            <button type="button" class="u-btn u-btn--black u-btn--sm" id="scanTopBoardsBtn">Scan top 8 companies</button>
+          </div>
+          <div class="form-row">
+            <input type="text" id="scanCustomBoardInput" class="u-input" maxlength="80" placeholder="Add any Ashby company slug or URL (e.g., snowflake, harvey, plaid, jobs.ashbyhq.com/linear)">
+            <button type="button" class="u-btn u-btn--gray u-btn--sm" id="scanCustomBoardBtn">Scan company</button>
+          </div>
+          <div class="quick-row">
+            <span class="block-hint">Popular:</span>
+            <div class="quick-list" id="scanPresetList"></div>
+          </div>
+          <div class="u-notice is-hidden" id="scanStatusNotice" role="status" aria-live="polite"></div>
         </div>
 
         <div class="filter-bar">
@@ -86,10 +108,13 @@
         </div>
 
         <div class="empty-box is-hidden" id="matchesEmptyCard">
-          <h2 class="empty-title" id="matchesEmptyTitle">No matching roles yet</h2>
+          <h2 class="empty-title" id="matchesEmptyTitle">Ready to find matching roles</h2>
           <p class="empty-copy" id="matchesEmptyCopy">
-            Visit any public Ashby board and AshbyFilter will automatically rank your top roles here — stored privately on your device.
+            Scan live public Ashby boards right here in one click, or visit any jobs.ashbyhq.com page to rank roles privately on your device.
           </p>
+          <div class="empty-cta-row">
+            <button type="button" class="u-btn u-btn--black" id="emptyScanTopBtn">Scan top 8 Ashby companies</button>
+          </div>
           <div class="empty-links">
             <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">OpenAI ↗</a>
             <a class="u-btn u-btn--gray" href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">Ramp ↗</a>

@@ -457,6 +457,14 @@ const el = {
 
   // View 1: For You (matches)
   topbarYoeLabel: document.getElementById('topbarYoeLabel'),
+  scanBoardsToggleBtn: document.getElementById('scanBoardsToggleBtn'),
+  scanPanel: document.getElementById('scanPanel'),
+  scanTopBoardsBtn: document.getElementById('scanTopBoardsBtn'),
+  scanCustomBoardInput: document.getElementById('scanCustomBoardInput'),
+  scanCustomBoardBtn: document.getElementById('scanCustomBoardBtn'),
+  scanPresetList: document.getElementById('scanPresetList'),
+  scanStatusNotice: document.getElementById('scanStatusNotice'),
+  emptyScanTopBtn: document.getElementById('emptyScanTopBtn'),
   matchesBoardPills: document.getElementById('matchesBoardPills'),
   matchesSearchInput: document.getElementById('matchesSearchInput'),
   matchesTargetRolesWrap: document.getElementById('matchesTargetRolesWrap'),
@@ -1424,17 +1432,23 @@ function renderCrossBoardView(allRows) {
     state.selectedMatchKey = null;
     el.matchesTableWrap.classList.add('is-hidden');
     el.matchesEmptyCard.classList.remove('is-hidden');
+    if (el.emptyScanTopBtn) {
+      el.emptyScanTopBtn.closest('.empty-cta-row')?.classList.toggle('is-hidden', boardList.length > 0);
+    }
     if (boardList.length && allProfileTagKeys(profile).size === 0 && !hasTargetRoles) {
       el.matchesEmptyTitle.textContent = 'Add skills or target roles to highlight your best fits';
       el.matchesEmptyCopy.textContent = `Head to Resume to drop in a resume or pick target roles for "${profile.name}".`;
     } else if (boardList.length) {
       el.matchesEmptyTitle.textContent = 'No roles match these filters';
-      el.matchesEmptyCopy.textContent =
-        'Try clearing your search, turning off filters, or switching resume slots in the top bar.';
+      const capHint =
+        state.matchesRespectYoe && profile.maxYears !== null
+          ? `Your "Under ${profile.maxYears} yrs" cap`
+          : 'Your current filters';
+      el.matchesEmptyCopy.textContent = `${capHint} filtered out roles from ${boardList.length} ${boardList.length === 1 ? 'company' : 'companies'}. Try toggling off the experience cap or Target roles only above, or scan more companies.`;
     } else {
-      el.matchesEmptyTitle.textContent = 'No matching roles yet';
+      el.matchesEmptyTitle.textContent = 'Ready to find matching roles';
       el.matchesEmptyCopy.textContent =
-        'Visit any public Ashby board and AshbyFilter will automatically rank your top roles here — stored privately on your device.';
+        'Scan live public Ashby boards right here in one click, or visit any jobs.ashbyhq.com page to rank roles privately on your device.';
     }
     renderMatchesInspector(null);
     return;
@@ -2225,6 +2239,129 @@ function wireEvents() {
     state.draft = null;
     void persistProfiles({ ...state.profilesState, activeProfileId: id }, 'Switched track');
   });
+
+  // Live Ashby board scanner inside Studio
+  const TOP_SCAN_BOARDS = ['openai', 'ramp', 'perplexity', 'linear', 'notion', 'modal', 'supabase', 'snowflake'];
+  const PRESET_SCAN_BOARDS = [
+    { slug: 'openai', label: 'OpenAI' },
+    { slug: 'ramp', label: 'Ramp' },
+    { slug: 'perplexity', label: 'Perplexity' },
+    { slug: 'linear', label: 'Linear' },
+    { slug: 'notion', label: 'Notion' },
+    { slug: 'modal', label: 'Modal' },
+    { slug: 'supabase', label: 'Supabase' },
+    { slug: 'snowflake', label: 'Snowflake' },
+    { slug: 'plaid', label: 'Plaid' },
+    { slug: 'harvey', label: 'Harvey' },
+    { slug: 'clickhouse', label: 'ClickHouse' },
+    { slug: 'cohere', label: 'Cohere' },
+  ];
+
+  let isScanningBoards = false;
+  function showScanNotice(kind, text) {
+    if (!el.scanStatusNotice) return;
+    if (!text) {
+      el.scanStatusNotice.classList.add('is-hidden');
+      el.scanStatusNotice.textContent = '';
+      return;
+    }
+    el.scanStatusNotice.className = `u-notice u-notice--${kind}`;
+    el.scanStatusNotice.textContent = text;
+  }
+
+  async function runBoardScan(boards, label = '') {
+    if (isScanningBoards || !boards.length) return;
+    isScanningBoards = true;
+    const origTopText = el.scanTopBoardsBtn?.textContent || 'Scan top 8 companies';
+    const origEmptyText = el.emptyScanTopBtn?.textContent || 'Scan top 8 Ashby companies';
+    if (el.scanTopBoardsBtn) {
+      el.scanTopBoardsBtn.disabled = true;
+      el.scanTopBoardsBtn.textContent = 'Scanning…';
+    }
+    if (el.emptyScanTopBtn) {
+      el.emptyScanTopBtn.disabled = true;
+      el.emptyScanTopBtn.textContent = 'Scanning live Ashby boards…';
+    }
+    if (el.scanCustomBoardBtn) el.scanCustomBoardBtn.disabled = true;
+    showScanNotice('ok', `Fetching live public postings from ${label || `${boards.length} Ashby ${boards.length === 1 ? 'board' : 'boards'}`}…`);
+
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'ashbyfilter:scan-boards', boards });
+      if (res?.ok) {
+        const fresh = await chrome.storage.local.get([STORAGE_KEYS.boardIndex, STORAGE_KEYS.trends]);
+        state.boardIndex = fresh?.[STORAGE_KEYS.boardIndex] ?? state.boardIndex;
+        state.trends = fresh?.[STORAGE_KEYS.trends] ?? state.trends;
+        const okCount = res.succeeded?.length || 0;
+        const jobCount = res.totalJobs || 0;
+        showScanNotice(
+          'ok',
+          `Scanned ${okCount} ${okCount === 1 ? 'company' : 'companies'} (${jobCount.toLocaleString()} live roles indexed across your resume slots).`,
+        );
+        flashSavedBadge(`Scanned ${okCount} ${okCount === 1 ? 'board' : 'boards'}`);
+        renderAll();
+      } else {
+        showScanNotice('warn', res?.error || 'Could not load public roles for that Ashby company slug. Check the jobs.ashbyhq.com/<slug> URL.');
+      }
+    } catch {
+      showScanNotice('error', 'Could not reach Ashby’s public API right now. Try again in a moment.');
+    } finally {
+      isScanningBoards = false;
+      if (el.scanTopBoardsBtn) {
+        el.scanTopBoardsBtn.disabled = false;
+        el.scanTopBoardsBtn.textContent = origTopText;
+      }
+      if (el.emptyScanTopBtn) {
+        el.emptyScanTopBtn.disabled = false;
+        el.emptyScanTopBtn.textContent = origEmptyText;
+      }
+      if (el.scanCustomBoardBtn) el.scanCustomBoardBtn.disabled = false;
+    }
+  }
+
+  if (el.scanPresetList) {
+    el.scanPresetList.replaceChildren();
+    for (const item of PRESET_SCAN_BOARDS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quick-chip';
+      btn.textContent = `+ ${item.label}`;
+      btn.addEventListener('click', () => void runBoardScan([item.slug], item.label));
+      el.scanPresetList.appendChild(btn);
+    }
+  }
+
+  if (el.scanBoardsToggleBtn && el.scanPanel) {
+    el.scanBoardsToggleBtn.addEventListener('click', () => {
+      const willOpen = el.scanPanel.classList.contains('is-hidden');
+      el.scanPanel.classList.toggle('is-hidden', !willOpen);
+      el.scanBoardsToggleBtn.textContent = willOpen ? 'Close scanner' : '+ Scan companies';
+      if (willOpen) el.scanCustomBoardInput?.focus();
+    });
+  }
+
+  if (el.scanTopBoardsBtn) {
+    el.scanTopBoardsBtn.addEventListener('click', () => void runBoardScan(TOP_SCAN_BOARDS, '8 top Ashby companies'));
+  }
+  if (el.emptyScanTopBtn) {
+    el.emptyScanTopBtn.addEventListener('click', () => void runBoardScan(TOP_SCAN_BOARDS, '8 top Ashby companies'));
+  }
+  if (el.scanCustomBoardBtn && el.scanCustomBoardInput) {
+    const submitCustom = () => {
+      const raw = el.scanCustomBoardInput.value.trim();
+      if (!raw) return;
+      const slug = raw.replace(/^https?:\/\/jobs\.ashbyhq\.com\//i, '').replace(/\/.*$/, '').trim();
+      if (!slug) return;
+      el.scanCustomBoardInput.value = '';
+      void runBoardScan([slug], slug);
+    };
+    el.scanCustomBoardBtn.addEventListener('click', submitCustom);
+    el.scanCustomBoardInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitCustom();
+      }
+    });
+  }
 
   // For You filters
   el.matchesSearchInput.addEventListener('input', () => {
