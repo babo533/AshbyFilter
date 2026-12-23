@@ -15,9 +15,9 @@ jobs:
           node-version: '22'
       - name: Run offline unit tests
         run: node --test tests/*.test.mjs
-      - name: Syntax check all extension and script files
+      - name: Syntax check all extension, server, and script files
         run: |
-          for f in src/*.js src/*.mjs src/core/*.mjs src/providers/*.mjs scripts/*.mjs; do
+          for f in src/*.js src/*.mjs src/core/*.mjs src/providers/*.mjs scripts/*.mjs server/*.mjs; do
             node --check "$f"
           done
       - name: Enforce CSP / DOM safety in src/

@@ -1,4 +1,6 @@
 import { ashbyProvider } from './ashby.mjs';
+import { greenhouseProvider } from './greenhouse.mjs';
+import { leverProvider } from './lever.mjs';
 
 export const PROVIDER_ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
 export const MAX_URL_LENGTH = 2048;
@@ -203,7 +205,7 @@ export function createProviderRegistry(initialProviders = []) {
   });
 }
 
-const defaultRegistry = createProviderRegistry([ashbyProvider]);
+const defaultRegistry = createProviderRegistry([ashbyProvider, greenhouseProvider, leverProvider]);
 
 export const registerProvider = defaultRegistry.registerProvider;
 export const getProvider = defaultRegistry.getProvider;

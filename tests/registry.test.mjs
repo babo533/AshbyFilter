@@ -95,7 +95,10 @@ test('Registry exports expected constants and pre-registers Ashby', () => {
   const providers = listProviders();
   assert.equal(Object.isFrozen(providers), true);
   assert.notEqual(providers, listProviders());
-  assert.ok(providers.some(p => p.id === 'ashby'));
+  assert.deepEqual(
+    providers.map(p => p.id),
+    ['ashby', 'greenhouse', 'lever'],
+  );
 });
 
 test('ashbyProvider preserves backward-compatible exports and validates apiUrl(board)', () => {
@@ -147,23 +150,35 @@ test('createProviderRegistry isolates test providers from the default singleton'
   assert.deepEqual(registry.listProviders(), []);
   assert.equal(registry.getProvider('ashby'), null);
 
-  const gh = registry.registerProvider(makeMockProvider());
-  const lever = registry.registerProvider(makeMockLeverProvider());
+  const workday = registry.registerProvider(
+    makeMockProvider({
+      id: 'workday',
+      label: 'Workday',
+      hosts: ['myworkdayjobs.example.com'],
+    }),
+  );
+  const smart = registry.registerProvider(
+    makeMockProvider({
+      id: 'smartrecruiters',
+      label: 'SmartRecruiters',
+      hosts: ['jobs.smartrecruiters.example.com'],
+    }),
+  );
 
-  assert.equal(gh.id, 'greenhouse');
-  assert.equal(lever.id, 'lever');
-  assert.equal(Object.hasOwn(gh, 'fetchListedJobs'), false);
+  assert.equal(workday.id, 'workday');
+  assert.equal(smart.id, 'smartrecruiters');
+  assert.equal(Object.hasOwn(workday, 'fetchListedJobs'), false);
   assert.deepEqual(
     registry.listProviders().map(p => p.id),
-    ['greenhouse', 'lever'],
+    ['workday', 'smartrecruiters'],
   );
 
   // Default singleton must remain untouched
-  assert.equal(getProvider('greenhouse'), null);
-  assert.equal(getProvider('lever'), null);
+  assert.equal(getProvider('workday'), null);
+  assert.equal(getProvider('smartrecruiters'), null);
   assert.deepEqual(
     listProviders().map(p => p.id),
-    ['ashby'],
+    ['ashby', 'greenhouse', 'lever'],
   );
 });
 

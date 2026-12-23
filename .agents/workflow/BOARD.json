@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "AshbyFilter",
-  "updatedAt": "2026-12-23T22:17:14.703Z",
+  "updatedAt": "2026-12-23T22:57:48.493Z",
   "nextTicketNum": 5,
   "nextRequestNum": 5,
   "requests": [
@@ -122,9 +122,9 @@
       "summary": "Implement runtime-agnostic Greenhouse (src/providers/greenhouse.mjs -> boards-api.greenhouse.io) and Lever (src/providers/lever.mjs -> api.lever.co) ProviderAdapter modules conforming to docs/architecture/ADR-001-multi-ats-provider-registry.md, register them in src/providers/registry.mjs, normalize HTML/list descriptions to plain text inside listedJobs() with zero changes to src/core/catalog.mjs or src/core/experience.mjs, and add comprehensive unit tests.",
       "type": "feature",
       "priority": "P1",
-      "status": "backlog",
+      "status": "done",
       "requestedBy": "architect-agent",
-      "owner": "developer-agent",
+      "owner": "qa-agent",
       "acceptanceCriteria": [
         "src/providers/greenhouse.mjs exports frozen greenhouseProvider conforming to ADR-001 (id 'greenhouse', hosts boards.greenhouse.io and job-boards.greenhouse.io, boardUrlPattern, boardFromUrl, routeFromUrl, validated apiUrl for boards-api.greenhouse.io, listedJobs) with zero chrome.*, DOM, or node:* dependencies",
         "src/providers/lever.mjs exports frozen leverProvider conforming to ADR-001 (id 'lever', hosts jobs.lever.co and jobs.eu.lever.co, boardUrlPattern, boardFromUrl, routeFromUrl, validated apiUrl for api.lever.co, listedJobs) with zero chrome.*, DOM, or node:* dependencies",
@@ -136,21 +136,58 @@
         "AF-001"
       ],
       "adrPath": "docs/architecture/ADR-001-multi-ats-provider-registry.md",
-      "filesChanged": [],
+      "filesChanged": [
+        "src/providers/greenhouse.mjs",
+        "src/providers/lever.mjs",
+        "src/providers/registry.mjs",
+        "tests/greenhouse.test.mjs",
+        "tests/lever.test.mjs",
+        "tests/registry.test.mjs"
+      ],
       "gates": {
-        "architect": "pending",
-        "reviewer": "pending",
-        "qa": "pending"
+        "architect": "APPROVED",
+        "reviewer": "APPROVED",
+        "qa": "QA_PASS"
       },
       "comments": [
         {
           "at": "2026-12-23T22:06:20.694Z",
           "author": "pm-agent",
           "body": "Created ticket from architect-agent (P1/feature)."
+        },
+        {
+          "at": "2026-12-23T22:39:30.594Z",
+          "author": "pm-agent",
+          "body": "[backlog → design] Moved AF-002 to design for architect-agent sign-off on ADR-001 sections 4.1-4.2 ahead of V1.0 closeout (see docs/specs/V1_LAUNCH_SPEC.md)."
+        },
+        {
+          "at": "2026-12-23T22:42:11.904Z",
+          "author": "architect-agent",
+          "body": "[design → ready] Verified AF-002 against ADR-001 §3.1/4.1/4.2 including Greenhouse double-encoded HTML entity decoding, Lever lists[] flattening, EU host support, and minimal manifest permissions."
+        },
+        {
+          "at": "2026-12-23T22:42:59.017Z",
+          "author": "developer-agent",
+          "body": "[ready → in_progress] Starting AF-002 Greenhouse & Lever ATS adapters per ADR-001"
+        },
+        {
+          "at": "2026-12-23T22:45:52.152Z",
+          "author": "developer-agent",
+          "body": "[in_progress → in_review] Implemented runtime-agnostic Greenhouse and Lever ATS adapters per ADR-001 (§3.1, §4.1, §4.2), pre-registered both alongside ashbyProvider in src/providers/registry.mjs, kept manifest.json and src/core/ untouched, and added comprehensive unit tests in tests/greenhouse.test.mjs and tests/lever.test.mjs. All 95 unit tests, syntax checks, CSP/runtime-agnostic checks, and extension packaging (29 runtime files including greenhouse.mjs & lever.mjs) passed."
+        },
+        {
+          "at": "2026-12-23T22:50:27.292Z",
+          "author": "reviewer-agent",
+          "body": "[in_review → qa] APPROVED: Greenhouse & Lever adapters match ADR-001 §3.1/4.1/4.2, safe double-encoded HTML & lists[] flattening, minimal manifest permissions."
+        },
+        {
+          "at": "2026-12-23T22:57:47.849Z",
+          "author": "pm-agent",
+          "body": "[qa → done] Closed AF-002: architect APPROVED, reviewer APPROVED, QA_PASS (Greenhouse & Lever adapters + registry dispatch verified)."
         }
       ],
       "createdAt": "2026-12-23T22:06:20.694Z",
-      "updatedAt": "2026-12-23T22:06:20.694Z"
+      "updatedAt": "2026-12-23T22:57:47.849Z"
     },
     {
       "id": "AF-003",
@@ -158,9 +195,9 @@
       "summary": "Design and implement the Option 2 hosted backend search API (GET /v1/jobs/search matching queryRemoteSearchApi() in src/core/catalog.mjs) powered by multi-ATS ingestion workers using src/providers/registry.mjs (Ashby, Greenhouse, Lever) and untouched src/core/experience.mjs, src/core/skills.mjs, and src/core/catalog.mjs for Studio UI and standalone web app search.",
       "type": "architecture",
       "priority": "P2",
-      "status": "backlog",
+      "status": "done",
       "requestedBy": "architect-agent",
-      "owner": "architect-agent",
+      "owner": "qa-agent",
       "acceptanceCriteria": [
         "Author and approve ADR-002 specifying the Option 2 hosted GET /v1/jobs/search API contract, query/pagination schema, error responses, CORS/rate-limiting security controls, and storage/indexing architecture",
         "GET /v1/jobs/search response schema is 100% compatible with queryRemoteSearchApi() in src/core/catalog.mjs for both Chrome Extension Studio UI and a standalone web app with zero new Chrome host permissions",
@@ -171,22 +208,71 @@
       "dependencies": [
         "AF-002"
       ],
-      "adrPath": null,
-      "filesChanged": [],
+      "adrPath": "docs/architecture/ADR-002-hosted-search-api.md",
+      "filesChanged": [
+        "server/ingest.mjs",
+        "server/search-api.mjs",
+        "tests/search-api.test.mjs"
+      ],
       "gates": {
-        "architect": "pending",
-        "reviewer": "pending",
-        "qa": "pending"
+        "architect": "APPROVED",
+        "reviewer": "APPROVED",
+        "qa": "QA_PASS"
       },
       "comments": [
         {
           "at": "2026-12-23T22:06:21.339Z",
           "author": "pm-agent",
           "body": "Created ticket from architect-agent (P2/architecture)."
+        },
+        {
+          "at": "2026-12-23T22:39:31.269Z",
+          "author": "pm-agent",
+          "body": "[backlog → design] Moved AF-003 to design for architect-agent to author ADR-002 for Option 2 GET /v1/jobs/search API service (see docs/specs/V1_LAUNCH_SPEC.md)."
+        },
+        {
+          "at": "2026-12-23T22:42:11.984Z",
+          "author": "architect-agent",
+          "body": "[design → ready] Published and approved ADR-002 specifying zero-dependency Node 22 multi-ATS Search API (server/ingest.mjs + server/search-api.mjs) 100% compatible with queryRemoteSearchApi()."
+        },
+        {
+          "at": "2026-12-23T22:46:47.797Z",
+          "author": "developer-agent",
+          "body": "[ready → in_progress] Starting AF-003 Option 2 multi-ATS Search API implementation per ADR-002"
+        },
+        {
+          "at": "2026-12-23T22:50:00.302Z",
+          "author": "developer-agent",
+          "body": "[in_progress → in_review] Implemented Option 2 hosted multi-ATS Search API service (server/ingest.mjs + server/search-api.mjs) per ADR-002 with zero npm dependencies, zero changes to src/core/ or manifest.json, and full contract/integration tests in tests/search-api.test.mjs including live HTTP compatibility with queryRemoteSearchApi(). All 101 tests, syntax checks (including server/*.mjs), CSP checks, and server-free CWS packaging passed."
+        },
+        {
+          "at": "2026-12-23T22:52:17.781Z",
+          "author": "reviewer-agent",
+          "body": "[in_review → changes_requested] CHANGES_REQUESTED: Fix hydrateRoles duplicate-key count inflation and enforce (atsNorm, bKeyNorm) scoping in upsertBoardRoles."
+        },
+        {
+          "at": "2026-12-23T22:52:25.975Z",
+          "author": "developer-agent",
+          "body": "[changes_requested → in_progress] Addressing reviewer-agent CHANGES_REQUESTED findings on server/ingest.mjs and adding regression tests"
+        },
+        {
+          "at": "2026-12-23T22:53:20.851Z",
+          "author": "developer-agent",
+          "body": "[in_progress → in_review] Fixed all reviewer-agent findings: (1) hydrateRoles now deduplicates into rolesByKey before computing countsByBoard/displayByBoard; (2) upsertBoardRoles guards non-object inputs and forces { ...raw, ats: atsNorm, board: display, boardKey: bKeyNorm } before normalizeCatalogRole so roles are strictly scoped and reconciled cleanly; (3) response.body?.cancel?.() is called on non-OK HTTP responses before retry/throw; (4) added regression tests for duplicate hydration counts, mismatched ats/boardKey scoping/pruning, and spoofed X-Forwarded-For under trustProxy: false. All 102 tests, syntax, CSP, and packaging checks pass."
+        },
+        {
+          "at": "2026-12-23T22:54:30.663Z",
+          "author": "reviewer-agent",
+          "body": "[in_review → qa] APPROVED after re-review: hydrateRoles dedup counts, upsertBoardRoles strict scoping, response body cancel, and regression tests all verified."
+        },
+        {
+          "at": "2026-12-23T22:57:48.492Z",
+          "author": "pm-agent",
+          "body": "[qa → done] Closed AF-003: architect APPROVED (ADR-002), reviewer APPROVED (after re-review), QA_PASS (live HTTP Search API + queryRemoteSearchApi verified)."
         }
       ],
       "createdAt": "2026-12-23T22:06:21.339Z",
-      "updatedAt": "2026-12-23T22:06:21.339Z"
+      "updatedAt": "2026-12-23T22:57:48.492Z"
     },
     {
       "id": "AF-004",
@@ -194,9 +280,9 @@
       "summary": "Wrap provider.fetchListedJobs(board) in Promise.resolve().then(...) for non-async adapters and deduplicate scan-boards slugs case-insensitively before Promise.all.",
       "type": "tech-debt",
       "priority": "P2",
-      "status": "backlog",
+      "status": "done",
       "requestedBy": "reviewer-agent",
-      "owner": "developer-agent",
+      "owner": "qa-agent",
       "acceptanceCriteria": [
         "boardExperience() in src/background.mjs wraps provider.fetchListedJobs(board) in Promise.resolve().then(() => provider.fetchListedJobs(board)) so synchronous throws from non-async adapters reject cleanly and always clean up the pending map entry",
         "ashbyfilter:scan-boards in src/background.mjs deduplicates resolved board slugs case-insensitively (by board.toLowerCase(), preserving first-seen casing/order) before Promise.all so duplicate slug/URL inputs do not trigger redundant work or duplicate results",
@@ -207,21 +293,49 @@
         "AF-001"
       ],
       "adrPath": null,
-      "filesChanged": [],
+      "filesChanged": [
+        "src/background.mjs",
+        "tests/background.test.mjs"
+      ],
       "gates": {
         "architect": "not_required",
-        "reviewer": "pending",
-        "qa": "pending"
+        "reviewer": "APPROVED",
+        "qa": "QA_PASS"
       },
       "comments": [
         {
           "at": "2026-12-23T22:17:14.702Z",
           "author": "pm-agent",
           "body": "Created ticket from reviewer-agent (P2/tech-debt)."
+        },
+        {
+          "at": "2026-12-23T22:39:29.884Z",
+          "author": "pm-agent",
+          "body": "[backlog → ready] Promoted AF-004 to ready for V1.0 closeout sprint (AF-001 complete; see docs/specs/V1_LAUNCH_SPEC.md)."
+        },
+        {
+          "at": "2026-12-23T22:40:16.610Z",
+          "author": "developer-agent",
+          "body": "[ready → in_progress] Starting AF-004 background hardening"
+        },
+        {
+          "at": "2026-12-23T22:41:38.462Z",
+          "author": "developer-agent",
+          "body": "[in_progress → in_review] Wrapped provider.fetchListedJobs(board) in Promise.resolve().then(...) inside boardExperience() for synchronous-throw safety and pending cleanup, extracted resolveScanBoards() with case-insensitive deduplication preserving first-seen casing/order, guarded top-level chrome listener registration for Node testability, and added unit tests in tests/background.test.mjs. All 87 tests, syntax checks, CSP checks, and packaging passed."
+        },
+        {
+          "at": "2026-12-23T22:46:23.862Z",
+          "author": "reviewer-agent",
+          "body": "[in_review → qa] APPROVED: clean Promise.resolve().then sync-throw guard, case-insensitive resolveScanBoards dedup, 87/87 tests pass."
+        },
+        {
+          "at": "2026-12-23T22:57:47.105Z",
+          "author": "pm-agent",
+          "body": "[qa → done] Closed AF-004: reviewer APPROVED, QA_PASS (102/102 unit + live Chromium E2E dedup verified)."
         }
       ],
       "createdAt": "2026-12-23T22:17:14.702Z",
-      "updatedAt": "2026-12-23T22:17:14.702Z"
+      "updatedAt": "2026-12-23T22:57:47.105Z"
     }
   ]
 }

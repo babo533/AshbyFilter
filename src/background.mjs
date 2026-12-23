@@ -204,23 +204,53 @@ function scheduleBoardCachePersist(boardDisplay, boardKey, jobs, profilesState =
     .catch(() => {});
 }
 
-function boardCacheKey(providerId, board) {
+export function boardCacheKey(providerId, board) {
   return `${providerId}:${board.toLowerCase()}`;
 }
 
-function boardExperience(board, { skipPersist = false, providerId = 'ashby' } = {}) {
-  const provider = getProvider(providerId);
+export function resolveScanBoards(rawList, provider = getProvider('ashby'), maxBoards = MAX_INDEX_BOARDS) {
+  if (!Array.isArray(rawList)) return [];
+  const limit = Number.isInteger(maxBoards) && maxBoards > 0 ? maxBoards : MAX_INDEX_BOARDS;
+  const seen = new Set();
+  const boards = [];
+  for (const entry of rawList) {
+    if (boards.length >= limit) break;
+    if (typeof entry !== 'string') continue;
+    const raw = entry.trim();
+    if (!raw) continue;
+    const fromUrl = provider?.boardFromUrl(raw);
+    const slug = fromUrl || (/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(raw) ? raw : '');
+    if (!slug) continue;
+    const key = slug.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    boards.push(slug);
+  }
+  return boards;
+}
+
+export function boardExperience(
+  board,
+  {
+    skipPersist = false,
+    providerId = 'ashby',
+    resolveProvider = getProvider,
+    cacheMap = cache,
+    pendingMap = pending,
+  } = {},
+) {
+  const provider = resolveProvider(providerId);
   if (!provider || typeof provider.fetchListedJobs !== 'function') {
     return Promise.reject(new Error(`Unsupported ATS provider: ${providerId}`));
   }
   const boardKey = board.toLowerCase();
   const cacheKey = boardCacheKey(provider.id, board);
-  const cached = cache.get(cacheKey);
+  const cached = cacheMap.get(cacheKey);
   if (cached?.expires > Date.now()) return Promise.resolve(cached.jobs);
-  if (pending.has(cacheKey)) return pending.get(cacheKey);
+  if (pendingMap.has(cacheKey)) return pendingMap.get(cacheKey);
 
-  const request = provider
-    .fetchListedJobs(board)
+  const request = Promise.resolve()
+    .then(() => provider.fetchListedJobs(board))
     .then(listings => {
       const jobs = listings.map(job => ({
         id: job.id,
@@ -236,14 +266,14 @@ function boardExperience(board, { skipPersist = false, providerId = 'ashby' } = 
         experience: extractExperience(job.description, { title: job.title }),
         jdKeywords: extractJobKeywords(job.description),
       }));
-      cache.delete(cacheKey);
-      cache.set(cacheKey, { jobs, expires: Date.now() + cacheDuration });
-      if (cache.size > maximumBoards) cache.delete(cache.keys().next().value);
+      cacheMap.delete(cacheKey);
+      cacheMap.set(cacheKey, { jobs, expires: Date.now() + cacheDuration });
+      if (cacheMap.size > maximumBoards) cacheMap.delete(cacheMap.keys().next().value);
       if (!skipPersist) scheduleBoardCachePersist(board, boardKey, jobs);
       return jobs;
     })
-    .finally(() => pending.delete(cacheKey));
-  pending.set(cacheKey, request);
+    .finally(() => pendingMap.delete(cacheKey));
+  pendingMap.set(cacheKey, request);
   return request;
 }
 
@@ -281,24 +311,14 @@ function sanitizeSkillInput(raw) {
   return CANONICAL_BY_KEY.get(cleaned.toLowerCase()) ?? cleaned;
 }
 
+if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage?.addListener) {
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) {
     return;
   }
 
   if (message?.type === 'ashbyfilter:scan-boards') {
-    const ashby = getProvider('ashby');
-    const rawList = Array.isArray(message.boards) ? message.boards : [];
-    const boards = rawList
-      .map(entry => {
-        const raw = String(entry || '').trim();
-        if (!raw) return '';
-        const fromUrl = ashby?.boardFromUrl(raw);
-        if (fromUrl) return fromUrl;
-        return /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(raw) ? raw : '';
-      })
-      .filter(Boolean)
-      .slice(0, MAX_INDEX_BOARDS);
+    const boards = resolveScanBoards(message.boards, getProvider('ashby'), MAX_INDEX_BOARDS);
 
     if (!boards.length) {
       respond({ ok: false, error: 'No valid Ashby board slugs provided.' });
@@ -580,3 +600,4 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   );
   return true;
 });
+}
