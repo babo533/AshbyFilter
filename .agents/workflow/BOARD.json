@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "project": "AshbyFilter",
+  "updatedAt": "2026-12-23T22:17:14.703Z",
+  "nextTicketNum": 5,
+  "nextRequestNum": 5,
+  "requests": [
+    {
+      "id": "REQ-001",
+      "from": "architect-agent",
+      "title": "Implement src/providers/registry.mjs Multi-ATS Provider Registry and wire src/background.mjs",
+      "details": "Implement the runtime-agnostic Multi-ATS Provider Registry (src/providers/registry.mjs) per docs/architecture/ADR-001-multi-ats-provider-registry.md, add backward-compatible apiUrl() and ashbyProvider exports to src/providers/ashby.mjs, wire src/background.mjs to resolve Ashby via getProvider('ashby') and routeFromAnyUrl(sender.url) with namespaced in-memory cache keys, and add unit tests in tests/registry.test.mjs with zero regressions and zero new Chrome permissions.",
+      "type": "architecture",
+      "priority": "P1",
+      "status": "triaged",
+      "ticketId": "AF-001",
+      "createdAt": "2026-12-23T22:04:35.442Z"
+    },
+    {
+      "id": "REQ-002",
+      "from": "architect-agent",
+      "title": "Add Greenhouse and Lever ATS adapters conforming to ADR-001",
+      "details": "Implement runtime-agnostic Greenhouse (src/providers/greenhouse.mjs -> boards-api.greenhouse.io) and Lever (src/providers/lever.mjs -> api.lever.co) ProviderAdapter modules conforming to docs/architecture/ADR-001-multi-ats-provider-registry.md, register them in src/providers/registry.mjs, normalize HTML/list descriptions to plain text inside listedJobs() with zero changes to src/core/catalog.mjs or src/core/experience.mjs, and add comprehensive unit tests.",
+      "type": "feature",
+      "priority": "P1",
+      "status": "triaged",
+      "ticketId": "AF-002",
+      "createdAt": "2026-12-23T22:04:42.034Z"
+    },
+    {
+      "id": "REQ-003",
+      "from": "architect-agent",
+      "title": "Implement Option 2 hosted GET /v1/jobs/search API service backed by multi-ATS ingestion",
+      "details": "Design and implement the Option 2 hosted backend search API (GET /v1/jobs/search matching queryRemoteSearchApi() in src/core/catalog.mjs) powered by multi-ATS ingestion workers using src/providers/registry.mjs (Ashby, Greenhouse, Lever) and untouched src/core/experience.mjs, src/core/skills.mjs, and src/core/catalog.mjs for Studio UI and standalone web app search.",
+      "type": "architecture",
+      "priority": "P2",
+      "status": "triaged",
+      "ticketId": "AF-003",
+      "createdAt": "2026-12-23T22:04:50.340Z"
+    },
+    {
+      "id": "REQ-004",
+      "from": "reviewer-agent",
+      "title": "Harden background.mjs provider sync-throw guard & scan-boards dedup",
+      "details": "Wrap provider.fetchListedJobs(board) in Promise.resolve().then(...) for non-async adapters and deduplicate scan-boards slugs case-insensitively before Promise.all.",
+      "type": "tech-debt",
+      "priority": "P2",
+      "status": "triaged",
+      "ticketId": "AF-004",
+      "createdAt": "2026-12-23T22:13:50.980Z"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "AF-001",
+      "title": "Implement src/providers/registry.mjs Multi-ATS Provider Registry and wire src/background.mjs",
+      "summary": "Implement the runtime-agnostic Multi-ATS Provider Registry (src/providers/registry.mjs) per docs/architecture/ADR-001-multi-ats-provider-registry.md, add backward-compatible apiUrl() and ashbyProvider exports to src/providers/ashby.mjs, wire src/background.mjs to resolve Ashby via getProvider('ashby') and routeFromAnyUrl(sender.url) with namespaced in-memory cache keys, and add unit tests in tests/registry.test.mjs with zero regressions and zero new Chrome permissions.",
+      "type": "architecture",
+      "priority": "P1",
+      "status": "done",
+      "requestedBy": "architect-agent",
+      "owner": "qa-agent",
+      "acceptanceCriteria": [
+        "src/providers/registry.mjs exports PROVIDER_ID_PATTERN, MAX_URL_LENGTH, createProviderRegistry, registerProvider, getProvider, listProviders, detectProviderFromUrl, and routeFromAnyUrl with zero chrome.*, DOM, or node:* dependencies",
+        "registerProvider() validates provider shape, lowercase id pattern, non-empty label (<=64 chars), unique lowercase exact hosts, RegExp boardUrlPattern, required functions (boardFromUrl, routeFromUrl, apiUrl, listedJobs), and optional fetchListedJobs; rejects invalid/duplicate entries atomically and returns deeply frozen provider descriptors and hosts",
+        "detectProviderFromUrl() and routeFromAnyUrl() enforce https-only URLs (<=2048 chars, no credentials, no custom port, no host-suffix spoofing), perform O(1) Map dispatch, safely handle throwing/malformed routes, and return plain JSON-serializable { providerId, kind, board, jobId } objects",
+        "src/providers/ashby.mjs keeps all existing named exports (routeFromUrl, boardFromUrl, listedJobs, fetchListedJobs) 100% backward-compatible, adds validated apiUrl(board) (reused by fetchListedJobs) and frozen ashbyProvider, and ashbyProvider is pre-registered in src/providers/registry.mjs",
+        "src/background.mjs routes via getProvider('ashby') and routeFromAnyUrl(sender.url), namespaces in-memory cache and pending keys as ${providerId}:${boardKey} (including ashbyfilter:set-triage), preserves chrome.storage.local schemas (boardIndex, trends, triage), and keeps manifest.json permissions untouched",
+        "Comprehensive unit tests in tests/registry.test.mjs pass along with full test suite (node --test tests/*.test.mjs), zero CSP violations, and scripts/package.mjs produces a clean zip containing src/providers/registry.mjs"
+      ],
+      "dependencies": [],
+      "adrPath": "docs/architecture/ADR-001-multi-ats-provider-registry.md",
+      "filesChanged": [
+        "src/providers/registry.mjs",
+        "src/providers/ashby.mjs",
+        "src/background.mjs",
+        "tests/registry.test.mjs"
+      ],
+      "gates": {
+        "architect": "APPROVED",
+        "reviewer": "APPROVED",
+        "qa": "QA_PASS"
+      },
+      "comments": [
+        {
+          "at": "2026-12-23T22:06:18.516Z",
+          "author": "pm-agent",
+          "body": "Created ticket from architect-agent (P1/architecture)."
+        },
+        {
+          "at": "2026-12-23T22:07:04.722Z",
+          "author": "architect-agent",
+          "body": "[design → ready] Verified all 6 acceptance criteria in AF-001 match ADR-001 (runtime-agnostic ProviderAdapter contract, strict HTTPS/validation/immutability invariants, backward-compatible ashby.mjs exports, namespaced background.mjs cache keys including set-triage, zero new Chrome permissions, and full unit/packaging verification). Approved for implementation by developer-agent."
+        },
+        {
+          "at": "2026-12-23T22:07:45.771Z",
+          "author": "developer-agent",
+          "body": "[ready → in_progress] Starting AF-001 implementation per ADR-001"
+        },
+        {
+          "at": "2026-12-23T22:11:00.164Z",
+          "author": "developer-agent",
+          "body": "[in_progress → in_review] Implemented Multi-ATS Provider Registry per ADR-001, updated ashby.mjs with apiUrl and frozen ashbyProvider, wired background.mjs with registry routing and namespaced cache/pending keys, and added unit tests in tests/registry.test.mjs. All 83 unit tests, syntax checks, CSP checks, and extension packaging (27 runtime files including src/providers/registry.mjs) passed."
+        },
+        {
+          "at": "2026-12-23T22:13:50.907Z",
+          "author": "reviewer-agent",
+          "body": "[in_review → qa] APPROVED: matches ADR-001, strict HTTPS/CSP/TOCTOU guards, 83/83 tests pass."
+        },
+        {
+          "at": "2026-12-23T22:17:14.072Z",
+          "author": "pm-agent",
+          "body": "[qa → done] Closed AF-001: architect APPROVED, reviewer APPROVED, QA_PASS (83/83 unit + live Chromium E2E)."
+        }
+      ],
+      "createdAt": "2026-12-23T22:06:18.516Z",
+      "updatedAt": "2026-12-23T22:17:14.072Z"
+    },
+    {
+      "id": "AF-002",
+      "title": "Add Greenhouse and Lever ATS adapters conforming to ADR-001",
+      "summary": "Implement runtime-agnostic Greenhouse (src/providers/greenhouse.mjs -> boards-api.greenhouse.io) and Lever (src/providers/lever.mjs -> api.lever.co) ProviderAdapter modules conforming to docs/architecture/ADR-001-multi-ats-provider-registry.md, register them in src/providers/registry.mjs, normalize HTML/list descriptions to plain text inside listedJobs() with zero changes to src/core/catalog.mjs or src/core/experience.mjs, and add comprehensive unit tests.",
+      "type": "feature",
+      "priority": "P1",
+      "status": "backlog",
+      "requestedBy": "architect-agent",
+      "owner": "developer-agent",
+      "acceptanceCriteria": [
+        "src/providers/greenhouse.mjs exports frozen greenhouseProvider conforming to ADR-001 (id 'greenhouse', hosts boards.greenhouse.io and job-boards.greenhouse.io, boardUrlPattern, boardFromUrl, routeFromUrl, validated apiUrl for boards-api.greenhouse.io, listedJobs) with zero chrome.*, DOM, or node:* dependencies",
+        "src/providers/lever.mjs exports frozen leverProvider conforming to ADR-001 (id 'lever', hosts jobs.lever.co and jobs.eu.lever.co, boardUrlPattern, boardFromUrl, routeFromUrl, validated apiUrl for api.lever.co, listedJobs) with zero chrome.*, DOM, or node:* dependencies",
+        "Both adapters deterministically decode HTML entities and strip HTML/lists[] blocks to plain-text description inside listedJobs() without DOM APIs, canonicalize https-only jobUrl values, and integrate into untouched src/core/experience.mjs, src/core/skills.mjs, and src/core/catalog.mjs",
+        "Both greenhouseProvider and leverProvider are registered in src/providers/registry.mjs while manifest.json host_permissions remain strictly minimal (Ashby-only)",
+        "Unit tests in tests/greenhouse.test.mjs and tests/lever.test.mjs cover URL routing, slug validation, HTML-to-plain-text parsing, malformed payloads, and registry dispatch with full node --test tests/*.test.mjs suite passing"
+      ],
+      "dependencies": [
+        "AF-001"
+      ],
+      "adrPath": "docs/architecture/ADR-001-multi-ats-provider-registry.md",
+      "filesChanged": [],
+      "gates": {
+        "architect": "pending",
+        "reviewer": "pending",
+        "qa": "pending"
+      },
+      "comments": [
+        {
+          "at": "2026-12-23T22:06:20.694Z",
+          "author": "pm-agent",
+          "body": "Created ticket from architect-agent (P1/feature)."
+        }
+      ],
+      "createdAt": "2026-12-23T22:06:20.694Z",
+      "updatedAt": "2026-12-23T22:06:20.694Z"
+    },
+    {
+      "id": "AF-003",
+      "title": "Implement Option 2 hosted GET /v1/jobs/search API service backed by multi-ATS ingestion",
+      "summary": "Design and implement the Option 2 hosted backend search API (GET /v1/jobs/search matching queryRemoteSearchApi() in src/core/catalog.mjs) powered by multi-ATS ingestion workers using src/providers/registry.mjs (Ashby, Greenhouse, Lever) and untouched src/core/experience.mjs, src/core/skills.mjs, and src/core/catalog.mjs for Studio UI and standalone web app search.",
+      "type": "architecture",
+      "priority": "P2",
+      "status": "backlog",
+      "requestedBy": "architect-agent",
+      "owner": "architect-agent",
+      "acceptanceCriteria": [
+        "Author and approve ADR-002 specifying the Option 2 hosted GET /v1/jobs/search API contract, query/pagination schema, error responses, CORS/rate-limiting security controls, and storage/indexing architecture",
+        "GET /v1/jobs/search response schema is 100% compatible with queryRemoteSearchApi() in src/core/catalog.mjs for both Chrome Extension Studio UI and a standalone web app with zero new Chrome host permissions",
+        "Multi-ATS ingestion pipeline uses src/providers/registry.mjs (Ashby, Greenhouse, Lever) with retry/backoff, fetch timeouts, and response size caps, enriches records via untouched src/core/experience.mjs, src/core/skills.mjs, and src/core/catalog.mjs, and upserts idempotently keyed by (ats, boardKey, id)",
+        "Search endpoint supports filtering by ats, board, experience years range, remote/workplaceType, location, and skill keywords with deterministic pagination and documented latency SLOs",
+        "Automated contract and integration tests verify ingestion, query filtering, pagination, invalid parameter rejection (400), and end-to-end compatibility with src/core/catalog.mjs"
+      ],
+      "dependencies": [
+        "AF-002"
+      ],
+      "adrPath": null,
+      "filesChanged": [],
+      "gates": {
+        "architect": "pending",
+        "reviewer": "pending",
+        "qa": "pending"
+      },
+      "comments": [
+        {
+          "at": "2026-12-23T22:06:21.339Z",
+          "author": "pm-agent",
+          "body": "Created ticket from architect-agent (P2/architecture)."
+        }
+      ],
+      "createdAt": "2026-12-23T22:06:21.339Z",
+      "updatedAt": "2026-12-23T22:06:21.339Z"
+    },
+    {
+      "id": "AF-004",
+      "title": "Harden background.mjs provider sync-throw guard & scan-boards dedup",
+      "summary": "Wrap provider.fetchListedJobs(board) in Promise.resolve().then(...) for non-async adapters and deduplicate scan-boards slugs case-insensitively before Promise.all.",
+      "type": "tech-debt",
+      "priority": "P2",
+      "status": "backlog",
+      "requestedBy": "reviewer-agent",
+      "owner": "developer-agent",
+      "acceptanceCriteria": [
+        "boardExperience() in src/background.mjs wraps provider.fetchListedJobs(board) in Promise.resolve().then(() => provider.fetchListedJobs(board)) so synchronous throws from non-async adapters reject cleanly and always clean up the pending map entry",
+        "ashbyfilter:scan-boards in src/background.mjs deduplicates resolved board slugs case-insensitively (by board.toLowerCase(), preserving first-seen casing/order) before Promise.all so duplicate slug/URL inputs do not trigger redundant work or duplicate results",
+        "Automated unit tests verify both synchronous-throw recovery (no leaked pending entry) and case-insensitive scan-boards deduplication across raw slugs and full URLs",
+        "Full test suite (node --test tests/*.test.mjs) and CSP/syntax checks pass with zero regressions and zero manifest.json or storage schema changes"
+      ],
+      "dependencies": [
+        "AF-001"
+      ],
+      "adrPath": null,
+      "filesChanged": [],
+      "gates": {
+        "architect": "not_required",
+        "reviewer": "pending",
+        "qa": "pending"
+      },
+      "comments": [
+        {
+          "at": "2026-12-23T22:17:14.702Z",
+          "author": "pm-agent",
+          "body": "Created ticket from reviewer-agent (P2/tech-debt)."
+        }
+      ],
+      "createdAt": "2026-12-23T22:17:14.702Z",
+      "updatedAt": "2026-12-23T22:17:14.702Z"
+    }
+  ]
+}

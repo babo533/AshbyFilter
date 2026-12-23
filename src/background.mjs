@@ -20,7 +20,7 @@ import {
   extractJobKeywords,
   matchJobToProfile,
 } from './core/skills.mjs';
-import { fetchListedJobs, routeFromUrl } from './providers/ashby.mjs';
+import { getProvider, routeFromAnyUrl } from './providers/registry.mjs';
 
 const STUDIO_TAB_KEY = 'ashbyFilterStudioTab';
 
@@ -204,13 +204,23 @@ function scheduleBoardCachePersist(boardDisplay, boardKey, jobs, profilesState =
     .catch(() => {});
 }
 
-function boardExperience(board, { skipPersist = false } = {}) {
-  const key = board.toLowerCase();
-  const cached = cache.get(key);
-  if (cached?.expires > Date.now()) return Promise.resolve(cached.jobs);
-  if (pending.has(key)) return pending.get(key);
+function boardCacheKey(providerId, board) {
+  return `${providerId}:${board.toLowerCase()}`;
+}
 
-  const request = fetchListedJobs(board)
+function boardExperience(board, { skipPersist = false, providerId = 'ashby' } = {}) {
+  const provider = getProvider(providerId);
+  if (!provider || typeof provider.fetchListedJobs !== 'function') {
+    return Promise.reject(new Error(`Unsupported ATS provider: ${providerId}`));
+  }
+  const boardKey = board.toLowerCase();
+  const cacheKey = boardCacheKey(provider.id, board);
+  const cached = cache.get(cacheKey);
+  if (cached?.expires > Date.now()) return Promise.resolve(cached.jobs);
+  if (pending.has(cacheKey)) return pending.get(cacheKey);
+
+  const request = provider
+    .fetchListedJobs(board)
     .then(listings => {
       const jobs = listings.map(job => ({
         id: job.id,
@@ -226,14 +236,14 @@ function boardExperience(board, { skipPersist = false } = {}) {
         experience: extractExperience(job.description, { title: job.title }),
         jdKeywords: extractJobKeywords(job.description),
       }));
-      cache.delete(key);
-      cache.set(key, { jobs, expires: Date.now() + cacheDuration });
+      cache.delete(cacheKey);
+      cache.set(cacheKey, { jobs, expires: Date.now() + cacheDuration });
       if (cache.size > maximumBoards) cache.delete(cache.keys().next().value);
-      if (!skipPersist) scheduleBoardCachePersist(board, key, jobs);
+      if (!skipPersist) scheduleBoardCachePersist(board, boardKey, jobs);
       return jobs;
     })
-    .finally(() => pending.delete(key));
-  pending.set(key, request);
+    .finally(() => pending.delete(cacheKey));
+  pending.set(cacheKey, request);
   return request;
 }
 
@@ -277,10 +287,17 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   }
 
   if (message?.type === 'ashbyfilter:scan-boards') {
+    const ashby = getProvider('ashby');
     const rawList = Array.isArray(message.boards) ? message.boards : [];
     const boards = rawList
-      .map(s => String(s || '').trim().replace(/^https?:\/\/jobs\.ashbyhq\.com\//i, '').replace(/\/.*$/, ''))
-      .filter(s => /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(s))
+      .map(entry => {
+        const raw = String(entry || '').trim();
+        if (!raw) return '';
+        const fromUrl = ashby?.boardFromUrl(raw);
+        if (fromUrl) return fromUrl;
+        return /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(raw) ? raw : '';
+      })
+      .filter(Boolean)
       .slice(0, MAX_INDEX_BOARDS);
 
     if (!boards.length) {
@@ -297,7 +314,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         await Promise.all(
           boards.map(async slug => {
             try {
-              const jobs = await boardExperience(slug, { skipPersist: true });
+              const jobs = await boardExperience(slug, { skipPersist: true, providerId: 'ashby' });
               if (jobs.length > 0) {
                 scheduleBoardCachePersist(slug, slug.toLowerCase(), jobs, profilesState);
                 succeeded.push({ board: slug, jobs: jobs.length });
@@ -337,8 +354,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     return true;
   }
 
-  const route = routeFromUrl(sender.url);
-  if (!route) {
+  const route = routeFromAnyUrl(sender.url);
+  if (!route || route.providerId !== 'ashby') {
     respond({ ok: false });
     return;
   }
@@ -466,7 +483,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       return;
     }
     const key = jobTriageKey(route.board, jobId);
-    const cachedBoard = cache.get(route.board.toLowerCase())?.jobs ?? [];
+    const cachedBoard = cache.get(boardCacheKey(route.providerId, route.board))?.jobs ?? [];
     const cachedJob = cachedBoard.find(j => j.id === jobId);
 
     chrome.storage.local
@@ -529,7 +546,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     return;
   }
 
-  Promise.all([boardExperience(route.board), loadProfilesState()]).then(
+  Promise.all([boardExperience(route.board, { providerId: route.providerId }), loadProfilesState()]).then(
     ([jobs, profilesState]) => {
       const activeProfile = getActiveProfile(profilesState);
       const profilesSummary = summarizeProfilesState(profilesState);

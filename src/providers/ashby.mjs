@@ -87,12 +87,20 @@ export function listedJobs(payload, board) {
   return [...jobs.values()];
 }
 
+export function apiUrl(board) {
+  if (typeof board !== 'string' || !boardRoute.test('/' + board) || board.includes('/')) {
+    throw new Error('Invalid board');
+  }
+  return 'https://api.ashbyhq.com/posting-api/job-board/' + encodeURIComponent(board);
+}
+
 export async function fetchListedJobs(board) {
-  if (!boardRoute.test('/' + board) || board.includes('/')) throw new Error('Invalid board');
-  const response = await fetch(
-    'https://api.ashbyhq.com/posting-api/job-board/' + encodeURIComponent(board),
-    { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(12_000) },
-  );
+  const endpoint = apiUrl(board);
+  const response = await fetch(endpoint, {
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(12_000),
+  });
   if (!response.ok || !response.body) throw new Error('Ashby feed unavailable');
 
   const reader = response.body.getReader();
@@ -112,3 +120,15 @@ export async function fetchListedJobs(board) {
   chunks.push(decoder.decode());
   return listedJobs(JSON.parse(chunks.join('')), board);
 }
+
+export const ashbyProvider = Object.freeze({
+  id: 'ashby',
+  label: 'Ashby',
+  hosts: Object.freeze(['jobs.ashbyhq.com']),
+  boardUrlPattern: /^https:\/\/jobs\.ashbyhq\.com\/([a-z0-9][a-z0-9._-]{0,99})\/?$/i,
+  boardFromUrl,
+  routeFromUrl,
+  apiUrl,
+  listedJobs,
+  fetchListedJobs,
+});

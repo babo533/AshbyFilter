@@ -24,3 +24,5 @@ jobs:
         run: '! grep -rnE "innerHTML|outerHTML|insertAdjacentHTML|\beval\s*\(" src/'
       - name: Verify Chrome Web Store release bundle
         run: node scripts/package.mjs
+      - name: Validate engineering workflow ticket board
+        run: node scripts/workflow-board.mjs validate
