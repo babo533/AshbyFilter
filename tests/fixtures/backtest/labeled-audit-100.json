@@ -1,0 +1,941 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "audit-001",
+      "board": "ashby-demo",
+      "title": "Senior Backend Engineer",
+      "description": "Requirements:\n- 5+ years of backend software engineering experience in TypeScript or Go",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-002",
+      "board": "ashby-demo",
+      "title": "Solutions Engineer",
+      "description": "Have 5+ years of customer-facing, technical experience as a solutions engineer, sales engineer, or equivalent role",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-003",
+      "board": "vanta-demo",
+      "title": "Staff Solutions Engineer",
+      "description": "8+ years in a Solutions Engineering, Pre-Sales, or similar role at a high-growth SaaS company",
+      "expectedKind": "stated",
+      "expectedMinimum": 8,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-004",
+      "board": "linear-demo",
+      "title": "Field Marketing Lead",
+      "description": "3+ years in field marketing, event marketing, or B2B events. Experience in developer tools is a plus.",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-005",
+      "board": "modal-demo",
+      "title": "Distributed Systems Engineer",
+      "description": "Minimum 4+ years building distributed backend systems in Go or Rust",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-006",
+      "board": "ramp-demo",
+      "title": "Enterprise Account Executive",
+      "description": "Proven Leader: Bring 6+ years of B2B, enterprise sales experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 6,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-007",
+      "board": "supabase-demo",
+      "title": "Infrastructure Engineer",
+      "description": "At least 4 years of professional experience required",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-008",
+      "board": "resend-demo",
+      "title": "Product Designer",
+      "description": "3–5 years of professional experience designing B2B SaaS products",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-009",
+      "board": "posthog-demo",
+      "title": "Account Executive",
+      "description": "- 🤝 You have 5+ years of full-cycle closing experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-010",
+      "board": "neon-demo",
+      "title": "Database Engineer",
+      "description": "Minimum Qualifications\n- 4 years of professional experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-011",
+      "board": "temporal-demo",
+      "title": "Engineering Manager",
+      "description": "Possess 7+ years leading engineering teams at cloud infrastructure companies",
+      "expectedKind": "stated",
+      "expectedMinimum": 7,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-012",
+      "board": "clerk-demo",
+      "title": "Staff Security Engineer",
+      "description": "Must have 6+ years of hands-on, application security experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 6,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-013",
+      "board": "workos-demo",
+      "title": "Senior Full-Stack Engineer",
+      "description": "We require 5 years of production software engineering experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-014",
+      "board": "convex-demo",
+      "title": "Senior Frontend Engineer",
+      "description": "5+ years building React, Vue, or TypeScript web applications",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-015",
+      "board": "braintrust-demo",
+      "title": "ML Infrastructure Engineer",
+      "description": "Have 4+ years developing distributed ML training or inference pipelines",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-016",
+      "board": "baseten-demo",
+      "title": "Systems Engineer",
+      "description": "Minimum 5 years of experience in Linux kernel, networking, or container runtimes",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-017",
+      "board": "sierra-demo",
+      "title": "Agent Engineer",
+      "description": "Bring 3+ years of 0-to-1, B2B/SaaS product engineering experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-018",
+      "board": "decagon-demo",
+      "title": "Forward Deployed Engineer",
+      "description": "4+ years working with enterprise APIs, Python, or Node.js",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-019",
+      "board": "harvey-demo",
+      "title": "Staff AI Engineer",
+      "description": "7+ years designing large-scale NLP or search systems",
+      "expectedKind": "stated",
+      "expectedMinimum": 7,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-020",
+      "board": "cohere-demo",
+      "title": "Research Engineer",
+      "description": "4-6 years of deep learning, PyTorch, or CUDA experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-021",
+      "board": "pinecone-demo",
+      "title": "Database Systems Engineer",
+      "description": "Technical Depth: Have 6+ years of C++ or Rust systems experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 6,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-022",
+      "board": "chainguard-demo",
+      "title": "Security Engineer",
+      "description": "Requirements:\n- 5 years of cybersecurity experience\n- Experience with AWS, GCP, or equivalent cloud platforms",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-023",
+      "board": "semgrep-demo",
+      "title": "Program Analysis Engineer",
+      "description": "3+ years of experience with static analysis, compilers, or security tooling",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-024",
+      "board": "tines-demo",
+      "title": "Senior Product Manager",
+      "description": "5+ years in product management for developer tools, security, or automation",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-025",
+      "board": "mercury-demo",
+      "title": "Senior iOS Engineer",
+      "description": "4+ years shipping Swift, SwiftUI, or UIKit mobile applications",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-026",
+      "board": "lithic-demo",
+      "title": "Payments Engineer",
+      "description": "3+ years operating high-throughput payments, ledger, or banking systems",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-027",
+      "board": "persona-demo",
+      "title": "Staff Product Manager",
+      "description": "6+ years managing identity, fraud, or compliance products",
+      "expectedKind": "stated",
+      "expectedMinimum": 6,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-028",
+      "board": "orb-demo",
+      "title": "Backend Engineer",
+      "description": "Minimum 3+ years of backend experience; GraphQL is a plus",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-029",
+      "board": "metronome-demo",
+      "title": "Senior Data Engineer",
+      "description": "5+ years architecting Snowflake, BigQuery, or Databricks pipelines",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-030",
+      "board": "clay-demo",
+      "title": "Growth Engineer",
+      "description": "3-5 years of full-stack engineering experience\nBenefits:\n- Paid month off after 4 years & every 2 years thereafter",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-031",
+      "board": "attio-demo",
+      "title": "Product Engineer",
+      "description": "4+ years of TypeScript, React, and PostgreSQL experience\nBenefits:\n- Work in our office\n- Or work remotely from anywhere",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-032",
+      "board": "pylon-demo",
+      "title": "Senior Backend Engineer",
+      "description": "5+ years of experience\n- Experience evaluating alternative architectures",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-033",
+      "board": "plain-demo",
+      "title": "Lead Support Engineer",
+      "description": "4+ years in technical support, solutions engineering, or developer relations",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-034",
+      "board": "axiom-demo",
+      "title": "Principal Engineer",
+      "description": "10+ years of distributed storage or observability experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 10,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-035",
+      "board": "statsig-demo",
+      "title": "Data Scientist",
+      "description": "3+ years of experimentation, A/B testing, or causal inference experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-036",
+      "board": "graphite-demo",
+      "title": "Senior SWE",
+      "description": "Experience: 5+ years of software engineering experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-037",
+      "board": "mintlify-demo",
+      "title": "Design Engineer",
+      "description": "3+ years designing and building interactive developer documentation",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-038",
+      "board": "livekit-demo",
+      "title": "Media Systems Engineer",
+      "description": "5+ years working in WebRTC, C++, or real-time audio/video streaming",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-039",
+      "board": "raycast-demo",
+      "title": "macOS Engineer",
+      "description": "4+ years of Swift, Objective-C, or AppKit experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-040",
+      "board": "zed-demo",
+      "title": "Rust Engineer",
+      "description": "5+ years building desktop editors, compilers, or GPU-accelerated UIs",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-041",
+      "board": "tailscale-demo",
+      "title": "Networking Engineer",
+      "description": "6+ years working on VPNs, WireGuard, or Linux networking stacks",
+      "expectedKind": "stated",
+      "expectedMinimum": 6,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-042",
+      "board": "upstash-demo",
+      "title": "Cloud Engineer",
+      "description": "3+ years operating Kubernetes, Terraform, or multi-region AWS clusters",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-043",
+      "board": "watershed-demo",
+      "title": "Climate Data Engineer",
+      "description": "4+ years of Python, SQL, and ETL pipeline experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-044",
+      "board": "abridge-demo",
+      "title": "Applied Scientist",
+      "description": "5+ years of speech recognition, NLP, or LLM fine-tuning experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-045",
+      "board": "elevenlabs-demo",
+      "title": "Audio ML Engineer",
+      "description": "3–6 years building generative audio or PyTorch models",
+      "expectedKind": "stated",
+      "expectedMinimum": 3,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-046",
+      "board": "langchain-demo",
+      "title": "Senior Developer Advocate",
+      "description": "4+ years as a developer advocate, solutions architect, or technical educator",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-047",
+      "board": "together-demo",
+      "title": "Cluster Reliability Engineer",
+      "description": "5+ years managing GPU clusters, Slurm, or InfiniBand networking",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-048",
+      "board": "replicate-demo",
+      "title": "Senior Platform Engineer",
+      "description": "At least 5 years of Go, Python, or infrastructure engineering experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-049",
+      "board": "fireworks-demo",
+      "title": "Compiler Engineer",
+      "description": "6+ years of CUDA, Triton, or ML compiler experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 6,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-050",
+      "board": "normai-demo",
+      "title": "Compliance Product Manager",
+      "description": "4+ years of B2B, regulatory fintech product experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 4,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-051",
+      "board": "sardine-demo",
+      "title": "Risk Analytics Lead",
+      "description": "5+ years selling or deploying AML, KYC, or fraud detection platforms",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-052",
+      "board": "alloy-demo",
+      "title": "Enterprise Sales Director",
+      "description": "8+ years selling enterprise SaaS to banks or fintechs",
+      "expectedKind": "stated",
+      "expectedMinimum": 8,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-053",
+      "board": "float-demo",
+      "title": "Senior Fullstack Engineer",
+      "description": "Our company has 100 years of history. 5+ years of engineering experience.",
+      "expectedKind": "stated",
+      "expectedMinimum": 5,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-054",
+      "board": "zip-demo",
+      "title": "Staff Backend Engineer",
+      "description": "Summary: 7+ years of software engineering experience\nRequirements:\n- 7+ years of software engineering experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 7,
+      "suitableAtLimit2": false
+    },
+    {
+      "id": "audit-055",
+      "board": "hn-startup-1",
+      "title": "New Grad Software Engineer",
+      "description": "0-2 years of software engineering experience in TypeScript or Python",
+      "expectedKind": "stated",
+      "expectedMinimum": 0,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-056",
+      "board": "hn-startup-2",
+      "title": "Associate Product Manager",
+      "description": "1-2 years of product management, analytics, or consulting experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 1,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-057",
+      "board": "yc-startup-1",
+      "title": "Junior Backend Engineer",
+      "description": "1+ years of experience with Node.js, PostgreSQL, or REST APIs",
+      "expectedKind": "stated",
+      "expectedMinimum": 1,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-058",
+      "board": "yc-startup-2",
+      "title": "Software Engineer I",
+      "description": "2–4 years of experience in full-stack web development",
+      "expectedKind": "stated",
+      "expectedMinimum": 2,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-059",
+      "board": "yc-startup-3",
+      "title": "Product Analyst",
+      "description": "1-3 years working in SQL, Python, or Looker analytics",
+      "expectedKind": "stated",
+      "expectedMinimum": 1,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-060",
+      "board": "hn-startup-3",
+      "title": "Early Career SWE",
+      "description": "0+ years of experience building web applications or open-source tools",
+      "expectedKind": "stated",
+      "expectedMinimum": 0,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-061",
+      "board": "hn-startup-4",
+      "title": "Associate Solutions Engineer",
+      "description": "1+ years in a customer-facing technical or pre-sales role",
+      "expectedKind": "stated",
+      "expectedMinimum": 1,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-062",
+      "board": "yc-startup-4",
+      "title": "Junior Security Engineer",
+      "description": "2+ years of experience in cloud security, IAM, or AppSec",
+      "expectedKind": "stated",
+      "expectedMinimum": 2,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-063",
+      "board": "yc-startup-5",
+      "title": "Associate Product Operations",
+      "description": "1–2 years working in SaaS operations, SQL, or customer analytics",
+      "expectedKind": "stated",
+      "expectedMinimum": 1,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-064",
+      "board": "hn-startup-5",
+      "title": "Forward Deployed SWE",
+      "description": "Minimum 2 years of Python or TypeScript development experience",
+      "expectedKind": "stated",
+      "expectedMinimum": 2,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-065",
+      "board": "pref-co-1",
+      "title": "Software Engineer",
+      "description": "4 years of experience preferred",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-066",
+      "board": "pref-co-2",
+      "title": "Account Executive",
+      "description": "Preferred qualifications:\n- 4+ years of experience in sales",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-067",
+      "board": "pref-co-3",
+      "title": "Product Engineer",
+      "description": "If you have the majority of these skills, you could be a strong candidate:\n- 5+ years of experience",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-068",
+      "board": "pref-co-4",
+      "title": "Web Designer",
+      "description": "Around 3+ years of experience designing for web",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-069",
+      "board": "pref-co-5",
+      "title": "Backend Engineer",
+      "description": "Roughly 4+ years of experience building cloud services",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-070",
+      "board": "pref-co-6",
+      "title": "Data Engineer",
+      "description": "Preferred: minimum 4 years of experience in data engineering",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-071",
+      "board": "pref-co-7",
+      "title": "Product Manager",
+      "description": "Nice to have: at least 5 years of experience in fintech",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-072",
+      "board": "pref-co-8",
+      "title": "Frontend Engineer",
+      "description": "At least 4 years of experience preferred",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-073",
+      "board": "pref-co-9",
+      "title": "Platform Engineer",
+      "description": "Minimum 3 years of experience is a plus",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-074",
+      "board": "pref-co-10",
+      "title": "Systems Engineer",
+      "description": "5+ years of experience as a Sr. Engineer is preferred.",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-075",
+      "board": "pref-co-11",
+      "title": "Analytics Engineer",
+      "description": "Ideally 3+ years of dbt and Snowflake experience",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-076",
+      "board": "pref-co-12",
+      "title": "ML Engineer",
+      "description": "Bonus points:\n- 5+ years of PyTorch production experience",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-077",
+      "board": "pref-co-13",
+      "title": "Growth PM",
+      "description": "3+ years of experience, ideally in B2B SaaS",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-078",
+      "board": "pref-co-14",
+      "title": "Mobile Engineer",
+      "description": "Approximately 4 years of iOS engineering experience",
+      "expectedKind": "preferred",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-079",
+      "board": "rev-co-1",
+      "title": "Software Engineer",
+      "description": "BS and 5 years or MS and 2 years",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-080",
+      "board": "rev-co-2",
+      "title": "Backend Engineer",
+      "description": "5 years of experience required\nEquivalent project experience accepted over 2 years",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-081",
+      "board": "rev-co-3",
+      "title": "Research Scientist",
+      "description": "5+ years of experience required\nOr a relevant graduate degree.",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-082",
+      "board": "rev-co-4",
+      "title": "Junior Design Engineer",
+      "description": "Junior Design Engineer - You should have no more than 2 years of industry experience",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-083",
+      "board": "rev-co-5",
+      "title": "Security Solutions Lead",
+      "description": "Have 5+ years of customer-facing experience, plus 4+ years of hands-on security experience",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-084",
+      "board": "rev-co-6",
+      "title": "Engineering Manager",
+      "description": "5+ years of relevant experience\n2+ years of management experience",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-085",
+      "board": "rev-co-7",
+      "title": "Staff Engineer",
+      "description": "5+ years of experience or equivalent practical experience",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-086",
+      "board": "rev-co-8",
+      "title": "Data Scientist",
+      "description": "5 years or 3 years with MS in Computer Science",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-087",
+      "board": "rev-co-9",
+      "title": "Product Manager",
+      "description": "5+ years of experience or a relevant master's degree",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-088",
+      "board": "rev-co-10",
+      "title": "Platform Engineer",
+      "description": "5+ years of experience\nRequirements may be waived for exceptional candidates",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-089",
+      "board": "rev-co-11",
+      "title": "Software Engineer",
+      "description": "Up to 3 years of engineering experience",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-090",
+      "board": "rev-co-12",
+      "title": "Associate Engineer",
+      "description": "Less than 3 years of full-time software experience",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-091",
+      "board": "rev-co-13",
+      "title": "AI Engineer",
+      "description": "6+ years of experience (or equivalent)",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-092",
+      "board": "rev-co-14",
+      "title": "Solutions Architect",
+      "description": "4+ years of experience\nAlternative qualifications accepted",
+      "expectedKind": "review",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-093",
+      "board": "unspec-co-1",
+      "title": "Software Engineer",
+      "description": "",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-094",
+      "board": "unspec-co-2",
+      "title": "Product Manager",
+      "description": "Own the roadmap and ship customer-facing features rapidly.",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-095",
+      "board": "unspec-co-3",
+      "title": "Full-Stack Engineer",
+      "description": "Our company has 12 years of experience.",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-096",
+      "board": "unspec-co-4",
+      "title": "Backend Engineer",
+      "description": "Paid month off after 4 years & every 2 years thereafter",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-097",
+      "board": "unspec-co-5",
+      "title": "Founding Engineer",
+      "description": "Our leadership team has 50+ years of combined experience.",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-098",
+      "board": "unspec-co-6",
+      "title": "Frontend Engineer",
+      "description": "Founded 6 years ago in San Francisco. Build delightful React interfaces.",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-099",
+      "board": "unspec-co-7",
+      "title": "Product Designer",
+      "description": "We have been building developer tools for 8 years.",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-100",
+      "board": "unspec-co-8",
+      "title": "Growth Engineer",
+      "description": "3 years in SaaS",
+      "expectedKind": "stated",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-101",
+      "board": "unspec-co-9",
+      "title": "New Grad SWE",
+      "description": "Join our early-career engineering cohort and ship on day one.",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-102",
+      "board": "unspec-co-10",
+      "title": "Associate PM",
+      "description": "Collaborate with engineering and design to launch B2B SaaS workflows.",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-103",
+      "board": "unspec-co-11",
+      "title": "Software Engineer",
+      "description": "Strong proficiency in TypeScript, Python, SQL, and distributed systems.",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    },
+    {
+      "id": "audit-104",
+      "board": "unspec-co-12",
+      "title": "AI Product Engineer",
+      "description": "Build agentic workflows and LLM evaluation pipelines.",
+      "expectedKind": "unspecified",
+      "expectedMinimum": null,
+      "suitableAtLimit2": true
+    }
+  ]
+}

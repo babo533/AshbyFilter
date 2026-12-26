@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AshbyFilter — Local Multi-Track Profile Manager</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>AshbyFilter — Local Multi-Track Profile Manager</h1>
+      <p class="muted">
+        Stored strictly on-device in Chrome extension storage. Contact PII and raw PDF bytes are discarded on import and never sent over the network.
+      </p>
+
+      <div id="banner" class="status-banner" role="status" hidden></div>
+
+      <section class="card">
+        <h2>1. Professional Experience (Full-Time Only)</h2>
+        <p class="muted" id="tenure-note">
+          Internships and projects are tracked separately and never added to full-time professional years.
+        </p>
+        <div class="row">
+          <div class="field">
+            <label for="confirmed-years">Confirmed Full-Time Years (0–50)</label>
+            <input id="confirmed-years" type="number" min="0" max="50" step="0.5" value="0" />
+          </div>
+          <div class="field">
+            <label for="default-track">Default Track (Tie-Breaker)</label>
+            <select id="default-track"></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Import Resume into a Track (.pdf, .tex, or Paste Text)</h2>
+        <div class="row">
+          <div class="field">
+            <label for="track-id">Track ID (e.g. swe, product)</label>
+            <input id="track-id" type="text" value="swe" />
+          </div>
+          <div class="field">
+            <label for="track-label">Track Display Label</label>
+            <input id="track-label" type="text" value="SWE" />
+          </div>
+          <div class="field">
+            <label for="resume-file">Import Local PDF or .tex File (max 2 MB / 10 pages)</label>
+            <input id="resume-file" type="file" accept=".pdf,.tex,.txt" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="paste-text">Or Paste Resume Text / LaTeX Directly (Fallback for Scanned PDFs)</label>
+          <textarea id="paste-text" placeholder="Paste resume text or Overleaf .tex here, then click Parse into Track Draft…"></textarea>
+        </div>
+
+        <div class="row">
+          <button id="parse-paste-btn" type="button">Parse Text into Track Draft</button>
+          <button id="parse-tex-btn" type="button">Parse LaTeX (.tex) into Track Draft</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. Review &amp; Edit Saved Tracks</h2>
+        <div class="row" id="track-tabs"></div>
+        <div id="track-editor" hidden>
+          <div class="field">
+            <label for="edit-role-families">Target Role Families (comma-separated: engineering, product, design, data_ml, security, gtm_sales, operations)</label>
+            <input id="edit-role-families" type="text" />
+          </div>
+          <div class="field">
+            <label for="edit-skills">Approved Skills (comma-separated)</label>
+            <input id="edit-skills" type="text" />
+          </div>
+          <div class="field">
+            <label for="edit-project-tags">Project Tags (comma-separated — boost fit without inflating professional years)</label>
+            <input id="edit-project-tags" type="text" />
+          </div>
+          <div class="field">
+            <label for="edit-domains">Domain Keywords (comma-separated)</label>
+            <input id="edit-domains" type="text" />
+          </div>
+          <p class="muted" id="bullet-bank-summary"></p>
+          <div class="row">
+            <button id="apply-track-edits-btn" type="button">Update Track in Draft</button>
+            <button id="remove-track-btn" class="danger" type="button">Remove Track</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <button id="save-profile-btn" class="primary" type="button">Save Confirmed Profile Locally</button>
+          <button id="delete-profile-btn" class="danger" type="button">Delete Profile &amp; Clear Storage</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="profile.mjs"></script>
+  </body>
+</html>

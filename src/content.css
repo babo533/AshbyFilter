@@ -8,7 +8,7 @@
   background: #f2faf6;
   color: #18352a;
   text-align: left;
-  font: 14px/1.5 Inter, system-ui, sans-serif;
+  font: 13px/1.45 Inter, system-ui, sans-serif;
 }
 
 .ashbyfilter-controls,
@@ -16,18 +16,21 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 10px;
 }
 
 .ashbyfilter-name {
   font-weight: 750;
-  margin-right: 8px;
+  font-size: 14px;
+  margin-right: 4px;
 }
 
-.ashbyfilter-label input,
+.ashbyfilter-input-num,
+.ashbyfilter-input-text,
+.ashbyfilter-select,
 .ashbyfilter-button {
   box-sizing: border-box;
-  min-height: 32px;
+  min-height: 30px;
   padding: 4px 8px;
   border: 1px solid #a3bfb2;
   border-radius: 6px;
@@ -36,16 +39,27 @@
   font: inherit;
 }
 
-.ashbyfilter-label input {
-  width: 74px;
+.ashbyfilter-input-num {
+  width: 64px;
+}
+
+.ashbyfilter-input-text {
+  width: 136px;
+}
+
+.ashbyfilter-checkbox {
+  gap: 5px;
+  cursor: pointer;
 }
 
 .ashbyfilter-button {
   cursor: pointer;
+  font-weight: 600;
 }
 
-.ashbyfilter-button:hover {
-  background: #e4f3ec;
+.ashbyfilter-button:hover,
+.ashbyfilter-button[aria-pressed='true'] {
+  background: #d8efe4;
 }
 
 .ashbyfilter-panel :focus-visible {
@@ -54,24 +68,62 @@
 }
 
 .ashbyfilter-status {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   color: #385c4e;
   font: inherit;
 }
 
+.ashbyfilter-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+}
+
 .ashbyfilter-badge {
   display: inline-block;
-  margin-inline-start: 8px;
   padding: 1px 7px;
   border-radius: 5px;
   background: #e4f3ec;
   color: #195742;
   font: 600 11px/1.6 Inter, system-ui, sans-serif;
   white-space: nowrap;
-  vertical-align: middle;
+}
+
+.ashbyfilter-badge-meta {
+  background: #eef2f6;
+  color: #334155;
+}
+
+.ashbyfilter-badge-fit {
+  background: #dff3ff;
+  color: #0b4f78;
+}
+
+.ashbyfilter-inspect-btn {
+  padding: 1px 7px;
+  border: 1px solid #a3bfb2;
+  border-radius: 5px;
+  background: #fff;
+  color: #18352a;
+  font: 600 11px/1.6 Inter, system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ashbyfilter-inspect-btn:hover {
+  background: #e4f3ec;
+}
+
+.ashbyfilter-sorted-container {
+  display: flex !important;
+  flex-direction: column !important;
 }
 
 .ashbyfilter-hidden,
-.ashbyfilter-panel [hidden] {
+.ashbyfilter-panel [hidden],
+.ashbyfilter-badges [hidden] {
   display: none !important;
 }

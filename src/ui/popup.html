@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AshbyFilter</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="popup-body">
+    <main>
+      <h1>AshbyFilter</h1>
+      <p class="muted">Local, on-device job filtering &amp; multi-track role-fit prep for Ashby boards.</p>
+      <section class="card" id="status-card">
+        <p id="profile-summary">Loading local profile…</p>
+        <p class="muted" id="filter-summary"></p>
+      </section>
+      <div class="row">
+        <button id="open-profile-btn" class="primary" type="button">Manage Local Profile</button>
+      </div>
+    </main>
+    <script type="module" src="popup.mjs"></script>
+  </body>
+</html>

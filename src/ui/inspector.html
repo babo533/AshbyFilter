@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AshbyFilter — Match Inspector &amp; Overleaf Prep</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <main class="container">
+      <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+        <h1 id="job-title">Loading role…</h1>
+        <div class="row">
+          <a id="apply-link" class="button-link primary" target="_blank" rel="noopener noreferrer" hidden>Open Direct Ashby Apply Page</a>
+          <button id="manage-profile-btn" type="button">Manage Profile</button>
+        </div>
+      </div>
+
+      <div id="banner" class="status-banner" role="status" hidden></div>
+
+      <section class="card" id="job-meta-card">
+        <p id="job-meta"></p>
+        <p class="muted" id="exp-evidence"></p>
+      </section>
+
+      <section class="card" id="match-card" hidden>
+        <h2>Multi-Track Role-Fit Breakdown</h2>
+        <p id="match-rationale"></p>
+        <div id="track-scores" class="row"></div>
+        <div id="match-evidence" style="margin-top: 10px;"></div>
+      </section>
+
+      <section class="card" id="overleaf-card" hidden>
+        <div class="row" style="justify-content: space-between;">
+          <h2>Grounded Overleaf LaTeX Bullets</h2>
+          <button id="copy-latex-btn" class="primary" type="button">Copy Overleaf Bullets</button>
+        </div>
+        <p class="muted">
+          100% grounded to your verified bullet bank. Every metric, skill, and claim is automatically verified before display.
+        </p>
+        <pre id="overleaf-code" class="code-block"></pre>
+        <h3>Human-in-the-Loop Checklist</h3>
+        <ul id="checklist" class="list"></ul>
+      </section>
+    </main>
+    <script type="module" src="inspector.mjs"></script>
+  </body>
+</html>

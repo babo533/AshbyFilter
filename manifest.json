@@ -1,11 +1,16 @@
 {
   "manifest_version": 3,
   "name": "AshbyFilter",
-  "version": "0.1.0",
-  "description": "See years of experience on Ashby job boards and filter by your limit.",
+  "version": "0.2.0",
+  "description": "Filter Ashby job boards by YOE, seniority, work mode, and role family, with local multi-track role-fit matching and grounded Overleaf bullet prep.",
   "minimum_chrome_version": "102",
   "permissions": ["storage"],
   "host_permissions": ["https://api.ashbyhq.com/*"],
+  "action": {
+    "default_title": "AshbyFilter",
+    "default_popup": "src/ui/popup.html"
+  },
+  "options_page": "src/ui/profile.html",
   "background": {
     "service_worker": "src/background.mjs",
     "type": "module"

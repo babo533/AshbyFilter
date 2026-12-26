@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "profile": {
+    "schemaVersion": 1,
+    "defaultTrackId": "swe",
+    "professionalExperience": {
+      "confirmedYears": 0
+    },
+    "education": [
+      {
+        "id": "edu-1",
+        "institution": "State Technical University",
+        "degree": "B.S. in Computer Science",
+        "field": "Computer Science",
+        "graduationDate": "May 2025",
+        "gpa": "3.9"
+      }
+    ],
+    "tracks": {
+      "swe": {
+        "id": "swe",
+        "label": "SWE",
+        "targetRoleFamilies": ["engineering", "data_ml"],
+        "approvedSkills": ["TypeScript", "Python", "React", "Node.js", "PostgreSQL", "FastAPI", "Docker", "REST APIs"],
+        "projectTags": ["LLMs", "AI Agents", "RAG"],
+        "domainKeywords": ["developer tools", "saas", "llm"],
+        "workHistory": [
+          {
+            "id": "w1",
+            "organization": "Demo Cloud Co",
+            "role": "Software Engineer",
+            "category": "full_time",
+            "startDate": "Aug 2025",
+            "endDate": "Dec 2025",
+            "location": "Remote"
+          },
+          {
+            "id": "w2",
+            "organization": "Synthetic Labs",
+            "role": "Software Engineer Intern",
+            "category": "internship",
+            "startDate": "May 2024",
+            "endDate": "Aug 2024",
+            "location": "Remote"
+          }
+        ],
+        "projects": [
+          {
+            "id": "p1",
+            "name": "AgentEval",
+            "techStack": ["Python", "FastAPI", "LLMs", "AI Agents", "RAG"],
+            "dates": "2025"
+          }
+        ],
+        "bulletBank": [
+          {
+            "id": "swe-exp-01",
+            "trackId": "swe",
+            "section": "experience",
+            "organization": "Demo Cloud Co",
+            "roleOrProject": "Software Engineer",
+            "dates": "Aug 2025 – Dec 2025",
+            "rawText": "Built TypeScript and PostgreSQL workflow APIs serving 10,000+ daily users across 12 SaaS teams.",
+            "latexSource": null,
+            "latexMacro": "\\item",
+            "verifiedNumbers": ["10,000+", "12"],
+            "verifiedEntities": ["TypeScript", "PostgreSQL", "SaaS"],
+            "skills": ["TypeScript", "PostgreSQL"]
+          },
+          {
+            "id": "swe-proj-01",
+            "trackId": "swe",
+            "section": "projects",
+            "organization": "AgentEval",
+            "roleOrProject": "AgentEval",
+            "dates": "2025",
+            "rawText": "Engineered Python FastAPI RAG benchmark for LLMs & AI Agents covering 120 automated evaluation cases.",
+            "latexSource": null,
+            "latexMacro": "\\item",
+            "verifiedNumbers": ["120"],
+            "verifiedEntities": ["Python", "FastAPI", "RAG", "LLMs", "AI Agents"],
+            "skills": ["Python", "FastAPI", "RAG", "LLMs", "AI Agents"]
+          }
+        ]
+      },
+      "product": {
+        "id": "product",
+        "label": "PRODUCT",
+        "targetRoleFamilies": ["product", "operations"],
+        "approvedSkills": ["Product Management", "Roadmapping", "PRDs", "A/B Testing", "User Research", "SQL", "Product Analytics", "Figma"],
+        "projectTags": ["Amplitude", "Go-to-Market", "LLMs"],
+        "domainKeywords": ["fintech", "saas", "analytics"],
+        "workHistory": [
+          {
+            "id": "w1",
+            "organization": "Demo Cloud Co",
+            "role": "Software Engineer",
+            "category": "full_time",
+            "startDate": "Aug 2025",
+            "endDate": "Dec 2025",
+            "location": "Remote"
+          },
+          {
+            "id": "w3",
+            "organization": "Example FinTech",
+            "role": "Product Manager Intern",
+            "category": "internship",
+            "startDate": "Jan 2024",
+            "endDate": "Apr 2024",
+            "location": "New York, NY"
+          }
+        ],
+        "projects": [
+          {
+            "id": "p2",
+            "name": "FunnelLens",
+            "techStack": ["SQL", "Amplitude", "A/B Testing"],
+            "dates": "2025"
+          }
+        ],
+        "bulletBank": [
+          {
+            "id": "product-exp-01",
+            "trackId": "product",
+            "section": "experience",
+            "organization": "Example FinTech",
+            "roleOrProject": "Product Manager Intern",
+            "dates": "Jan 2024 – Apr 2024",
+            "rawText": "Authored PRDs and ran A/B Testing experiments in SQL & Amplitude lifting onboarding conversion by 14%.",
+            "latexSource": null,
+            "latexMacro": "\\item",
+            "verifiedNumbers": ["14%"],
+            "verifiedEntities": ["PRDs", "A/B Testing", "SQL", "Amplitude"],
+            "skills": ["PRDs", "A/B Testing", "SQL", "Amplitude"]
+          }
+        ]
+      }
+    }
+  },
+  "boards": [
+    {
+      "slug": "famous-senior-brand",
+      "companyName": "Famous Senior Brand",
+      "discoverySources": ["curated_seed"],
+      "jobs": [
+        {
+          "schemaVersion": 1,
+          "id": "11111111-1111-4111-8111-111111111111",
+          "provider": "ashby",
+          "board": "famous-senior-brand",
+          "title": "Staff Backend Engineer",
+          "location": "San Francisco, CA",
+          "secondaryLocations": [],
+          "isRemote": false,
+          "workplaceType": "OnSite",
+          "department": "Engineering",
+          "team": "Infra",
+          "employmentType": "FullTime",
+          "publishedAt": "2026-01-10T00:00:00Z",
+          "jobUrl": "https://jobs.ashbyhq.com/famous-senior-brand/11111111-1111-4111-8111-111111111111",
+          "applyUrl": "https://jobs.ashbyhq.com/famous-senior-brand/11111111-1111-4111-8111-111111111111/application",
+          "description": "Minimum 7+ years building distributed backend systems in Go or Rust."
+        },
+        {
+          "schemaVersion": 1,
+          "id": "22222222-2222-4222-8222-222222222222",
+          "provider": "ashby",
+          "board": "famous-senior-brand",
+          "title": "Senior Solutions Engineer",
+          "location": "New York, NY",
+          "secondaryLocations": [],
+          "isRemote": false,
+          "workplaceType": "Hybrid",
+          "department": "Sales",
+          "team": "Pre-Sales",
+          "employmentType": "FullTime",
+          "publishedAt": "2026-01-10T00:00:00Z",
+          "jobUrl": "https://jobs.ashbyhq.com/famous-senior-brand/22222222-2222-4222-8222-222222222222",
+          "applyUrl": "https://jobs.ashbyhq.com/famous-senior-brand/22222222-2222-4222-8222-222222222222/application",
+          "description": "Have 5+ years of customer-facing, technical experience as a solutions engineer, sales engineer, or equivalent role."
+        }
+      ]
+    },
+    {
+      "slug": "small-hn-ai-startup",
+      "companyName": "Small HN AI Startup",
+      "discoverySources": ["hn_algolia"],
+      "jobs": [
+        {
+          "schemaVersion": 1,
+          "id": "33333333-3333-4333-8333-333333333333",
+          "provider": "ashby",
+          "board": "small-hn-ai-startup",
+          "title": "New Grad Software Engineer",
+          "location": "Remote - US",
+          "secondaryLocations": [],
+          "isRemote": true,
+          "workplaceType": "Remote",
+          "department": "Engineering",
+          "team": "AI Platform",
+          "employmentType": "FullTime",
+          "publishedAt": "2026-01-12T00:00:00Z",
+          "jobUrl": "https://jobs.ashbyhq.com/small-hn-ai-startup/33333333-3333-4333-8333-333333333333",
+          "applyUrl": "https://jobs.ashbyhq.com/small-hn-ai-startup/33333333-3333-4333-8333-333333333333/application",
+          "description": "0-2 years of experience with TypeScript, Python, FastAPI, PostgreSQL, LLMs, AI Agents, and RAG pipelines."
+        },
+        {
+          "schemaVersion": 1,
+          "id": "44444444-4444-4444-8444-444444444444",
+          "provider": "ashby",
+          "board": "small-hn-ai-startup",
+          "title": "Associate Product Manager",
+          "location": "San Francisco, CA",
+          "secondaryLocations": ["Remote - US"],
+          "isRemote": true,
+          "workplaceType": "Remote",
+          "department": "Product",
+          "team": "Growth",
+          "employmentType": "FullTime",
+          "publishedAt": "2026-01-12T00:00:00Z",
+          "jobUrl": "https://jobs.ashbyhq.com/small-hn-ai-startup/44444444-4444-4444-8444-444444444444",
+          "applyUrl": "https://jobs.ashbyhq.com/small-hn-ai-startup/44444444-4444-4444-8444-444444444444/application",
+          "description": "1-2 years of product management experience owning roadmapping, PRDs, A/B Testing, SQL product analytics, and Amplitude for fintech SaaS."
+        },
+        {
+          "schemaVersion": 1,
+          "id": "55555555-5555-4555-8555-555555555555",
+          "provider": "ashby",
+          "board": "small-hn-ai-startup",
+          "title": "Field Marketing Lead",
+          "location": "New York, NY",
+          "secondaryLocations": [],
+          "isRemote": false,
+          "workplaceType": "Hybrid",
+          "department": "Marketing",
+          "team": "Events",
+          "employmentType": "FullTime",
+          "publishedAt": "2026-01-12T00:00:00Z",
+          "jobUrl": "https://jobs.ashbyhq.com/small-hn-ai-startup/55555555-5555-4555-8555-555555555555",
+          "applyUrl": "https://jobs.ashbyhq.com/small-hn-ai-startup/55555555-5555-4555-8555-555555555555/application",
+          "description": "3+ years in field marketing, event marketing, or B2B events. Experience in developer tools is a plus."
+        }
+      ]
+    }
+  ]
+}
