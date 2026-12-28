@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AshbyFilter</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5.5" fill="#FFFFFF"/>
+          <path d="M6.8 8.2H17.2M8.4 12H15.6M10.3 15.8H13.7" stroke="#000000" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <h1 class="brand-wordmark">AshbyFilter</h1>
+      </div>
+      <span class="version">v0.4.0</span>
+    </header>
+
+    <section class="section section--track" aria-labelledby="profile-heading">
+      <div class="track-top">
+        <div class="section-head">
+          <h2 id="profile-heading" class="section-title">Your track</h2>
+          <span id="profile-status-pill" class="status-badge">Not set</span>
+        </div>
+        <div id="profile-switcher" class="profile-switcher is-hidden" role="group" aria-label="Switch active track"></div>
+        <p id="profile-summary" class="profile-summary">
+          Add a resume or pick skills locally to score roles.
+        </p>
+      </div>
+
+      <button id="open-studio" class="cta-btn" type="button">Open Workspace →</button>
+
+      <div class="metric-tray" role="group" aria-label="Workspace shortcuts">
+        <button type="button" class="metric-btn" id="jump-matches">
+          <span class="metric-val" id="count-matches">0</span>
+          <span class="metric-label">Boards</span>
+        </button>
+        <button type="button" class="metric-btn" id="jump-saved">
+          <span class="metric-val" id="count-saved">0</span>
+          <span class="metric-label">Saved</span>
+        </button>
+        <button type="button" class="metric-btn" id="jump-applied">
+          <span class="metric-val" id="count-applied">0</span>
+          <span class="metric-label">Applied</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section section--limit" aria-labelledby="limit-heading">
+      <div class="section-head">
+        <label id="limit-heading" class="section-title" for="max-years">Experience cap</label>
+        <span id="limit-status" class="limit-readout" role="status">Any</span>
+      </div>
+      <div class="limit-controls">
+        <div class="input-box">
+          <input id="max-years" type="number" min="0" max="99" step="1" placeholder="Any" aria-describedby="limit-status">
+          <button id="clear-limit" class="clear-btn" type="button" aria-label="Clear experience cap" hidden>×</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Quick experience presets">
+          <button class="seg-btn" type="button" data-limit="">Any</button>
+          <button class="seg-btn" type="button" data-limit="0">0</button>
+          <button class="seg-btn" type="button" data-limit="2">2</button>
+          <button class="seg-btn" type="button" data-limit="5">5</button>
+          <button class="seg-btn" type="button" data-limit="8">8</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--prefs" aria-labelledby="prefs-heading">
+      <div class="section-head">
+        <h2 id="prefs-heading" class="section-title">Preferences</h2>
+      </div>
+      <div class="pref-list">
+        <label class="toggle-row" title="Skip postings with no stated experience">
+          <span class="toggle-label">Hide roles without years listed</span>
+          <input id="hide-unlisted" class="uber-switch" type="checkbox">
+        </label>
+        <label class="toggle-row" title="Display skill overlap, years &amp; quick actions on job pages">
+          <span class="toggle-label">Show match card on job pages</span>
+          <input id="show-detail" class="uber-switch" type="checkbox" checked>
+        </label>
+      </div>
+    </section>
+
+    <section class="section section--boards" aria-labelledby="boards-heading">
+      <div class="section-head">
+        <h2 id="boards-heading" class="section-title">Explore companies</h2>
+      </div>
+      <div class="board-grid">
+        <a class="board-link" href="https://jobs.ashbyhq.com/ashby" target="_blank" rel="noopener noreferrer">
+          <span>Ashby</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/linear" target="_blank" rel="noopener noreferrer">
+          <span>Linear</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/ramp" target="_blank" rel="noopener noreferrer">
+          <span>Ramp</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/notion" target="_blank" rel="noopener noreferrer">
+          <span>Notion</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/openai" target="_blank" rel="noopener noreferrer">
+          <span>OpenAI</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="board-link" href="https://jobs.ashbyhq.com/modal" target="_blank" rel="noopener noreferrer">
+          <span>Modal</span><span class="board-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Private to this browser · Zero external uploads
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

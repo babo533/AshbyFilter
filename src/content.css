@@ -1,77 +1,1886 @@
-.ashbyfilter-panel {
-  box-sizing: border-box;
-  display: block;
-  margin: 14px 0 20px;
-  padding: 12px 16px;
-  border: 1px solid #cbded6;
-  border-radius: 10px;
-  background: #f2faf6;
-  color: #18352a;
-  text-align: left;
-  font: 14px/1.5 Inter, system-ui, sans-serif;
+/* ==========================================================================
+   AshbyFilter — Uber × Airbnb Slick Marketplace (Board & Detail Injected UI)
+   Pure #FFFFFF + Jet-Black #000000 + #F3F3F3 Recessed Pills + #05944F Fit +
+   #FF385C Saved Heart · Sleek #111111 / #1C1C1C Dark Mode · Zero Beige.
+   ========================================================================== */
+
+.ashbyfilter-sorted-list {
+  display: flex !important;
+  flex-direction: column !important;
 }
 
-.ashbyfilter-controls,
-.ashbyfilter-label {
+/* Critical Ashby safeguard: preserve block positioning host for row actions */
+.ashbyfilter-row-host {
+  position: relative !important;
+  display: block !important;
+}
+
+/* Critical cascade order: .ashbyfilter-hidden MUST win over row-host & sorted-list */
+.ashbyfilter-hidden,
+.ashbyfilter-row-host.ashbyfilter-hidden,
+.ashbyfilter-sorted-list.ashbyfilter-hidden {
+  display: none !important;
+}
+
+.ashbyfilter-row-over {
+  opacity: 0.54;
+  transition: opacity 0.14s ease;
+}
+
+.ashbyfilter-row-over:hover,
+.ashbyfilter-row-over:focus-within {
+  opacity: 0.94;
+}
+
+.ashbyfilter-row-applied {
+  opacity: 0.7;
+  transition: opacity 0.14s ease;
+}
+
+.ashbyfilter-row-applied:hover,
+.ashbyfilter-row-applied:focus-within {
+  opacity: 0.96;
+}
+
+/* ==========================================================================
+   Uber × Airbnb Marketplace Design Tokens (Light Default & Sleek Jet Dark)
+   ========================================================================== */
+
+.ashbyfilter-panel,
+.ashbyfilter-detail-card,
+.ashbyfilter-dropdown,
+.ashbyfilter-popover,
+.ashbyfilter-toast {
+  --af-surface: #ffffff;
+  --af-subtle: #f7f7f7;
+  --af-recessed: #f3f3f3;
+  --af-hover: #ebebeb;
+  --af-active-surface: #e5e5e5;
+  --af-border: #e5e5e5;
+  --af-border-strong: #d4d4d4;
+
+  --af-ink: #000000;
+  --af-ink-sec: #484848;
+  --af-ink-muted: #6a6a6a;
+
+  --af-cta-bg: #000000;
+  --af-cta-hover: #222222;
+  --af-cta-ink: #ffffff;
+
+  --af-ok: #04723d;
+  --af-ok-dot: #05944f;
+  --af-ok-soft: #e9f6ef;
+  --af-ok-border: #bfe6d0;
+
+  --af-heart: #ff385c;
+  --af-heart-ink: #c9183e;
+  --af-heart-soft: #fff0f3;
+  --af-heart-hover: #ffe2e8;
+  --af-heart-border: #ffc2ce;
+
+  --af-warn: #7c5200;
+  --af-warn-soft: #fef7e0;
+  --af-warn-border: #f0d78c;
+
+  --af-over: #c02418;
+  --af-over-accent: #d92d20;
+  --af-over-soft: #fef0ef;
+  --af-over-border: #f8c6c2;
+
+  --af-project: #111111;
+  --af-project-dot: #484848;
+  --af-project-soft: #f3f3f3;
+  --af-project-border: #d4d4d4;
+
+  --af-shadow-panel:
+    0 2px 10px rgba(0, 0, 0, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.03);
+  --af-shadow-float:
+    0 10px 28px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.06);
+  --af-focus-ring: 0 0 0 2px rgba(0, 0, 0, 0.08);
+
+  --af-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --af-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.ashbyfilter-panel.ashbyfilter-dark,
+.ashbyfilter-detail-card.ashbyfilter-dark,
+.ashbyfilter-dropdown.ashbyfilter-dark,
+.ashbyfilter-popover.ashbyfilter-dark,
+.ashbyfilter-toast.ashbyfilter-dark,
+:root.ashbyfilter-theme-dark .ashbyfilter-panel,
+:root.ashbyfilter-theme-dark .ashbyfilter-detail-card,
+:root.ashbyfilter-theme-dark .ashbyfilter-dropdown,
+:root.ashbyfilter-theme-dark .ashbyfilter-popover,
+:root.ashbyfilter-theme-dark .ashbyfilter-toast {
+  --af-surface: #111111;
+  --af-subtle: #1c1c1c;
+  --af-recessed: #1c1c1c;
+  --af-hover: #262626;
+  --af-active-surface: #2e2e2e;
+  --af-border: #2d2d2d;
+  --af-border-strong: #3d3d3d;
+
+  --af-ink: #ffffff;
+  --af-ink-sec: #c8c8c8;
+  --af-ink-muted: #9e9e9e;
+
+  --af-cta-bg: #ffffff;
+  --af-cta-hover: #e8e8e8;
+  --af-cta-ink: #000000;
+
+  --af-ok: #6ee7a8;
+  --af-ok-dot: #26b86c;
+  --af-ok-soft: rgba(38, 184, 108, 0.16);
+  --af-ok-border: rgba(38, 184, 108, 0.32);
+
+  --af-heart: #ff5c7a;
+  --af-heart-ink: #ff8fa3;
+  --af-heart-soft: rgba(255, 56, 92, 0.16);
+  --af-heart-hover: rgba(255, 56, 92, 0.24);
+  --af-heart-border: rgba(255, 92, 122, 0.36);
+
+  --af-warn: #f5d061;
+  --af-warn-soft: rgba(245, 208, 97, 0.14);
+  --af-warn-border: rgba(245, 208, 97, 0.3);
+
+  --af-over: #f87171;
+  --af-over-accent: #f87171;
+  --af-over-soft: rgba(248, 113, 113, 0.16);
+  --af-over-border: rgba(248, 113, 113, 0.34);
+
+  --af-project: #e5e5e5;
+  --af-project-dot: #9e9e9e;
+  --af-project-soft: #1c1c1c;
+  --af-project-border: #3d3d3d;
+
+  --af-shadow-panel:
+    0 2px 12px rgba(0, 0, 0, 0.42),
+    0 1px 2px rgba(0, 0, 0, 0.28);
+  --af-shadow-float:
+    0 12px 32px rgba(0, 0, 0, 0.62),
+    0 2px 8px rgba(0, 0, 0, 0.38);
+  --af-focus-ring: 0 0 0 2px rgba(255, 255, 255, 0.14);
+}
+
+/* ==========================================================================
+   Critical Ashby CSS Safeguards
+   Defeat Ashby's global `div { line-height: 0; }` & enforce [hidden]
+   ========================================================================== */
+
+.ashbyfilter-panel *,
+.ashbyfilter-detail-card *,
+.ashbyfilter-popover *,
+.ashbyfilter-dropdown *,
+.ashbyfilter-toast *,
+.ashbyfilter-row-actions * {
+  box-sizing: border-box;
+}
+
+.ashbyfilter-panel [hidden],
+.ashbyfilter-detail-card [hidden],
+.ashbyfilter-popover[hidden],
+.ashbyfilter-dropdown[hidden],
+.ashbyfilter-toast[hidden] {
+  display: none !important;
+}
+
+.ashbyfilter-panel div,
+.ashbyfilter-detail-card div,
+.ashbyfilter-popover div,
+.ashbyfilter-dropdown div,
+.ashbyfilter-toast div,
+.ashbyfilter-row-actions div,
+.ashbyfilter-panel p,
+.ashbyfilter-detail-card p,
+.ashbyfilter-popover p,
+.ashbyfilter-dropdown p,
+.ashbyfilter-panel span,
+.ashbyfilter-detail-card span,
+.ashbyfilter-popover span,
+.ashbyfilter-dropdown span,
+.ashbyfilter-panel label,
+.ashbyfilter-dropdown label {
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   Main 2-Row Board Panel (Crisp Marketplace · Strictly 2 Rows at 672px)
+   ========================================================================== */
+
+.ashbyfilter-panel {
+  box-sizing: border-box;
+  margin: 12px 0 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--af-border);
+  background: var(--af-surface);
+  color: var(--af-ink);
+  box-shadow: var(--af-shadow-panel);
+  font-family: var(--af-font);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ashbyfilter-panel.ashbyfilter-dark,
+:root.ashbyfilter-theme-dark .ashbyfilter-panel {
+  background: var(--af-surface);
+  border-color: var(--af-border);
+}
+
+.ashbyfilter-top-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--af-border);
+}
+
+.ashbyfilter-brand-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.ashbyfilter-brand-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--af-ink);
+  flex-shrink: 0;
 }
 
 .ashbyfilter-name {
-  font-weight: 750;
-  margin-right: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+  color: var(--af-ink);
+  white-space: nowrap;
 }
 
-.ashbyfilter-label input,
-.ashbyfilter-button {
-  box-sizing: border-box;
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 1px solid #a3bfb2;
-  border-radius: 6px;
-  background: #fff;
-  color: #18352a;
+.ashbyfilter-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Recessed Pill Segmented Control (28px Optical Alignment on Row 1) */
+.ashbyfilter-segmented {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--af-recessed);
+  border: 1px solid transparent;
+  gap: 2px;
+}
+
+.ashbyfilter-seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--af-ink-sec);
   font: inherit;
-}
-
-.ashbyfilter-label input {
-  width: 74px;
-}
-
-.ashbyfilter-button {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.ashbyfilter-button:hover {
-  background: #e4f3ec;
+.ashbyfilter-seg-btn:hover:not(:disabled) {
+  color: var(--af-ink);
 }
 
-.ashbyfilter-panel :focus-visible {
-  outline: 2px solid #176449;
-  outline-offset: 2px;
+.ashbyfilter-seg-btn.is-active {
+  background: var(--af-cta-bg);
+  color: var(--af-cta-ink);
+  font-weight: 600;
+}
+
+.ashbyfilter-seg-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+/* Uber Recessed Pill Controls (999px · Solid #000000 Active & Primary CTAs) */
+.ashbyfilter-pill-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: var(--af-recessed);
+  color: var(--af-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.ashbyfilter-pill-btn:hover:not(:disabled) {
+  background: var(--af-hover);
+  border-color: transparent;
+}
+
+.ashbyfilter-pill-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.ashbyfilter-pill-btn--accent,
+.ashbyfilter-pill-btn--active,
+.ashbyfilter-pill-btn--primary {
+  background: var(--af-cta-bg);
+  border-color: var(--af-cta-bg);
+  color: var(--af-cta-ink);
+  font-weight: 600;
+}
+
+.ashbyfilter-pill-btn--accent:hover:not(:disabled),
+.ashbyfilter-pill-btn--active:hover:not(:disabled),
+.ashbyfilter-pill-btn--primary:hover:not(:disabled) {
+  background: var(--af-cta-hover);
+  border-color: var(--af-cta-hover);
+  color: var(--af-cta-ink);
+}
+
+.ashbyfilter-studio-link {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--af-ink-sec);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ashbyfilter-studio-link:hover {
+  color: var(--af-ink);
+  background: var(--af-recessed);
+}
+
+.ashbyfilter-mobile-filters-btn {
+  display: none;
+}
+
+/* Row 2: Clean Single-Line Controls (Fits 672px OpenAI / Perplexity boards with zero wrap) */
+.ashbyfilter-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ashbyfilter-search-wrap {
+  display: inline-flex;
+  align-items: center;
+  background: var(--af-recessed);
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  padding: 0 8px 0 12px;
+  height: 28px;
+  flex: 1 1 150px;
+  min-width: 120px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.ashbyfilter-search-wrap:focus-within {
+  border-color: var(--af-ink);
+  background: var(--af-surface);
+}
+
+.ashbyfilter-search-input {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--af-ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  outline: none;
+}
+
+.ashbyfilter-search-input::placeholder {
+  color: var(--af-ink-muted);
+}
+
+.ashbyfilter-clear-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--af-ink-muted);
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.ashbyfilter-clear-btn:hover {
+  color: var(--af-ink);
+  background: var(--af-hover);
+}
+
+/* Whisper-Quiet Hairline Progress Rule (1.5px) & Crisp Telemetry */
+.ashbyfilter-progress-wrap {
+  margin-top: 10px;
+}
+
+.ashbyfilter-progress-track {
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--af-border);
+  opacity: 0.9;
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+
+.ashbyfilter-progress-track--error {
+  opacity: 1;
+  background: var(--af-over-border);
+}
+
+.ashbyfilter-progress-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--af-ink);
+  opacity: 0.85;
+  transition: width 0.2s ease;
+}
+
+.ashbyfilter-progress-fill--error {
+  background: var(--af-over-accent);
+  opacity: 1;
+}
+
+.ashbyfilter-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .ashbyfilter-status {
-  margin: 6px 0 0;
-  color: #385c4e;
+  margin: 0;
+  font-family: var(--af-font);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--af-ink-sec);
+  font-variant-numeric: tabular-nums;
+}
+
+.ashbyfilter-status-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Quiet text actions: zero default underline (hover only) */
+.ashbyfilter-text-action {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--af-ink-sec);
   font: inherit;
-}
-
-.ashbyfilter-badge {
-  display: inline-block;
-  margin-inline-start: 8px;
-  padding: 1px 7px;
-  border-radius: 5px;
-  background: #e4f3ec;
-  color: #195742;
-  font: 600 11px/1.6 Inter, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  padding: 0;
   white-space: nowrap;
-  vertical-align: middle;
+  text-decoration: none;
+  text-underline-offset: 2px;
+  transition: color 0.12s ease;
 }
 
-.ashbyfilter-hidden,
-.ashbyfilter-panel [hidden] {
+.ashbyfilter-text-action:hover {
+  color: var(--af-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--af-ink);
+}
+
+/* ==========================================================================
+   Anchored Floating Dropdown (YOE / Profile / Triage)
+   ========================================================================== */
+
+.ashbyfilter-dropdown {
+  position: fixed;
+  z-index: 2147483642;
+  min-width: 252px;
+  max-width: min(324px, calc(100vw - 24px));
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--af-surface);
+  border: 1px solid var(--af-border-strong);
+  color: var(--af-ink);
+  box-shadow: var(--af-shadow-float);
+  font-family: var(--af-font);
+  font-size: 12.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ashbyfilter-dd-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--af-ink-muted);
+  margin-bottom: 8px;
+}
+
+.ashbyfilter-dd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.ashbyfilter-dd-input-box {
+  display: inline-flex;
+  align-items: center;
+  background: var(--af-recessed);
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  padding: 0 6px 0 11px;
+  height: 28px;
+  width: 74px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.ashbyfilter-dd-input-box:focus-within {
+  border-color: var(--af-ink);
+  background: var(--af-surface);
+}
+
+.ashbyfilter-input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  border: 0;
+  background: transparent;
+  color: var(--af-ink);
+  font-family: var(--af-font);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+}
+
+.ashbyfilter-input::placeholder {
+  color: var(--af-ink-muted);
+  font-weight: 400;
+}
+
+/* Hide number input spin buttons */
+.ashbyfilter-input::-webkit-outer-spin-button,
+.ashbyfilter-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.ashbyfilter-dd-divider {
+  height: 1px;
+  background: var(--af-border);
+  margin: 9px 0;
+}
+
+.ashbyfilter-dd-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--af-ink-sec);
+  user-select: none;
+}
+
+.ashbyfilter-dd-toggle:hover {
+  color: var(--af-ink);
+}
+
+.ashbyfilter-dd-toggle input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  border: 0;
+  background: var(--af-border-strong);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease;
+}
+
+.ashbyfilter-dd-toggle input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.ashbyfilter-dd-toggle input[type="checkbox"]:checked {
+  background: var(--af-cta-bg);
+}
+
+.ashbyfilter-dd-toggle input[type="checkbox"]:checked::after {
+  transform: translateX(14px);
+  background: var(--af-cta-ink);
+}
+
+.ashbyfilter-dd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ashbyfilter-dd-item {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--af-ink-sec);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 6px 10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ashbyfilter-dd-item:hover {
+  background: var(--af-recessed);
+  color: var(--af-ink);
+}
+
+.ashbyfilter-dd-item.is-active {
+  background: var(--af-cta-bg);
+  border-color: var(--af-cta-bg);
+  color: var(--af-cta-ink);
+  font-weight: 600;
+}
+
+.ashbyfilter-dd-meta {
+  font-family: var(--af-font);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--af-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ashbyfilter-dd-item.is-active .ashbyfilter-dd-meta {
+  color: var(--af-cta-ink);
+  opacity: 0.78;
+}
+
+.ashbyfilter-dd-footer-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--af-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 6px 8px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ashbyfilter-dd-footer-btn:hover {
+  background: var(--af-recessed);
+  color: var(--af-ink);
+}
+
+/* ==========================================================================
+   Top Matches Shortlist — Clean Marketplace Rows
+   ========================================================================== */
+
+.ashbyfilter-shortlist {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--af-border);
+}
+
+.ashbyfilter-shortlist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ashbyfilter-shortlist-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--af-ink);
+}
+
+.ashbyfilter-shortlist-toggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--af-ink-sec);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  padding: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.12s ease;
+}
+
+.ashbyfilter-shortlist-toggle:hover {
+  color: var(--af-ink);
+}
+
+.ashbyfilter-shortlist-rows {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--af-border);
+}
+
+.ashbyfilter-shortlist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--af-border);
+  border-radius: 8px;
+  background: transparent;
+  text-decoration: none;
+  color: var(--af-ink);
+  transition: background-color 0.12s ease;
+}
+
+.ashbyfilter-shortlist-row:hover {
+  background: var(--af-subtle);
+}
+
+.ashbyfilter-shortlist-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 1px;
+}
+
+.ashbyfilter-shortlist-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--af-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ashbyfilter-shortlist-sub {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--af-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ashbyfilter-shortlist-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ashbyfilter-shortlist-dismiss {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--af-ink-muted);
+  font-size: 13px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ashbyfilter-shortlist-dismiss:hover {
+  background: var(--af-recessed);
+  color: var(--af-ink);
+}
+
+.ashbyfilter-shortlist-more {
+  margin-top: 7px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Empty State */
+.ashbyfilter-empty-state {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px dashed var(--af-border-strong);
+  background: var(--af-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ashbyfilter-empty-text {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--af-ink-sec);
+}
+
+.ashbyfilter-empty-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   Job Title Host & Crisp Marketplace Pill Badges (Light & Dark Semantics)
+   ========================================================================== */
+
+.ashbyfilter-title-host {
+  display: inline-flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ashbyfilter-title-host::before {
+  content: none !important;
   display: none !important;
+}
+
+.ashbyfilter-badge,
+.ashbyfilter-match-badge,
+.ashbyfilter-triage-pill {
+  display: inline-flex;
+  align-items: center;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #e5e5e5;
+  background: #f3f3f3;
+  color: #484848;
+  white-space: nowrap;
+  letter-spacing: -0.005em;
+}
+
+.ashbyfilter-badge,
+.ashbyfilter-match-badge {
+  cursor: help;
+}
+
+/* Light Board Semantic Surfaces (#05944F Green · #FF385C Heart · #D92D20 Over) */
+.ashbyfilter-badge--match,
+.ashbyfilter-match-badge--strong,
+.ashbyfilter-triage-pill--applied {
+  background: #e9f6ef;
+  border-color: #bfe6d0;
+  color: #04723d;
+}
+
+.ashbyfilter-badge--over {
+  background: #fef0ef;
+  border-color: #f8c6c2;
+  color: #c02418;
+}
+
+.ashbyfilter-triage-pill--saved {
+  background: #fff0f3;
+  border-color: #ffc2ce;
+  color: #c9183e;
+}
+
+.ashbyfilter-badge--review,
+.ashbyfilter-badge--preferred {
+  background: #fef7e0;
+  border-color: #f0d78c;
+  color: #7c5200;
+}
+
+.ashbyfilter-badge--neutral,
+.ashbyfilter-match-badge--good {
+  background: #f3f3f3;
+  border-color: #d4d4d4;
+  color: #000000;
+}
+
+.ashbyfilter-badge--unlisted,
+.ashbyfilter-match-badge--low,
+.ashbyfilter-match-badge--none,
+.ashbyfilter-match-badge--muted,
+.ashbyfilter-triage-pill--dismissed {
+  background: #f7f7f7;
+  border-color: #e5e5e5;
+  color: #6a6a6a;
+}
+
+.ashbyfilter-viewed-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #9e9e9e;
+  flex-shrink: 0;
+}
+
+/* Sleek Jet-Black Dark Board Semantic Surfaces (Modal & Dark Ashby Boards) */
+:root.ashbyfilter-theme-dark .ashbyfilter-badge,
+:root.ashbyfilter-theme-dark .ashbyfilter-match-badge,
+:root.ashbyfilter-theme-dark .ashbyfilter-triage-pill,
+.ashbyfilter-dark .ashbyfilter-badge,
+.ashbyfilter-dark .ashbyfilter-match-badge,
+.ashbyfilter-dark .ashbyfilter-triage-pill {
+  background: #1c1c1c;
+  border-color: #2d2d2d;
+  color: #c8c8c8;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-badge--match,
+:root.ashbyfilter-theme-dark .ashbyfilter-match-badge--strong,
+:root.ashbyfilter-theme-dark .ashbyfilter-triage-pill--applied,
+.ashbyfilter-dark .ashbyfilter-badge--match,
+.ashbyfilter-dark .ashbyfilter-match-badge--strong,
+.ashbyfilter-dark .ashbyfilter-triage-pill--applied {
+  background: rgba(38, 184, 108, 0.16);
+  border-color: rgba(38, 184, 108, 0.32);
+  color: #6ee7a8;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-badge--over,
+.ashbyfilter-dark .ashbyfilter-badge--over {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.34);
+  color: #f87171;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-triage-pill--saved,
+.ashbyfilter-dark .ashbyfilter-triage-pill--saved {
+  background: rgba(255, 56, 92, 0.16);
+  border-color: rgba(255, 92, 122, 0.36);
+  color: #ff8fa3;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-badge--review,
+:root.ashbyfilter-theme-dark .ashbyfilter-badge--preferred,
+.ashbyfilter-dark .ashbyfilter-badge--review,
+.ashbyfilter-dark .ashbyfilter-badge--preferred {
+  background: rgba(245, 208, 97, 0.14);
+  border-color: rgba(245, 208, 97, 0.3);
+  color: #f5d061;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-badge--neutral,
+:root.ashbyfilter-theme-dark .ashbyfilter-match-badge--good,
+.ashbyfilter-dark .ashbyfilter-badge--neutral,
+.ashbyfilter-dark .ashbyfilter-match-badge--good {
+  background: #262626;
+  border-color: #3d3d3d;
+  color: #ffffff;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-badge--unlisted,
+:root.ashbyfilter-theme-dark .ashbyfilter-match-badge--low,
+:root.ashbyfilter-theme-dark .ashbyfilter-match-badge--none,
+:root.ashbyfilter-theme-dark .ashbyfilter-match-badge--muted,
+:root.ashbyfilter-theme-dark .ashbyfilter-triage-pill--dismissed,
+.ashbyfilter-dark .ashbyfilter-badge--unlisted,
+.ashbyfilter-dark .ashbyfilter-match-badge--low,
+.ashbyfilter-dark .ashbyfilter-match-badge--none,
+.ashbyfilter-dark .ashbyfilter-match-badge--muted,
+.ashbyfilter-dark .ashbyfilter-triage-pill--dismissed {
+  background: #1c1c1c;
+  border-color: #2d2d2d;
+  color: #9e9e9e;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-viewed-dot {
+  background: #737373;
+}
+
+/* ==========================================================================
+   Quiet Hover-Only Per-Row Triage Cluster (Bottom-Right Floating Capsule)
+   ========================================================================== */
+
+.ashbyfilter-row-actions {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e5e5e5;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-row-actions {
+  background: rgba(28, 28, 28, 0.96);
+  border-color: #3d3d3d;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+.ashbyfilter-row-host:hover .ashbyfilter-row-actions,
+.ashbyfilter-row-host:focus-within .ashbyfilter-row-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ashbyfilter-row-act-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #484848;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ashbyfilter-row-act-btn svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-row-act-btn {
+  color: #c8c8c8;
+}
+
+.ashbyfilter-row-act-btn:hover {
+  background: #f3f3f3;
+  color: #000000;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-row-act-btn:hover {
+  background: #262626;
+  color: #ffffff;
+}
+
+.ashbyfilter-row-act-btn.is-active {
+  background: #000000;
+  color: #ffffff;
+}
+
+.ashbyfilter-row-act-btn[data-triage="saved"].is-active {
+  background: #fff0f3;
+  color: #ff385c;
+}
+
+.ashbyfilter-row-act-btn[data-triage="applied"].is-active {
+  background: #e9f6ef;
+  color: #05944f;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-row-act-btn.is-active {
+  background: #ffffff;
+  color: #000000;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-row-act-btn[data-triage="saved"].is-active {
+  background: rgba(255, 56, 92, 0.18);
+  color: #ff5c7a;
+}
+
+:root.ashbyfilter-theme-dark .ashbyfilter-row-act-btn[data-triage="applied"].is-active {
+  background: rgba(38, 184, 108, 0.18);
+  color: #6ee7a8;
+}
+
+/* ==========================================================================
+   Floating Hover Popover
+   ========================================================================== */
+
+.ashbyfilter-popover {
+  position: fixed;
+  z-index: 2147483640;
+  width: min(352px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--af-surface);
+  border: 1px solid var(--af-border-strong);
+  color: var(--af-ink);
+  box-shadow: var(--af-shadow-float);
+  font-family: var(--af-font);
+  font-size: 12.5px;
+  line-height: 1.45;
+  pointer-events: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ashbyfilter-popover-header {
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--af-ink);
+  margin-bottom: 8px;
+}
+
+.ashbyfilter-popover-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ashbyfilter-popover-quote {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--af-ink-sec);
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--af-subtle);
+  border: 1px solid var(--af-border);
+  border-left: 2.5px solid var(--af-ink);
+}
+
+.ashbyfilter-pop-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ashbyfilter-pop-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--af-ink-muted);
+}
+
+.ashbyfilter-pop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ashbyfilter-pop-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--af-border-strong);
+  background: var(--af-recessed);
+  color: var(--af-ink-sec);
+}
+
+.ashbyfilter-pop-chip--skill {
+  background: var(--af-ok-soft);
+  border-color: var(--af-ok-border);
+  color: var(--af-ok);
+}
+
+.ashbyfilter-pop-chip--skill::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--af-ok-dot);
+  flex-shrink: 0;
+}
+
+.ashbyfilter-pop-chip--project {
+  background: var(--af-project-soft);
+  border-color: var(--af-project-border);
+  color: var(--af-project);
+}
+
+.ashbyfilter-pop-chip--project::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--af-project-dot);
+  flex-shrink: 0;
+}
+
+.ashbyfilter-pop-chip--missing {
+  border-style: dashed;
+  background: var(--af-surface);
+  border-color: var(--af-border-strong);
+  color: var(--af-ink-muted);
+  font-weight: 500;
+}
+
+.ashbyfilter-pop-hint {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--af-ink-muted);
+}
+
+/* ==========================================================================
+   Job Detail Page Card (Crisp Marketplace Card for 268px Left Rail)
+   ========================================================================== */
+
+.ashbyfilter-detail-card {
+  box-sizing: border-box;
+  margin: 0 0 16px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--af-border);
+  background: var(--af-surface);
+  color: var(--af-ink);
+  box-shadow: var(--af-shadow-panel);
+  font-family: var(--af-font);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ashbyfilter-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--af-border);
+}
+
+/* Critical safeguard: keep detail brand label single-line */
+.ashbyfilter-detail-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.ashbyfilter-detail-card .ashbyfilter-name {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ashbyfilter-detail-profile-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 9px;
+}
+
+.ashbyfilter-detail-profile-row[hidden] {
+  display: none !important;
+}
+
+.ashbyfilter-detail-profile-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: var(--af-recessed);
+  color: var(--af-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 4px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.ashbyfilter-detail-profile-btn:hover {
+  background: var(--af-hover);
+  border-color: var(--af-border-strong);
+  color: var(--af-ink);
+}
+
+.ashbyfilter-detail-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+
+.ashbyfilter-detail-verdict {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--af-ink-sec);
+  margin: 0 0 9px;
+  text-wrap: balance;
+}
+
+.ashbyfilter-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ashbyfilter-detail-quote {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--af-ink-sec);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--af-subtle);
+  border: 1px solid var(--af-border);
+  border-left: 2.5px solid var(--af-ink);
+}
+
+.ashbyfilter-detail-match {
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--af-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ashbyfilter-detail-eyebrow-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.ashbyfilter-detail-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--af-ink);
+}
+
+.ashbyfilter-detail-coverage {
+  font-family: var(--af-font);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--af-ink-sec);
+  text-wrap: balance;
+}
+
+.ashbyfilter-detail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ashbyfilter-detail-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--af-ink-muted);
+}
+
+.ashbyfilter-detail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ashbyfilter-detail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--af-border-strong);
+  background: var(--af-surface);
+  color: var(--af-ink);
+}
+
+/* Crisp Emerald Matched Chips */
+.ashbyfilter-detail-chip--skill {
+  background: var(--af-ok-soft);
+  border-color: var(--af-ok-border);
+  color: var(--af-ok);
+}
+
+.ashbyfilter-detail-chip--skill::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--af-ok-dot);
+  flex-shrink: 0;
+}
+
+/* Crisp Neutral Project Chips */
+.ashbyfilter-detail-chip--project {
+  background: var(--af-project-soft);
+  border-color: var(--af-project-border);
+  color: var(--af-project);
+}
+
+.ashbyfilter-detail-chip--project::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--af-project-dot);
+  flex-shrink: 0;
+}
+
+/* Clean Outlined "+ Skill" Gap Chips */
+.ashbyfilter-add-gap-btn {
+  appearance: none;
+  border: 1px solid var(--af-border-strong);
+  background: var(--af-surface);
+  color: var(--af-ink-sec);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 3px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.ashbyfilter-add-gap-btn:hover:not(:disabled) {
+  border-color: var(--af-ink);
+  background: var(--af-subtle);
+  color: var(--af-ink);
+}
+
+.ashbyfilter-add-gap-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ashbyfilter-undo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--af-ok-soft);
+  border: 1px solid var(--af-ok-border);
+  color: var(--af-ok);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* 3-Button Bottom Triage Strip (Calm Subtle Outlined Default · Crisp Active Fills) */
+.ashbyfilter-detail-triage {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.36fr) minmax(0, 0.82fr);
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 11px;
+  border-top: 1px solid var(--af-border);
+}
+
+.ashbyfilter-triage-btn {
+  appearance: none;
+  border: 1px solid var(--af-border-strong);
+  background: var(--af-subtle);
+  color: var(--af-ink-sec);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 6px 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
+}
+
+.ashbyfilter-triage-btn:active {
+  transform: scale(0.98);
+}
+
+.ashbyfilter-triage-btn:hover {
+  background: var(--af-hover);
+  border-color: var(--af-ink);
+  color: var(--af-ink);
+}
+
+/* Active Triage States (Strictly for Selected States) */
+.ashbyfilter-triage-btn.is-saved {
+  background: var(--af-heart-soft);
+  border-color: var(--af-heart-border);
+  color: var(--af-heart-ink);
+  font-weight: 700;
+}
+
+.ashbyfilter-triage-btn.is-saved:hover {
+  background: var(--af-heart-hover);
+  border-color: var(--af-heart);
+  color: var(--af-heart-ink);
+}
+
+.ashbyfilter-triage-btn.is-applied {
+  background: var(--af-ok-soft);
+  border-color: var(--af-ok-border);
+  color: var(--af-ok);
+  font-weight: 700;
+}
+
+.ashbyfilter-triage-btn.is-applied:hover {
+  background: var(--af-ok-soft);
+  border-color: var(--af-ok-dot);
+  color: var(--af-ok);
+}
+
+.ashbyfilter-triage-btn.is-dismissed {
+  background: var(--af-active-surface);
+  border-color: var(--af-border-strong);
+  color: var(--af-ink);
+  font-weight: 700;
+}
+
+.ashbyfilter-triage-btn.is-dismissed:hover {
+  background: var(--af-hover);
+  border-color: var(--af-ink);
+  color: var(--af-ink);
+}
+
+.ashbyfilter-detail-cta-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px solid var(--af-border);
+}
+
+.ashbyfilter-detail-cta-copy {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--af-ink-sec);
+}
+
+/* ==========================================================================
+   Keyboard Focus Accessibility
+   ========================================================================== */
+
+.ashbyfilter-pill-btn:focus-visible,
+.ashbyfilter-seg-btn:focus-visible,
+.ashbyfilter-studio-link:focus-visible,
+.ashbyfilter-text-action:focus-visible,
+.ashbyfilter-shortlist-toggle:focus-visible,
+.ashbyfilter-shortlist-dismiss:focus-visible,
+.ashbyfilter-dd-item:focus-visible,
+.ashbyfilter-dd-footer-btn:focus-visible,
+.ashbyfilter-detail-profile-btn:focus-visible,
+.ashbyfilter-add-gap-btn:focus-visible,
+.ashbyfilter-triage-btn:focus-visible,
+.ashbyfilter-row-act-btn:focus-visible,
+.ashbyfilter-toast-undo:focus-visible {
+  outline: 2px solid var(--af-ink);
+  outline-offset: 1px;
+}
+
+/* ==========================================================================
+   Floating Dismiss Undo Toast (Pure Jet-Black #000000 · Forced High-Contrast)
+   ========================================================================== */
+
+.ashbyfilter-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2147483645;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #000000 !important;
+  border: 1px solid #2d2d2d;
+  color: #ffffff !important;
+  font-family: var(--af-font);
+  font-size: 12.5px;
+  line-height: 1.35;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  max-width: min(380px, calc(100vw - 32px));
+  -webkit-font-smoothing: antialiased;
+}
+
+.ashbyfilter-toast-msg {
+  color: #ffffff !important;
+  line-height: 1.35;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ashbyfilter-toast-undo {
+  appearance: none;
+  border: 0;
+  background: #ffffff;
+  color: #000000 !important;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 4px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease;
+}
+
+.ashbyfilter-toast-undo:hover {
+  background: #e5e5e5;
+}
+
+/* ==========================================================================
+   Touch & Responsive Safeguards
+   ========================================================================== */
+
+/* Touch devices: hide hover-only row actions so mobile cards stay uncluttered */
+@media (hover: none) {
+  .ashbyfilter-row-actions {
+    display: none !important;
+  }
+}
+
+/* Compact Mobile Bar (<= 560px): hide BOTH .ashbyfilter-brand-dot & .ashbyfilter-name so Row 1 stays single-line */
+@media (max-width: 560px) {
+  .ashbyfilter-panel {
+    padding: 9px 11px;
+    margin: 8px 0 12px;
+    border-radius: 14px;
+    overflow-x: hidden;
+  }
+
+  .ashbyfilter-top-row {
+    padding-bottom: 4px;
+    margin-bottom: 0;
+    border-bottom: 0;
+    flex-wrap: nowrap;
+  }
+
+  .ashbyfilter-brand-group {
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .ashbyfilter-brand-group .ashbyfilter-pill-btn {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ashbyfilter-panel .ashbyfilter-name,
+  .ashbyfilter-panel .ashbyfilter-brand-dot {
+    display: none;
+  }
+
+  .ashbyfilter-panel.is-mobile-open .ashbyfilter-top-row {
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--af-border);
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+  }
+
+  .ashbyfilter-mobile-filters-btn {
+    display: inline-flex;
+    min-height: 32px;
+  }
+
+  .ashbyfilter-top-actions .ashbyfilter-segmented,
+  .ashbyfilter-top-actions .ashbyfilter-studio-link {
+    display: none;
+  }
+
+  .ashbyfilter-panel.is-mobile-open .ashbyfilter-top-actions .ashbyfilter-segmented,
+  .ashbyfilter-panel.is-mobile-open .ashbyfilter-top-actions .ashbyfilter-studio-link {
+    display: inline-flex;
+    min-height: 32px;
+    height: auto;
+    align-items: center;
+  }
+
+  .ashbyfilter-panel:not(.is-mobile-open) .ashbyfilter-controls {
+    display: none;
+  }
+
+  .ashbyfilter-segmented {
+    height: auto;
+  }
+
+  .ashbyfilter-pill-btn,
+  .ashbyfilter-seg-btn {
+    min-height: 32px;
+    height: auto;
+  }
+
+  .ashbyfilter-progress-wrap {
+    margin-top: 5px;
+  }
+
+  .ashbyfilter-progress-track {
+    margin-bottom: 4px;
+  }
+
+  .ashbyfilter-status-row {
+    font-size: 11px;
+    gap: 3px 8px;
+  }
+
+  .ashbyfilter-status {
+    font-size: 11px;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .ashbyfilter-text-action,
+  .ashbyfilter-shortlist-toggle {
+    min-height: 20px;
+    font-size: 11px;
+    line-height: 1.3;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .ashbyfilter-shortlist {
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+
+  .ashbyfilter-shortlist-head {
+    margin-bottom: 0;
+  }
+
+  .ashbyfilter-shortlist-rows:not([hidden]) {
+    margin-top: 6px;
+  }
+
+  .ashbyfilter-search-wrap {
+    height: 34px;
+    flex-basis: 100%;
+  }
+
+  .ashbyfilter-shortlist-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 8px 4px;
+  }
+
+  .ashbyfilter-shortlist-text {
+    width: 100%;
+  }
+
+  .ashbyfilter-shortlist-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.35;
+  }
+
+  .ashbyfilter-shortlist-meta {
+    flex-wrap: wrap;
+    width: 100%;
+  }
 }
